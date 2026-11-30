@@ -930,7 +930,9 @@
                 const body = family ? { title, family } : { title };
                 const { data, error } = await supabaseClient.functions.invoke('suggest-std-roles', { body });
                 if (error) throw error;
-                return data?.suggestions || [];
+                // The server returns up to 5 hits but not in closeness order (exact alias hits first, then
+                // fuzzy hits in role-id order). Always put the closest first so suggestions[0] is the best.
+                return (data?.suggestions || []).slice().sort((a, b) => Number(a.distance) - Number(b.distance));
             } catch (e) {
                 console.error('suggestStdRoles failed', e);
                 return [];
