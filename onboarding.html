@@ -937,6 +937,31 @@
             }
         }
 
+        // Closest real role inside a chosen Career field (founder 2026-11-30: a typed title must not
+        // dead-end just because it is not in the alias list, once the user has picked a family).
+        // 1) server similarity (alias / fuzzy) limited to the family; 2) otherwise the share of the
+        // role's own words found in the typed title. Returns { name, role_id, family } or null.
+        // std_role_id stays the one source of truth for matching: this only chooses WHICH role,
+        // the user can always change it (chips stay visible).
+        async function closestRoleInFamily(typed, fam) {
+            const text = (typed || '').trim();
+            if (!text || !fam) return null;
+            const sugg = await suggestStdRoles(text, fam);
+            const inFam = (sugg || []).filter((s) => s.family === fam);
+            if (inFam.length) return { name: inFam[0].name, role_id: inFam[0].role_id, family: fam };
+            const toks = (t) => String(t).toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter((w) => w.length > 2);
+            const want = new Set(toks(text));
+            let best = null, bestScore = 0;
+            (stdRolesCache || []).filter((r) => r.family === fam).forEach((r) => {
+                const rt = toks(r.name);
+                let hit = 0;
+                rt.forEach((w) => { if (want.has(w)) hit++; });
+                const score = hit / Math.max(1, rt.length);
+                if (score > bestScore) { bestScore = score; best = r; }
+            });
+            return best ? { name: best.name, role_id: best.id, family: fam } : null;
+        }
+
         function saveRoleSlotState() {
             localStorage.setItem('onb_role_slots', JSON.stringify(roleSlotState));
         }
@@ -985,13 +1010,9 @@
                     categorySelect.value = slot.categoryName || '';
                 }
                 populateCategorySelect();
-                categorySelect.addEventListener('change', () => {
-                    const fam = categorySelect.value;
-                    if (!fam) return;
+                function renderFamilyChips(fam, leadText) {
                     const rolesInFamily = (stdRolesCache || []).filter((r) => r.family === fam);
-                    roleSlotState[idx].stdRoleId = null;
-                    roleSlotState[idx].categoryName = fam;
-                    statusLine.textContent = `Pick a role in ${fam}:`;
+                    statusLine.textContent = leadText || `Pick a role in ${fam}:`;
                     statusLine.style.color = '#52525B';
                     suggestBox.replaceChildren();
                     suggestBox.style.display = 'flex';
@@ -1006,7 +1027,27 @@
                         });
                         suggestBox.appendChild(chip);
                     });
+                }
+                categorySelect.addEventListener('change', async () => {
+                    const fam = categorySelect.value;
+                    if (!fam) return;
+                    roleSlotState[idx].stdRoleId = null;
+                    roleSlotState[idx].categoryName = fam;
+                    renderFamilyChips(fam);
                     saveRoleSlotState();
+                    // A title is already typed: match it to the closest role in the chosen field
+                    // instead of making the user click (founder 2026-11-30). Chips stay visible so
+                    // they can change it.
+                    const typed = roleInput.value.trim();
+                    if (!typed) return;
+                    statusLine.textContent = 'Matching…';
+                    const best = await closestRoleInFamily(typed, fam);
+                    if (!best || roleSlotState[idx].categoryName !== fam || roleSlotState[idx].stdRoleId) {
+                        renderFamilyChips(fam);
+                        return;
+                    }
+                    lockMatch(best);
+                    renderFamilyChips(fam, `Matched “${typed}” to “${best.name}” — pick another role below if that is not right.`);
                 });
                 categorySelectWrapper.appendChild(categorySelect);
 
@@ -2509,14 +2550,36 @@
             // resolved to a real std_roles id. A slot with text but no lock (still showing
             // suggestion chips) blocks continue -- no unconfirmed role reaches the database.
             const filledSlots = roleSlotState.filter((s) => (s.text || '').trim());
-            const unresolvedSlot = filledSlots.find((s) => !s.stdRoleId);
             if (filledSlots.length === 0 || workplaces.length === 0) {
                 errorMsg.textContent = "Please add at least one target role and workplace type before continuing.";
                 errorMsg.style.display = 'block';
                 return;
             }
+            // A slot with a Career field chosen but no role locked yet (typed title not in our alias
+            // list): match it to the closest role in that field instead of rejecting it (founder
+            // 2026-11-30). The user confirms by pressing Continue again; slots with no field chosen
+            // keep the strict rule below.
+            const autoMatched = [];
+            for (const s of filledSlots.filter((x) => !x.stdRoleId && x.categoryName)) {
+                const best = await closestRoleInFamily(s.text, s.categoryName);
+                if (best) {
+                    autoMatched.push(`“${s.text}” → “${best.name}”`);
+                    s.stdRoleId = best.role_id;
+                    s.text = best.name;
+                    s.categoryName = best.family;
+                }
+            }
+            if (autoMatched.length) {
+                saveRoleSlotState();
+                renderRoleSlots();
+                errorMsg.textContent = `We matched ${autoMatched.join(', ')}. Press Continue to confirm, or change it below.`;
+                errorMsg.style.display = 'block';
+                roleSlotsContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
+            const unresolvedSlot = filledSlots.find((s) => !s.stdRoleId);
             if (unresolvedSlot) {
-                errorMsg.textContent = `"${unresolvedSlot.text}" doesn't match one of our roles yet -- pick one of the suggestions shown, or clear that slot.`;
+                errorMsg.textContent = `"${unresolvedSlot.text}" isn't in our role list yet -- choose a Career field next to it and we'll match it to the closest role, or pick one of the suggestions shown.`;
                 errorMsg.style.display = 'block';
                 roleSlotsContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 return;
