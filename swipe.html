@@ -1935,13 +1935,11 @@
                     </div>
                     <span class="founder-unread-badge" id="founder-unread-badge" style="display: none;">0</span>
                 </button>
-                <button class="sidebar-nav-item" id="sidebar-report-bug-item" onclick="if(window.openBugReportModal) window.openBugReportModal(); if(window.innerWidth<=768) toggleSidebar();" style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px; width: 100%; background: #E6FBF6; border: 1px solid rgba(0, 255, 204, 0.5); border-radius: 10px; padding: 0.6rem 0.75rem; margin-top: 4px; text-align: left; cursor: pointer;">
-                    <span style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 800; color: #0A0A0A;">
+                <button class="sidebar-nav-item" id="sidebar-report-bug-item" onclick="if(window.openBugReportModal) window.openBugReportModal(); if(window.innerWidth<=768) toggleSidebar();" style="display: flex; align-items: center; justify-content: space-between; width: 100%;" title="Report a bug or error and get 20 free Application credits">
+                    <div style="display: flex; align-items: center; gap: 0.75rem;">
                         🐞 Report Bug / Error
-                    </span>
-                    <span style="font-size: 0.7rem; color: #115E59; line-height: 1.35; font-weight: 500; white-space: normal;">
-                        Help us make Role Rover better for you and other job seekers — report any bug/error found and get 20 free Application credits.
-                    </span>
+                    </div>
+                    <span style="font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: #00FFCC; color: #000000;">+20</span>
                 </button>
                 <button class="sidebar-nav-item" id="sidebar-push-alerts-btn" onclick="if(window.rrOpenPushSetup) window.rrOpenPushSetup(); if(window.innerWidth<=768) toggleSidebar();" style="display: none; align-items: center; justify-content: space-between; width: 100%;">
                     <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -2093,7 +2091,6 @@
             <div class="stat" style="flex-direction: column; align-items: flex-start; gap: 0.15rem; padding: 0.7rem 1.1rem;">
                 <span class="stat-label" style="font-size: 0.7rem; margin-bottom: 0.25rem;">TOTAL JOBS FOUND</span>
                 <span class="stat-number" id="stat-total" style="font-size: 1.6rem;">198</span>
-                <div id="stat-total-breakdown" style="font-size: 0.65rem; color: #71717a; font-weight: 700; margin-top: 0.15rem; white-space: nowrap;">Loading...</div>
             </div>
             <div class="stat" style="flex-direction: column; align-items: flex-start; gap: 0.15rem; padding: 0.7rem 1.1rem;">
                 <span class="stat-label" style="font-size: 0.7rem; margin-bottom: 0.25rem;">APPLIED</span>
@@ -6172,10 +6169,6 @@
             const hiringCount = hiringAvailableCount ?? 0;
             const totalCombined = portalCount + hiringCount;
             el.textContent = totalCombined.toLocaleString();
-            const breakdown = document.getElementById('stat-total-breakdown');
-            if (breakdown) {
-                breakdown.textContent = `${portalCount.toLocaleString()} Company Career Pages · ${hiringCount} Hiring Posts (Social Media)`;
-            }
             // Sidebar badges were static placeholder text in the markup (158 / 40,
             // never updated by any script) -- keep them in sync with the real
             // counts shown just above, instead of two unrelated numbers.
