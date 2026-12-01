@@ -3819,10 +3819,25 @@
                     return;
                 }
 
+                // Main figure: the pay in the currency the jobs are posted in, per month (what people in that market think in).
+                // The USD yearly figure stays underneath so different countries can still be compared. Older backend
+                // responses without these fields fall back to the USD-only card.
+                let mainFigure = `${formatUsd(s.median_annualized_usd)} <span style="font-size: 0.8rem; font-weight: 700; color: #71717A;">/ year (median, USD)</span>`;
+                let usdLine = '';
+                if (s.currency && s.median_monthly_local) {
+                    let local;
+                    try { local = new Intl.NumberFormat('en', { style: 'currency', currency: s.currency, maximumFractionDigits: 0 }).format(s.median_monthly_local); }
+                    catch (e) { local = s.currency + ' ' + Math.round(s.median_monthly_local).toLocaleString('en-US'); }
+                    mainFigure = `${escapeHtml(local)} <span style="font-size: 0.8rem; font-weight: 700; color: #71717A;">/ month (median)</span>`;
+                    if (s.currency !== 'USD') usdLine = `<div style="font-size: 0.8rem; color: #71717A; margin-top: 0.25rem;">&asymp; ${formatUsd(s.median_annualized_usd)} / year in USD, so markets can be compared</div>`;
+                    else usdLine = `<div style="font-size: 0.8rem; color: #71717A; margin-top: 0.25rem;">${formatUsd(s.median_annualized_usd)} / year</div>`;
+                }
+
                 cardEl.innerHTML = `
                     ${note}
                     <div style="background: #ffffff; padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: 8px;">
-                        <div style="font-size: 1.4rem; font-weight: 900; color: #000;">${formatUsd(s.median_annualized_usd)} <span style="font-size: 0.8rem; font-weight: 700; color: #71717A;">/ year (median, USD)</span></div>
+                        <div style="font-size: 1.4rem; font-weight: 900; color: #000;">${mainFigure}</div>
+                        ${usdLine}
                         <div style="font-size: 0.8rem; color: #71717A; margin-top: 0.35rem;">Based on ${s.jobs_with_salary} of ${entry.jobs_analyzed} postings that disclose pay (${s.pct_disclosed}%)</div>
                     </div>
                 `;
