@@ -383,8 +383,8 @@
                         </div>
 
                         <div class="form-group">
-                            <label>Date of Birth <span style="color: #6B7280; font-weight: 500; font-size: 0.8rem; text-transform: none;">(Optional — required by some employers for age/eligibility verification)</span></label>
-                            <input type="date" id="date-of-birth">
+                            <label>Date of Birth <span style="color: #DC2626;">*</span> <span style="color: #6B7280; font-weight: 500; font-size: 0.8rem; text-transform: none;">(required by some employers for age/eligibility verification)</span></label>
+                            <input type="date" id="date-of-birth" required>
                         </div>
 
                         <div class="row-grid">
@@ -586,10 +586,7 @@
                         <div class="row-grid">
                             <div class="form-group">
                                 <label>Desired Annual Salary <span style="color: #DC2626;">*</span></label>
-                                <div style="position: relative;">
-                                    <span id="salary-currency-symbol" style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: #D1D5DB; font-weight: 800; pointer-events: none; font-size: 1.1rem; white-space: nowrap;">$</span>
-                                    <input type="text" id="salary" required placeholder="120000" style="width: 100%; padding-left: 2.2rem; text-align: left;" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
-                                </div>
+                                <input type="text" id="salary" required placeholder="120000" oninput="this.value = this.value.replace(/[^0-9]/g, '')">
                             </div>
                             <div class="form-group">
                                 <label>Target Currency <span style="color: #DC2626;">*</span></label>
@@ -1258,43 +1255,12 @@
         const currencySelectEl = document.getElementById('target-currency');
         const currencyCustomInput = document.getElementById('target-currency-custom');
         const currencyCustomHint = document.getElementById('currency-custom-hint');
-        const salaryCurrencySymbolEl = document.getElementById('salary-currency-symbol');
-        const salaryInputEl = document.getElementById('salary');
-
-        // Derived from the select's own option text ("NGN (₦)") rather than a
-        // second hardcoded list, so adding/renaming a currency option is the
-        // only place that needs editing -- same pattern as KNOWN_COUNTRY_NAMES
-        // and KNOWN_PHONE_CODES above. The "Other" option has no real symbol
-        // in its parentheses, so it's excluded rather than mapped.
-        const CURRENCY_SYMBOLS = Object.fromEntries(
-            Array.from(currencySelectEl.options)
-                .filter(opt => opt.value && opt.value !== 'CUSTOM')
-                .map(opt => [opt.value, (opt.text.match(/\(([^)]+)\)/) || [, opt.value])[1]])
-        );
-
-        // The salary "$" was previously a static character that never changed
-        // with the selected currency, showing "$" even for NGN/EUR/etc. This
-        // keeps it in sync with whichever currency is actually selected (or
-        // typed into the custom-code field), and widens the input's left
-        // padding to fit symbols longer than one character ("KSh", "CHF").
-        function updateSalaryCurrencySymbol() {
-            if (!salaryCurrencySymbolEl || !salaryInputEl) return;
-            const isCustom = currencySelectEl.value === 'CUSTOM';
-            const symbol = isCustom
-                ? (currencyCustomInput.value.trim().toUpperCase() || '#')
-                : (CURRENCY_SYMBOLS[currencySelectEl.value] || currencySelectEl.value);
-            salaryCurrencySymbolEl.textContent = symbol;
-            salaryInputEl.style.paddingLeft = (salaryCurrencySymbolEl.offsetWidth + 28) + 'px';
-        }
-
         function updateCurrencyCustomVisibility() {
             const isCustom = currencySelectEl.value === 'CUSTOM';
             currencyCustomInput.style.display = isCustom ? 'block' : 'none';
             currencyCustomHint.style.display = isCustom ? 'block' : 'none';
-            updateSalaryCurrencySymbol();
         }
         currencySelectEl.addEventListener('change', updateCurrencyCustomVisibility);
-        currencyCustomInput.addEventListener('input', updateSalaryCurrencySymbol);
         updateCurrencyCustomVisibility();
 
         const industryCombobox = document.getElementById('industry-combobox');
@@ -2691,6 +2657,7 @@
                 { id: 'state', label: 'State' },
                 { id: 'country', label: 'Country of Residence' },
                 { id: 'nationality', label: 'Nationality' },
+                { id: 'date-of-birth', label: 'Date of Birth' },
                 { id: 'phone-code', label: 'Country Code' },
                 { id: 'phone', label: 'Phone Number' },
                 { id: 'salary', label: 'Desired Annual Salary' },
