@@ -1057,6 +1057,40 @@
             background: #e4e4e7;
             color: #09090b;
         }
+        .founder-chat-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-shrink: 0;
+        }
+        .founder-chat-report-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            background: #F4F4F5;
+            border: 1px solid #E4E4E7;
+            border-radius: 999px;
+            padding: 0.35rem 0.65rem;
+            font-size: 0.72rem;
+            font-weight: 800;
+            color: #0A0A0A;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .founder-chat-report-btn:hover {
+            background: #E4E4E7;
+        }
+        .founder-chat-report-badge {
+            font-size: 0.62rem;
+            font-weight: 800;
+            padding: 1px 6px;
+            border-radius: 6px;
+            background: #00FFCC;
+            color: #000000;
+        }
+        @media (max-width: 480px) {
+            .founder-chat-report-label { display: none; }
+        }
         .founder-chat-body {
             flex: 1;
             overflow-y: auto;
@@ -1935,12 +1969,6 @@
                     </div>
                     <span class="founder-unread-badge" id="founder-unread-badge" style="display: none;">0</span>
                 </button>
-                <button class="sidebar-nav-item" id="sidebar-report-bug-item" onclick="if(window.openBugReportModal) window.openBugReportModal(); if(window.innerWidth<=768) toggleSidebar();" style="display: flex; align-items: center; justify-content: space-between; width: 100%;" title="Report a bug or error and get 20 free Application credits">
-                    <div style="display: flex; align-items: center; gap: 0.75rem;">
-                        🐞 Report Bug / Error
-                    </div>
-                    <span style="font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: #00FFCC; color: #000000;">+20</span>
-                </button>
                 <button class="sidebar-nav-item" id="sidebar-push-alerts-btn" onclick="if(window.rrOpenPushSetup) window.rrOpenPushSetup(); if(window.innerWidth<=768) toggleSidebar();" style="display: none; align-items: center; justify-content: space-between; width: 100%;">
                     <div style="display: flex; align-items: center; gap: 0.75rem;">
                         <i data-lucide="bell" class="sidebar-nav-icon"></i> Phone Alerts
@@ -1973,7 +2001,12 @@
                             <div class="founder-chat-role">Founder, Role Rover • Direct Line</div>
                         </div>
                     </div>
-                    <button class="founder-chat-close" onclick="closeModal('feedback-modal')" title="Close">&times;</button>
+                    <div class="founder-chat-header-actions">
+                        <button class="founder-chat-report-btn" onclick="if(window.openBugReportModal) window.openBugReportModal();" title="Report an error and get 20 free Application credits">
+                            <span>🐞</span><span class="founder-chat-report-label">Report an Error</span><span class="founder-chat-report-badge">+20</span>
+                        </button>
+                        <button class="founder-chat-close" onclick="closeModal('feedback-modal')" title="Close">&times;</button>
+                    </div>
                 </div>
 
                 <!-- Chat Messages Stream -->

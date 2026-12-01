@@ -261,7 +261,7 @@
             <div class="rr-bug-card" role="dialog" aria-modal="true" aria-labelledby="rr-bug-modal-title">
                 <div class="rr-bug-header">
                     <div class="rr-bug-title-wrap">
-                        <div class="rr-bug-title" id="rr-bug-modal-title">🐞 Report Bug / Error</div>
+                        <div class="rr-bug-title" id="rr-bug-modal-title">🐞 Report an Error</div>
                     </div>
                     <button type="button" class="rr-bug-close" onclick="window.closeBugReportModal()" aria-label="Close">&times;</button>
                 </div>
@@ -293,11 +293,11 @@
 
         body.innerHTML = `
             <div class="rr-bug-bounty-note">
-                Help us make Role Rover better for you and other job seekers — report any bug or error found and get <strong>20 free Application credits</strong> once verified.
+                Help us make Role Rover better for you and other job seekers — report any error found and get <strong>20 free Application credits</strong> once verified.
             </div>
             <div>
                 <label class="rr-bug-label" for="rr-bug-desc">What went wrong?</label>
-                <textarea id="rr-bug-desc" class="rr-bug-textarea" placeholder="Describe the bug or error you saw and what you clicked..."></textarea>
+                <textarea id="rr-bug-desc" class="rr-bug-textarea" placeholder="Describe the error you saw and what you clicked..."></textarea>
             </div>
             <div>
                 <label class="rr-bug-label">Screenshot or Document (Optional)</label>
@@ -309,7 +309,7 @@
                 <div class="rr-bug-file-preview" id="rr-bug-file-preview"></div>
             </div>
             <div class="rr-bug-error" id="rr-bug-error"></div>
-            <button type="button" class="rr-bug-submit" id="rr-bug-submit-btn" onclick="window.submitBugReport()">Submit Bug Report</button>
+            <button type="button" class="rr-bug-submit" id="rr-bug-submit-btn" onclick="window.submitBugReport()">Submit Error Report</button>
         `;
 
         const fileInput = document.getElementById('rr-bug-file-input');
@@ -403,7 +403,7 @@
         const description = (descEl ? descEl.value : '').trim();
 
         if (!description) {
-            showError('Please describe the bug or error you noticed.');
+            showError('Please describe the error you noticed.');
             return;
         }
 
@@ -475,7 +475,7 @@
                 body.innerHTML = `
                     <div class="rr-bug-success">
                         <div class="rr-bug-success-icon">✅</div>
-                        <div style="font-size:1rem; font-weight:800; color:#09090B;">Bug Report Submitted!</div>
+                        <div style="font-size:1rem; font-weight:800; color:#09090B;">Error Report Submitted!</div>
                         <div style="font-size:0.84rem; color:#52525B; line-height:1.45;">
                             Thanks for helping make Role Rover better. Once our team verifies this report, <strong>20 free Application credits</strong> will be added to your account.
                         </div>
@@ -488,7 +488,7 @@
             showError(err?.message || 'Could not submit bug report. Please try again.');
             if (btn) {
                 btn.disabled = false;
-                btn.textContent = 'Submit Bug Report';
+                btn.textContent = 'Submit Error Report';
             }
         }
     };
