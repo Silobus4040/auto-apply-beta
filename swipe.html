@@ -4680,7 +4680,11 @@
         // Version 5 (2026-09-29): the server's final deck check now uses the matching v2
         // rules (location "unclear" only shows once Jev confirmed it open for the user's
         // country), so decks saved before that may hold jobs the server no longer sends.
-        const DECK_CACHE_VERSION = 7;
+        // Version 8 (2026-12-03): match-pool-jobs now hides role-mismatched jobs
+        // (Run 234) -- decks cached before this still hold cards the server would
+        // no longer return, and refreshDeckSilently alone can't be trusted to
+        // clear every stale one, so force a one-time full reload.
+        const DECK_CACHE_VERSION = 8;
 
         function cacheDeckJobs(userId, jobs, index) {
             if (HIRING_MODE) return;
@@ -4885,10 +4889,14 @@
                 if (!Array.isArray(jobs)) return;
                 const jobMap = new Map(jobs.map(j => [j.id, j]));
                 let updatedAnyScore = false;
-                for (let k = 0; k < pooledJobs.length; k++) {
+                // Sync against the server's current score, not just fill in a
+                // missing one -- a job can get rescored (or role-match-filtered
+                // and later re-included) after it was first shown, so an
+                // already-non-null score here is never final.
+                for (let k = pooledJobIndex; k < pooledJobs.length; k++) {
                     const current = pooledJobs[k];
                     const incoming = jobMap.get(current.id);
-                    if (incoming && (current.fit_score === null || current.fit_score === undefined) && (incoming.fit_score !== null && incoming.fit_score !== undefined)) {
+                    if (incoming && incoming.fit_score !== current.fit_score) {
                         current.fit_score = incoming.fit_score;
                         current.fit_reason = incoming.fit_reason;
                         current.fit_missing_skills = incoming.fit_missing_skills;
@@ -4908,13 +4916,25 @@
                     }
                 }
 
+                // Drop still-unswiped cards the server no longer returns (e.g. a
+                // rescore now excludes them as a role mismatch) -- already-swiped
+                // history below pooledJobIndex is left alone so it keeps rendering.
+                const freshIds = new Set(jobs.map(j => j.id));
+                const history = pooledJobs.slice(0, pooledJobIndex);
+                const upcoming = pooledJobs.slice(pooledJobIndex);
+                const keptUpcoming = upcoming.filter(j => freshIds.has(j.id));
+                const removedAny = keptUpcoming.length !== upcoming.length;
+                if (removedAny) {
+                    pooledJobs = history.concat(keptUpcoming);
+                }
+
                 const existingIds = new Set(pooledJobs.map(j => j.id));
                 const newOnes = jobs.filter(j => !existingIds.has(j.id));
                 const wasShowingEmpty = pooledJobIndex >= pooledJobs.length;
                 if (newOnes.length) {
                     pooledJobs.push(...newOnes);
                 }
-                if (newOnes.length || updatedAnyScore) {
+                if (newOnes.length || updatedAnyScore || removedAny) {
                     if (cachedUserId) cacheDeckJobs(cachedUserId, pooledJobs, pooledJobIndex);
                     if (userProfile && userProfile.auto_apply_enabled && cachedUserId) {
                         await autoApplySweepAndFilter(cachedUserId);
@@ -4924,8 +4944,9 @@
                 // the NEXT swipe (nothing re-rendered the stack here before) --
                 // a user staring at the empty state had no way to ever see them
                 // without manually reloading the page. Re-render whenever the
-                // empty state either needs to appear/refresh or can now clear.
-                if (wasShowingEmpty || pooledJobIndex >= pooledJobs.length) {
+                // empty state either needs to appear/refresh or can now clear,
+                // or a removal just changed what's at the top of the stack.
+                if (wasShowingEmpty || removedAny || pooledJobIndex >= pooledJobs.length) {
                     renderSwipeStack();
                 }
             } catch (err) {
