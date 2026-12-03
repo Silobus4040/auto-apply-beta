@@ -2392,6 +2392,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="auth-renew.js?v=1"></script>
 
 <!-- ROLEROVER SOCIAL HIRING WELCOME GATE & 1-CLICK VERIFY ENGINE -->
 <style id="rr-social-verify-styles">
@@ -3447,7 +3448,7 @@
                     return;
                 }
 
-                const res = await fetch('https://n8n.leadscompass.ai/webhook/bachs-create-checkout', {
+                const res = await window.rrAuth.fetch('https://n8n.leadscompass.ai/webhook/bachs-create-checkout', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -3485,7 +3486,8 @@
 
         const SUPABASE_URL = 'https://core-ffnrirrrrnwoo3837q2b9x.myrolerover.com';
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzkzNjM1MjQxLCJleHAiOjE5NTEzMTUyNDF9.fBMO3bKfgpe2o-Y87baP1PHbgN14BBosx75QdAAQL0k';
-        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { fetch: window.rrAuth.fetch } });
+        window.rrAuth.attach(supabaseClient, SUPABASE_ANON_KEY);
 
         let currentJobs = [];
         let userProfile = null;
@@ -4510,7 +4512,7 @@
                 const { data: { session } } = await supabaseClient.auth.getSession();
                 const jwt = session ? session.access_token : '';
 
-                const response = await fetch('https://n8n.leadscompass.ai/webhook/onboarding-resume', {
+                const response = await window.rrAuth.fetch('https://n8n.leadscompass.ai/webhook/onboarding-resume', {
                     method: 'POST',
                     headers: { 
                         'Content-Type': 'application/json',
@@ -4663,6 +4665,7 @@
         let pooledJobs = [];
         let pooledJobIndex = 0;
         let autoApplySweepRunning = false;
+        let lastSwipeNotSent = false; // the last swipe failed to send: a fault, not the credit limit
         let lastPendingAssignedCount = null;
         let emptyStatePollTimer = null;
         const pendingSkillWrites = new Map();
@@ -5845,6 +5848,7 @@
         }
 
         async function finishSwipeInner(card, job, decision) {
+            lastSwipeNotSent = false;
             if (job && job.is_social) return finishSocialSwipe(card, job, decision);
             if (decision === 'apply') {
                 try {
@@ -5861,8 +5865,8 @@
                 // succeeded. Fails CLOSED: an unreadable usage fetch blocks too,
                 // same as a confirmed over-limit -- never let a check we
                 // couldn't verify pass silently.
-                const { data: { user: gateUser } } = await supabaseClient.auth.getUser();
-                if (!gateUser) return false;
+                const { data: { user: gateUser }, error: gateError } = await supabaseClient.auth.getUser();
+                if (!gateUser) { lastSwipeNotSent = true; window.rrAuth.explainNoUser(gateError); return false; }
                 // apply_slots_left() also counts right swipes still being processed (a credit is only
                 // charged minutes later, when the bot finishes), so a fast swiper cannot get past the
                 // limit. Falls back to the old credit-only check if the function is unavailable.
@@ -5894,11 +5898,21 @@
             if (cachedUserId) cacheDeckJobs(cachedUserId, pooledJobs, pooledJobIndex);
             setTimeout(renderSwipeStack, 280); // optimistic advance, no wait on the network calls below
 
-            const { data: { user } } = await supabaseClient.auth.getUser();
-            if (!user) return false;
+            const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
+            if (!user) {
+                lastSwipeNotSent = true;
+                returnCardToDeck(job);
+                window.rrAuth.explainNoUser(userError);
+                return false;
+            }
 
             if (decision === 'apply') {
-                await submitApplyForJob(user.id, job);
+                if (!(await submitApplyForJob(user.id, job))) {
+                    lastSwipeNotSent = true;
+                    returnCardToDeck(job);
+                    alert('Your application was not sent. The job is back in your deck, so please try again.');
+                    return false;
+                }
             } else {
                 await supabaseClient.from('user_job_swipes').upsert(
                     { user_id: user.id, job_pool_id: job.id, decision: 'skip' },
@@ -5952,38 +5966,60 @@
             }
         }
 
+        // Puts a card back on top when its action did not reach the server.
+        function returnCardToDeck(job) {
+            const at = pooledJobs.findIndex(j => j.id === job.id);
+            if (at >= 0) {
+                pooledJobs.splice(at, 1);
+                if (at < pooledJobIndex) pooledJobIndex--;
+            }
+            pooledJobs.splice(pooledJobIndex, 0, job);
+            if (cachedUserId) cacheDeckJobs(cachedUserId, pooledJobs, pooledJobIndex);
+            renderSwipeStack();
+        }
+
+        // Returns true only once the server has accepted the application. The swipe is recorded
+        // after that, so a rejected request never leaves a job marked "applied" with nothing sent.
         async function submitApplyForJob(userId, job) {
             // The real usage gate now lives in finishSwipe (this function's
             // only caller), checked BEFORE the card animates away -- see that
             // function for why it moved. No gate here anymore; by the time
             // this runs, finishSwipe has already confirmed there's credit.
-            try {
-                await supabaseClient.from('user_job_swipes').upsert(
-                    { user_id: userId, job_pool_id: job.id, decision: 'apply' },
-                    { onConflict: 'user_id,job_pool_id' }
-                );
-            } catch (err) {
-                console.error('Failed to record swipe', err);
-            }
-
             const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
             if (sessionError || !session?.access_token) {
                 console.error('Cannot trigger swipe-apply without an authenticated session', sessionError);
-                return;
+                return false;
             }
 
-            await fetch(SWIPE_WEBHOOK_URL, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${session.access_token}`
-                },
-                body: JSON.stringify({
-                    user_id: userId,
-                    job_pool_id: job.id,
-                    confirmed_claims: getJobConfirmedClaims(job)
-                })
-            }).catch(err => console.error('Failed to trigger swipe-apply webhook', err));
+            try {
+                const response = await window.rrAuth.fetch(SWIPE_WEBHOOK_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${session.access_token}`
+                    },
+                    body: JSON.stringify({
+                        user_id: userId,
+                        job_pool_id: job.id,
+                        confirmed_claims: getJobConfirmedClaims(job)
+                    })
+                });
+                if (!response.ok) {
+                    console.error('swipe-apply was refused', response.status);
+                    return false;
+                }
+            } catch (err) {
+                console.error('Failed to trigger swipe-apply webhook', err);
+                return false;
+            }
+
+            const { error: swipeError } = await supabaseClient.from('user_job_swipes').upsert(
+                { user_id: userId, job_pool_id: job.id, decision: 'apply' },
+                { onConflict: 'user_id,job_pool_id' }
+            );
+            // Not fatal: the accepted request records the swipe on the server as well.
+            if (swipeError) console.error('Failed to record swipe', swipeError);
+            return true;
         }
 
         function toggleCreditBalanceVisibility() {
@@ -6107,6 +6143,9 @@
                     if (decision === 'apply') optimisticAppliedThisSweep++;
                     const swiped = await autoSwipeCurrentCard(decision);
                     if (!swiped) {
+                        // A swipe that could not be sent was already explained to the user.
+                        // Stop this sweep, but leave Auto-Apply switched on.
+                        if (lastSwipeNotSent) break;
                         // finishSwipe already showed the limit modal (or a
                         // skill-write error) -- also turn the toggle off here
                         // rather than leaving it showing "on" while the sweep
@@ -7840,7 +7879,7 @@
                 const uid = session?.user?.id || cachedUserId;
 
                 // Call the social lead apply webhook or direct dispatch
-                const response = await fetch('https://n8n.leadscompass.ai/webhook/dashboard-send-social-draft', {
+                const response = await window.rrAuth.fetch('https://n8n.leadscompass.ai/webhook/dashboard-send-social-draft', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -8245,7 +8284,7 @@
                 }
 
                 try {
-                    await fetch('https://n8n.leadscompass.ai/webhook/dashboard-reply', {
+                    await window.rrAuth.fetch('https://n8n.leadscompass.ai/webhook/dashboard-reply', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',

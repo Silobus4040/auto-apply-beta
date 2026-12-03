@@ -2558,6 +2558,7 @@
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="auth-renew.js?v=1"></script>
     <script>
         // ─── Upgrade / checkout link ───────────────────────────────────────
         let localCurrency = 'USD';
@@ -2670,7 +2671,7 @@
                     return;
                 }
 
-                const res = await fetch('https://n8n.leadscompass.ai/webhook/bachs-create-checkout', {
+                const res = await window.rrAuth.fetch('https://n8n.leadscompass.ai/webhook/bachs-create-checkout', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -2708,7 +2709,8 @@
 
         const SUPABASE_URL = 'https://core-ffnrirrrrnwoo3837q2b9x.myrolerover.com';
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzkzNjM1MjQxLCJleHAiOjE5NTEzMTUyNDF9.fBMO3bKfgpe2o-Y87baP1PHbgN14BBosx75QdAAQL0k';
-        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { fetch: window.rrAuth.fetch } });
+        window.rrAuth.attach(supabaseClient, SUPABASE_ANON_KEY);
 
         let currentJobs = [];
         let userProfile = null;
@@ -3305,7 +3307,7 @@
                 const { data: { session } } = await supabaseClient.auth.getSession();
                 const jwt = session ? session.access_token : '';
 
-                const response = await fetch('https://n8n.leadscompass.ai/webhook/onboarding-resume', {
+                const response = await window.rrAuth.fetch('https://n8n.leadscompass.ai/webhook/onboarding-resume', {
                     method: 'POST',
                     headers: { 
                         'Content-Type': 'application/json',
@@ -5864,7 +5866,7 @@
                 const uid = session?.user?.id || cachedUserId;
 
                 // Call the social lead apply webhook or direct dispatch
-                const response = await fetch('https://n8n.leadscompass.ai/webhook/dashboard-send-social-draft', {
+                const response = await window.rrAuth.fetch('https://n8n.leadscompass.ai/webhook/dashboard-send-social-draft', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -6175,7 +6177,7 @@
                 }
 
                 try {
-                    await fetch('https://n8n.leadscompass.ai/webhook/dashboard-reply', {
+                    await window.rrAuth.fetch('https://n8n.leadscompass.ai/webhook/dashboard-reply', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
