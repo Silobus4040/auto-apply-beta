@@ -212,7 +212,7 @@
         clean = clean.replace(/Application not submitted -/i, '');
         clean = clean.replace(/["“”]/g, '').trim();
         clean = clean.replace(/^\*\s*/, '');
-        if (clean.length < 10) return 'This employer requires additional information to complete your application.';
+        if (clean.length < 3) return '';
         return `Employer requirement: ${clean}`;
     }
 
@@ -220,8 +220,12 @@
     function isActionableBlockedJob(job) {
         if (!job || job.status !== 'blocked') return false;
         if (job.blocked_user_label === 'Candidate declined requirement') return false;
-        
-        const r = (job.failure_reason || '').toLowerCase();
+
+        const rawReason = String(job.failure_reason || '').trim();
+        // Never open the modal if there is no saved reason/question for the candidate to answer
+        if (!rawReason) return false;
+
+        const r = rawReason.toLowerCase();
         // Ignore pure bot infra/technical errors (these auto-retry or are internal diagnostics, never candidate prompts)
         if (
             r.includes('no longer available') ||
@@ -247,6 +251,17 @@
         // Ignore historical false-positive blocks that were actually successful submissions or duplicate notices
         if (r.includes('success!') || r.includes('thanks for your application') || r.includes('thank you!.') || r.includes('someone from our team will reach out') || r.includes('duplicate application alert')) {
             return false;
+        }
+
+        // Only surface generic blocks if they actually contain a readable question/requirement
+        const meta = classifyRequirement(job);
+        if (meta.type === 'generic') {
+            if (!meta.description || !meta.description.startsWith('Employer requirement:')) {
+                return false;
+            }
+            if (parseRequirementItems(rawReason).length === 0) {
+                return false;
+            }
         }
 
         return true;
