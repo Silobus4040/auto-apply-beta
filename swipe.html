@@ -6348,8 +6348,9 @@
                 if (document.getElementById('set-countries')) document.getElementById('set-countries').value = profile.country || profile.target_location || '';
                 
                 const levels = (profile.experience_level_bucket || '').split(',').map(l => l.trim().toLowerCase());
+                // The saved level is the default; defaultChecked lets saveSettings tell whether it was changed.
                 document.querySelectorAll('input[name="set-level"]').forEach(cb => {
-                    cb.checked = levels.includes(cb.value.toLowerCase());
+                    cb.defaultChecked = cb.checked = levels.includes(cb.value.toLowerCase());
                 });
 
                 const cmts = (profile.commitment_type || '').split(',').map(c => c.trim().toLowerCase());
@@ -6382,8 +6383,10 @@
                 const state = (document.getElementById('set-state')?.value || '').trim();
                 const country = (document.getElementById('set-countries')?.value || '').trim();
 
-                const levelsChecked = Array.from(document.querySelectorAll('input[name="set-level"]:checked')).map(cb => cb.value);
-                const experienceLevelBucket = levelsChecked.length ? levelsChecked.join(', ') : 'Mid Level';
+                const levelBoxes = Array.from(document.querySelectorAll('input[name="set-level"]'));
+                const levelsChecked = levelBoxes.filter(cb => cb.checked).map(cb => cb.value);
+                // Keep the user's saved level unless they picked a different one -- never fall back to a default.
+                const levelChanged = levelsChecked.length > 0 && levelBoxes.some(cb => cb.checked !== cb.defaultChecked);
 
                 const cmtsChecked = Array.from(document.querySelectorAll('input[name="set-cmt"]:checked')).map(cb => cb.value);
                 const commitmentType = cmtsChecked.join(', ');
@@ -6406,11 +6409,11 @@
                     state: state,
                     country: country, 
                     target_location: country, 
-                    experience_level_bucket: experienceLevelBucket,
                     commitment_type: commitmentType,
-                    workplace_type: wps, 
-                    remote_scope: remoteScope 
+                    workplace_type: wps,
+                    remote_scope: remoteScope
                 };
+                if (levelChanged) updateData.experience_level_bucket = levelsChecked.join(', ');
 
                 const fileInput = document.getElementById('set-resume');
                 if (fileInput && fileInput.files && fileInput.files.length > 0) {
