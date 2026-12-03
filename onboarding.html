@@ -1057,13 +1057,26 @@
                 selectWrapper.style.cssText = 'flex:0 0 150px; min-width:150px;';
                 const levelSelect = document.createElement('select');
                 levelSelect.className = 'role-slot-level';
+                levelSelect.setAttribute('aria-label', 'Your level for this role');
+                // Starts empty (founder 2026-12-03): the user's pick drives matching and scoring,
+                // so it has to be a conscious choice, never a default.
+                const levelPlaceholder = document.createElement('option');
+                levelPlaceholder.value = ''; levelPlaceholder.text = 'Select level';
+                levelPlaceholder.disabled = true; levelPlaceholder.selected = true;
+                levelSelect.appendChild(levelPlaceholder);
                 ['Entry Level', 'Mid Level', 'Senior Level', 'Executive'].forEach((l) => {
                     const opt = document.createElement('option');
                     opt.value = l; opt.text = l;
-                    if (l === (slot.level || 'Mid Level')) opt.selected = true;
+                    if (l === slot.level) opt.selected = true;
                     levelSelect.appendChild(opt);
                 });
-                levelSelect.addEventListener('change', () => { roleSlotState[idx].level = levelSelect.value; saveRoleSlotState(); });
+                levelSelect.addEventListener('change', () => {
+                    roleSlotState[idx].level = levelSelect.value;
+                    roleSlotState[idx].levelPicked = true;
+                    selectWrapper.classList.remove('field-error');
+                    levelSelect.classList.remove('field-error');
+                    saveRoleSlotState();
+                });
                 selectWrapper.appendChild(levelSelect);
 
                 topLine.appendChild(roleInput);
@@ -1190,7 +1203,7 @@
 
         function addRoleSlot() {
             if (roleSlotState.length >= ROLE_SLOT_MAX) return;
-            roleSlotState.push({ text: '', stdRoleId: null, categoryName: '', level: 'Mid Level' });
+            roleSlotState.push({ text: '', stdRoleId: null, categoryName: '', level: '' });
             saveRoleSlotState();
             renderRoleSlots();
         }
@@ -1202,10 +1215,11 @@
             if (saved) {
                 try {
                     const parsed = JSON.parse(saved);
-                    if (Array.isArray(parsed) && parsed.length > 0) roleSlotState = parsed;
+                    // A level saved without levelPicked is the old automatic default, not a choice.
+                    if (Array.isArray(parsed) && parsed.length > 0) roleSlotState = parsed.map((s) => (s.levelPicked ? s : { ...s, level: '' }));
                 } catch (e) {}
             }
-            if (roleSlotState.length === 0) roleSlotState = [{ text: '', stdRoleId: null, categoryName: '', level: 'Mid Level' }];
+            if (roleSlotState.length === 0) roleSlotState = [{ text: '', stdRoleId: null, categoryName: '', level: '' }];
             await fetchStdRolesCache(); // needed so the category override dropdown is populated on first paint
             renderRoleSlots();
         })();
@@ -2554,6 +2568,16 @@
                 roleSlotsContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 return;
             }
+            const noLevelSlot = filledSlots.find((s) => !s.level);
+            if (noLevelSlot) {
+                errorMsg.textContent = `Select your level for "${noLevelSlot.text}" before continuing.`;
+                errorMsg.style.display = 'block';
+                const levelSelect = roleSlotsContainer.children[roleSlotState.indexOf(noLevelSlot)]?.querySelector('.role-slot-level');
+                levelSelect?.classList.add('field-error');
+                levelSelect?.closest('.select-wrapper')?.classList.add('field-error');
+                levelSelect?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                return;
+            }
             const categories = filledSlots.map(s => s.categoryName).filter(Boolean);
             const duplicateCategory = categories.find((cat, idx) => categories.indexOf(cat) !== idx);
             if (duplicateCategory) {
@@ -2848,6 +2872,9 @@
                 if (confirmedRoleSlots.length === 0) {
                     throw new Error('Please add at least one target role.');
                 }
+                if (confirmedRoleSlots.some((s) => !s.level)) {
+                    throw new Error('Please select your level for each target role.');
+                }
                 const selectedRoleFamilies = [...new Set(confirmedRoleSlots.map((s) => s.categoryName))];
                 const finalJobTitles = confirmedRoleSlots.map((s) => s.text).join(', ');
 
@@ -2868,7 +2895,7 @@
                     remote_scope: remoteScope,
                     target_role_family: selectedRoleFamilies[0],
                     target_job_titles: finalJobTitles,
-                    experience_level_bucket: confirmedRoleSlots.map((s) => s.level || 'Mid Level').join(', '),
+                    experience_level_bucket: confirmedRoleSlots.map((s) => s.level).join(', '),
                     target_location: country,
                     workplace_type: workplaceTypes.join(', '),
                     commitment_type: Array.from(commitmentSelectEl.selectedOptions).map(opt => opt.value).join(', '),
