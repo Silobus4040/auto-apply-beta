@@ -2486,6 +2486,10 @@
             <div class="form-group" style="margin-bottom: 1.5rem; text-align: left;">
                 <label style="display: block; font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: #71717A; margin-bottom: 0.5rem;">Country of Residence</label>
                 <input type="text" id="set-countries" placeholder="e.g. Nigeria, United States" style="width: 100%; padding: 0.8rem 1rem; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 0.95rem;">
+                <label style="display: flex; align-items: center; gap: 0.55rem; margin-top: 0.7rem; font-size: 0.9rem; color: #3F3F46; cursor: pointer;">
+                    <input type="checkbox" id="set-open-to-relocate" style="width: 16px; height: 16px; accent-color: var(--primary);">
+                    <span>Show jobs anywhere in my country (Nationwide)</span>
+                </label>
             </div>
             <div class="form-group" style="margin-bottom: 1.5rem; text-align: left;">
                 <label style="display: block; font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: #71717A; margin-bottom: 0.5rem;">Workplace Types</label>
@@ -4253,13 +4257,14 @@
 
                 async function openSettingsModal() {
             const { data: { user } } = await supabaseClient.auth.getUser();
-            const { data: profile } = await supabaseClient.from('profiles').select('target_job_titles, target_location, country, city, state, workplace_type, remote_scope, experience_level_bucket, commitment_type').eq('id', user.id).single();
+            const { data: profile } = await supabaseClient.from('profiles').select('target_job_titles, target_location, country, city, state, open_to_relocate, workplace_type, remote_scope, experience_level_bucket, commitment_type').eq('id', user.id).single();
             if (profile) {
                 const rolesEl = document.getElementById('set-roles');
                 if (rolesEl) rolesEl.value = (await fetchConfirmedRoleNames(user.id)) || '';
                 if (document.getElementById('set-city')) document.getElementById('set-city').value = profile.city || '';
                 if (document.getElementById('set-state')) document.getElementById('set-state').value = profile.state || '';
                 if (document.getElementById('set-countries')) document.getElementById('set-countries').value = profile.country || profile.target_location || '';
+                if (document.getElementById('set-open-to-relocate')) document.getElementById('set-open-to-relocate').checked = Boolean(profile.open_to_relocate);
                 
                 const levels = (profile.experience_level_bucket || '').split(',').map(l => l.trim().toLowerCase());
                 // The saved level is the default; defaultChecked lets saveSettings tell whether it was changed.
@@ -4296,6 +4301,7 @@
                 const city = (document.getElementById('set-city')?.value || '').trim();
                 const state = (document.getElementById('set-state')?.value || '').trim();
                 const country = (document.getElementById('set-countries')?.value || '').trim();
+                const openToRelocate = Boolean(document.getElementById('set-open-to-relocate')?.checked);
 
                 const levelBoxes = Array.from(document.querySelectorAll('input[name="set-level"]'));
                 const levelsChecked = levelBoxes.filter(cb => cb.checked).map(cb => cb.value);
@@ -4323,6 +4329,7 @@
                     state: state,
                     country: country, 
                     target_location: country, 
+                    open_to_relocate: openToRelocate,
                     commitment_type: commitmentType,
                     workplace_type: wps,
                     remote_scope: remoteScope
