@@ -7386,7 +7386,7 @@
                 }
             }
             const listEl = document.getElementById('email-list');
-            if (listEl) listEl.classList.remove('intro-gated');
+            if (listEl) listEl.classList.toggle('intro-gated', !seenIntro);
             const emailClient = document.querySelector('.email-client-container');
             if (emailClient) emailClient.classList.remove('list-only');
             const mobileIntro = document.getElementById('email-mobile-intro');
