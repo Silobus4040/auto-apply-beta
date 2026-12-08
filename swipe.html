@@ -8735,11 +8735,25 @@
             });
         }
 
+        let copilotReconnectTimer = null;
+
         function connectCopilotStream(session) {
             if (!session.stream_url) return;
             if (copilotWs && copilotWs.readyState <= 1) return;
             try {
                 copilotWs = new WebSocket(session.stream_url);
+                copilotWs.onclose = () => {
+                    copilotWs = null;
+                    const modal = document.getElementById('copilot-modal');
+                    const isOpen = modal && modal.style.display !== 'none';
+                    const isLive = copilotCurrentSession && ['starting', 'filling', 'paused', 'ready_to_submit'].includes(copilotCurrentSession.status);
+                    if (isOpen && isLive && !copilotReconnectTimer) {
+                        copilotReconnectTimer = setTimeout(() => {
+                            copilotReconnectTimer = null;
+                            if (copilotCurrentSession) connectCopilotStream(copilotCurrentSession);
+                        }, 2000);
+                    }
+                };
                 copilotWs.onmessage = (evt) => {
                     let msg;
                     try { msg = JSON.parse(evt.data); } catch { return; }
@@ -8767,6 +8781,13 @@
                 console.warn('Co-Pilot WS error:', e);
             }
         }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && copilotCurrentSession && (!copilotWs || copilotWs.readyState > 1)) {
+                const isLive = ['starting', 'filling', 'paused', 'ready_to_submit'].includes(copilotCurrentSession.status);
+                if (isLive) connectCopilotStream(copilotCurrentSession);
+            }
+        });
 
         function onCopilotCanvasClick(e) {
             if (copilotTouchMoved) {
