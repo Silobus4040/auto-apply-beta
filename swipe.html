@@ -2158,7 +2158,12 @@
              rightmost stat), credit balance stays up in the header. Rejected
              applications are still trackable via the status dropdown below,
              just not surfaced as a top-line dashboard stat. -->
-        <div style="display: flex; justify-content: flex-end; margin-bottom: 1rem;">
+        <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem;">
+            <div class="auto-apply-bar" id="copilot-mode-bar" style="display: none; background: #f4f4f5; padding: 0.25rem 0.5rem; border-radius: 999px;">
+                <span class="auto-apply-title" style="font-size: 0.78rem;">🧑‍✈️ Mode:</span>
+                <button type="button" id="mode-btn-autopilot" onclick="setApplyMode('autopilot')" style="border:none;border-radius:999px;padding:0.25rem 0.65rem;font-size:0.75rem;font-weight:700;cursor:pointer;background:#18181b;color:#fff;">Auto-Pilot</button>
+                <button type="button" id="mode-btn-copilot" onclick="setApplyMode('copilot')" style="border:none;border-radius:999px;padding:0.25rem 0.65rem;font-size:0.75rem;font-weight:700;cursor:pointer;background:transparent;color:#52525b;">Co-Pilot</button>
+            </div>
             <div class="auto-apply-bar" id="auto-apply-bar" style="display: none;">
                 <span class="auto-apply-title">⚡ Auto-Apply</span>
                 <label class="auto-apply-switch">
@@ -6505,6 +6510,7 @@
               .on('postgres_changes', { event: '*', schema: 'public', table: 'job_fit_scores', filter: `user_id=eq.${userId}` }, payload => onFitScoreUpdate(payload))
               .subscribe();
 
+            setupCopilotStaging(userId);
             setupFounderChatRealtime(userId);
             checkFounderUnreadCount(userId);
             setupMailboxRealtime(userId);
@@ -8539,7 +8545,263 @@
                 lucide.createIcons();
             }
         });
+
+        // ---------------------------------------------------------
+        // Co-Pilot Live View (Staging: exec@leadscompass profile only)
+        // ---------------------------------------------------------
+        const COPILOT_STAGING_USER_ID = 'b641e188-ee95-403c-b35c-9f91c7bca155';
+        let copilotCurrentSession = null;
+        let copilotWs = null;
+        let copilotCanvasDims = { width: 1280, height: 800 };
+
+        async function setupCopilotStaging(userId) {
+            if (userId !== COPILOT_STAGING_USER_ID) return;
+            const bar = document.getElementById('copilot-mode-bar');
+            if (bar) bar.style.display = 'flex';
+
+            try {
+                const { data } = await supabaseClient
+                    .from('profiles')
+                    .select('apply_mode')
+                    .eq('id', userId)
+                    .single();
+                renderApplyModeButtons(data?.apply_mode || 'autopilot');
+            } catch {}
+
+            try {
+                const { data: activeRows } = await supabaseClient
+                    .from('copilot_sessions')
+                    .select('*')
+                    .eq('user_id', userId)
+                    .in('status', ['starting', 'filling', 'paused', 'ready_to_submit'])
+                    .order('updated_at', { ascending: false })
+                    .limit(1);
+                if (activeRows && activeRows[0]) {
+                    openCopilotModal(activeRows[0]);
+                }
+            } catch {}
+
+            supabaseClient.channel('copilot-live')
+                .on('postgres_changes', {
+                    event: '*',
+                    schema: 'public',
+                    table: 'copilot_sessions',
+                    filter: `user_id=eq.${userId}`,
+                }, (payload) => {
+                    const row = payload.new;
+                    if (!row) return;
+                    if (['starting', 'filling', 'paused', 'ready_to_submit'].includes(row.status)) {
+                        openCopilotModal(row);
+                    } else if (copilotCurrentSession && copilotCurrentSession.id === row.id) {
+                        updateCopilotModalState(row);
+                    }
+                })
+                .subscribe();
+        }
+
+        function renderApplyModeButtons(mode) {
+            const autoBtn = document.getElementById('mode-btn-autopilot');
+            const coBtn = document.getElementById('mode-btn-copilot');
+            if (!autoBtn || !coBtn) return;
+            const isCo = mode === 'copilot';
+            autoBtn.style.background = isCo ? 'transparent' : '#18181b';
+            autoBtn.style.color = isCo ? '#52525b' : '#ffffff';
+            coBtn.style.background = isCo ? '#059669' : 'transparent';
+            coBtn.style.color = isCo ? '#ffffff' : '#52525b';
+        }
+
+        async function setApplyMode(mode) {
+            if (!cachedUserId || cachedUserId !== COPILOT_STAGING_USER_ID) return;
+            renderApplyModeButtons(mode);
+            await supabaseClient
+                .from('profiles')
+                .update({ apply_mode: mode })
+                .eq('id', cachedUserId);
+        }
+
+        function openCopilotModal(session) {
+            copilotCurrentSession = session;
+            const modal = document.getElementById('copilot-modal');
+            if (modal) modal.style.display = 'flex';
+            updateCopilotModalState(session);
+            connectCopilotStream(session);
+        }
+
+        function closeCopilotModal() {
+            const modal = document.getElementById('copilot-modal');
+            if (modal) modal.style.display = 'none';
+            if (copilotWs) {
+                try { copilotWs.close(); } catch {}
+                copilotWs = null;
+            }
+        }
+
+        function updateCopilotModalState(session) {
+            copilotCurrentSession = session;
+            const titleEl = document.getElementById('copilot-title');
+            const stepEl = document.getElementById('copilot-step');
+            const badgeEl = document.getElementById('copilot-status-badge');
+            const pauseBtn = document.getElementById('copilot-pause-btn');
+            const submitBtn = document.getElementById('copilot-submit-btn');
+
+            if (titleEl) titleEl.textContent = `${session.company_name || 'Application'} — ${session.job_title || ''}`;
+            if (stepEl) stepEl.textContent = session.current_step || session.status;
+            if (badgeEl) badgeEl.textContent = String(session.status || '').toUpperCase().replace(/_/g, ' ');
+            if (pauseBtn) {
+                const isPaused = session.status === 'paused';
+                pauseBtn.textContent = isPaused ? '▶ Resume' : '⏸ Pause';
+                pauseBtn.dataset.nextCmd = isPaused ? 'resume' : 'pause';
+            }
+            if (submitBtn) {
+                submitBtn.disabled = !['ready_to_submit', 'paused', 'filling'].includes(session.status);
+            }
+            renderCopilotFields(session.fields_json || []);
+        }
+
+        function renderCopilotFields(fields) {
+            const list = document.getElementById('copilot-fields-list');
+            if (!list) return;
+            if (!Array.isArray(fields) || fields.length === 0) {
+                list.innerHTML = '<p style="color:#71717a;font-size:0.8rem;">Fields will appear here as the AI fills the form...</p>';
+                return;
+            }
+            list.innerHTML = '';
+            fields.forEach((f, idx) => {
+                const row = document.createElement('div');
+                row.style.cssText = 'display:flex;flex-direction:column;gap:0.25rem;margin-bottom:0.65rem;';
+                const lbl = document.createElement('label');
+                lbl.textContent = f.label || `Field ${idx + 1}`;
+                lbl.style.cssText = 'font-size:0.75rem;font-weight:600;color:#27272a;';
+                const inp = document.createElement(f.type === 'textarea' ? 'textarea' : 'input');
+                inp.value = f.value || '';
+                inp.dataset.fieldKey = f.key || '';
+                inp.dataset.fieldLabel = f.label || '';
+                inp.style.cssText = 'width:100%;padding:0.45rem 0.6rem;border:1px solid #d4d4d8;border-radius:8px;font-size:0.82rem;box-sizing:border-box;';
+                if (f.type === 'textarea') inp.rows = 2;
+                row.appendChild(lbl);
+                row.appendChild(inp);
+                list.appendChild(row);
+            });
+        }
+
+        function connectCopilotStream(session) {
+            if (!session.stream_url) return;
+            if (copilotWs && copilotWs.readyState <= 1) return;
+            try {
+                copilotWs = new WebSocket(session.stream_url);
+                copilotWs.onmessage = (evt) => {
+                    let msg;
+                    try { msg = JSON.parse(evt.data); } catch { return; }
+                    if (msg.type === 'frame' && msg.data) {
+                        const canvas = document.getElementById('copilot-canvas');
+                        if (!canvas) return;
+                        copilotCanvasDims = { width: msg.width || 1280, height: msg.height || 800 };
+                        const img = new Image();
+                        img.onload = () => {
+                            canvas.width = img.width;
+                            canvas.height = img.height;
+                            canvas.getContext('2d').drawImage(img, 0, 0);
+                        };
+                        img.src = 'data:image/jpeg;base64,' + msg.data;
+                    } else if (msg.type === 'state' && copilotCurrentSession) {
+                        if (msg.status) copilotCurrentSession.status = msg.status;
+                        if (msg.currentStep) copilotCurrentSession.current_step = msg.currentStep;
+                        if (msg.fields) copilotCurrentSession.fields_json = msg.fields;
+                        updateCopilotModalState(copilotCurrentSession);
+                    }
+                };
+            } catch (e) {
+                console.warn('Co-Pilot WS error:', e);
+            }
+        }
+
+        function onCopilotCanvasClick(e) {
+            if (!copilotWs || copilotWs.readyState !== 1) return;
+            const canvas = e.currentTarget;
+            const rect = canvas.getBoundingClientRect();
+            const x = Math.round(((e.clientX - rect.left) / rect.width) * copilotCanvasDims.width);
+            const y = Math.round(((e.clientY - rect.top) / rect.height) * copilotCanvasDims.height);
+            copilotWs.send(JSON.stringify({ type: 'click', x, y }));
+        }
+
+        function sendCopilotScroll(deltaY) {
+            if (copilotWs && copilotWs.readyState === 1) {
+                copilotWs.send(JSON.stringify({ type: 'scroll', deltaX: 0, deltaY }));
+            }
+        }
+
+        async function sendCopilotCommand(cmd) {
+            if (!copilotCurrentSession) return;
+            if (cmd === 'toggle_pause') {
+                const pauseBtn = document.getElementById('copilot-pause-btn');
+                cmd = pauseBtn?.dataset.nextCmd || 'pause';
+            }
+            if (copilotWs && copilotWs.readyState === 1) {
+                copilotWs.send(JSON.stringify({ type: 'command', command: cmd }));
+            }
+            await supabaseClient
+                .from('copilot_sessions')
+                .update({ pending_command: cmd })
+                .eq('id', copilotCurrentSession.id);
+        }
+
+        async function applyCopilotEdits() {
+            if (!copilotCurrentSession) return;
+            const inputs = document.querySelectorAll('#copilot-fields-list input, #copilot-fields-list textarea');
+            const edits = Array.from(inputs).map(el => ({
+                key: el.dataset.fieldKey,
+                label: el.dataset.fieldLabel,
+                value: el.value,
+            }));
+            if (copilotWs && copilotWs.readyState === 1) {
+                copilotWs.send(JSON.stringify({ type: 'command', command: 'update_fields', fields: edits }));
+            }
+            await supabaseClient
+                .from('copilot_sessions')
+                .update({ edited_fields_json: edits, pending_command: 'update_fields' })
+                .eq('id', copilotCurrentSession.id);
+        }
     </script>
+
+    <!-- Staging Co-Pilot Live View Modal -->
+    <div id="copilot-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.65);align-items:center;justify-content:center;padding:0.75rem;">
+        <div style="background:#fff;border-radius:16px;width:100%;max-width:900px;max-height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,0.3);">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:0.75rem 1rem;border-bottom:1px solid #e4e4e7;">
+                <div>
+                    <div id="copilot-title" style="font-weight:700;font-size:0.95rem;color:#18181b;">Co-Pilot Live View</div>
+                    <div id="copilot-step" style="font-size:0.75rem;color:#52525b;">Starting...</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:0.5rem;">
+                    <span id="copilot-status-badge" style="font-size:0.7rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#ecfdf5;color:#047857;">LIVE</span>
+                    <button type="button" onclick="closeCopilotModal()" style="border:none;background:#f4f4f5;border-radius:8px;padding:0.35rem 0.6rem;cursor:pointer;font-weight:700;">✕</button>
+                </div>
+            </div>
+            <div style="flex:1;overflow-y:auto;padding:0.75rem;display:grid;grid-template-columns:1fr;gap:0.75rem;">
+                <div style="background:#18181b;border-radius:12px;overflow:hidden;position:relative;">
+                    <canvas id="copilot-canvas" onclick="onCopilotCanvasClick(event)" style="width:100%;height:auto;display:block;cursor:crosshair;"></canvas>
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding:0.4rem 0.65rem;background:#27272a;color:#e4e4e7;font-size:0.72rem;">
+                        <span>Tap live screen to click (Turnstile / fields)</span>
+                        <div style="display:flex;gap:0.4rem;">
+                            <button type="button" onclick="sendCopilotScroll(-350)" style="border:none;background:#3f3f46;color:#fff;border-radius:6px;padding:0.2rem 0.5rem;cursor:pointer;">▲ Up</button>
+                            <button type="button" onclick="sendCopilotScroll(350)" style="border:none;background:#3f3f46;color:#fff;border-radius:6px;padding:0.2rem 0.5rem;cursor:pointer;">▼ Down</button>
+                        </div>
+                    </div>
+                </div>
+                <div style="border:1px solid #e4e4e7;border-radius:12px;padding:0.75rem;background:#fafafa;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+                        <strong style="font-size:0.85rem;color:#18181b;">Filled Answers (Editable)</strong>
+                        <button type="button" onclick="applyCopilotEdits()" style="border:none;background:#18181b;color:#fff;border-radius:8px;padding:0.3rem 0.7rem;font-size:0.75rem;font-weight:700;cursor:pointer;">Apply Edits</button>
+                    </div>
+                    <div id="copilot-fields-list" style="max-height:220px;overflow-y:auto;"></div>
+                </div>
+            </div>
+            <div style="display:flex;gap:0.5rem;padding:0.75rem 1rem;border-top:1px solid #e4e4e7;background:#fff;">
+                <button type="button" id="copilot-pause-btn" onclick="sendCopilotCommand('toggle_pause')" style="flex:1;border:1px solid #d4d4d8;background:#fff;border-radius:10px;padding:0.6rem;font-weight:700;cursor:pointer;">⏸ Pause</button>
+                <button type="button" onclick="sendCopilotCommand('cancel')" style="border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:10px;padding:0.6rem 0.9rem;font-weight:700;cursor:pointer;">Cancel</button>
+                <button type="button" id="copilot-submit-btn" onclick="sendCopilotCommand('submit')" style="flex:1.4;border:none;background:#059669;color:#fff;border-radius:10px;padding:0.6rem;font-weight:700;cursor:pointer;">✓ Submit Application</button>
+            </div>
+        </div>
+    </div>
 </body>
 </html>
 
