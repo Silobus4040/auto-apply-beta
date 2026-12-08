@@ -4337,7 +4337,8 @@
                 if (levelChanged) updateData.experience_level_bucket = levelsChecked.join(', ');
 
                 const fileInput = document.getElementById('set-resume');
-                if (fileInput && fileInput.files && fileInput.files.length > 0) {
+                const uploadedNewResume = Boolean(fileInput && fileInput.files && fileInput.files.length > 0);
+                if (uploadedNewResume) {
                     const fileName = `${user.id}_${Date.now()}.pdf`;
                     await supabaseClient.storage.from('resumes').upload(fileName, fileInput.files[0]);
                     const { data: { publicUrl } } = supabaseClient.storage.from('resumes').getPublicUrl(fileName);
@@ -4345,6 +4346,26 @@
                 }
 
                 await supabaseClient.from('profiles').update(updateData).eq('id', user.id);
+                if (uploadedNewResume) {
+                    try {
+                        const { data: { session } } = await supabaseClient.auth.getSession();
+                        const jwt = session ? session.access_token : '';
+                        await window.rrAuth.fetch('https://n8n.leadscompass.ai/webhook/onboarding-resume', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${jwt}`
+                            },
+                            body: JSON.stringify({
+                                user_id: user.id,
+                                country: country,
+                                workplaceTypes: workplaceTypes
+                            })
+                        });
+                    } catch (resumeHookErr) {
+                        console.warn('Settings onboarding-resume trigger warning:', resumeHookErr);
+                    }
+                }
                 try {
                     localStorage.removeItem(`deckJobs_${user.id}`);
                     localStorage.removeItem(`deckIndex_${user.id}`);
