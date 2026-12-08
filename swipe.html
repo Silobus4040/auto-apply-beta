@@ -8656,7 +8656,7 @@
                 .eq('id', cachedUserId);
         }
 
-        function switchCopilotTab(tab) {
+        async function switchCopilotTab(tab) {
             copilotActiveTab = tab;
             const livePane = document.getElementById('copilot-pane-live');
             const editPane = document.getElementById('copilot-pane-edit');
@@ -8671,6 +8671,9 @@
             if (editBtn) {
                 editBtn.style.background = tab === 'edit' ? '#18181b' : '#f4f4f5';
                 editBtn.style.color = tab === 'edit' ? '#fff' : '#3f3f46';
+            }
+            if (tab === 'edit' && copilotCurrentSession && copilotCurrentSession.status === 'filling') {
+                await sendCopilotCommand('pause');
             }
         }
 
@@ -8745,6 +8748,11 @@
         function renderCopilotFields(fields) {
             const list = document.getElementById('copilot-fields-list');
             if (!list) return;
+            // Never wipe inputs while the user is actively typing in Edit Answers!
+            if (document.activeElement && list.contains(document.activeElement)) return;
+            if (copilotActiveTab === 'edit' && list.children.length > 0 && Array.isArray(fields) && list.children.length === fields.length) {
+                return;
+            }
             if (!Array.isArray(fields) || fields.length === 0) {
                 list.innerHTML = '<p style="color:#71717a;font-size:0.82rem;margin:0.5rem 0;">Fields will appear here once the form opens and fills...</p>';
                 return;
@@ -8963,6 +8971,7 @@
                 .from('copilot_sessions')
                 .update({ edited_fields_json: edits, pending_command: 'update_fields' })
                 .eq('id', copilotCurrentSession.id);
+            await sendCopilotCommand('resume');
             switchCopilotTab('live');
         }
     </script>
