@@ -8559,6 +8559,9 @@
         let copilotCanvasDims = { width: 920, height: 1080 };
         let copilotActiveTab = 'live';
         let copilotTouchLastY = null;
+        let copilotTouchMoved = false;
+        let copilotScrollPendingY = 0;
+        let copilotScrollRaf = null;
 
         async function setupCopilotStaging(userId) {
             if (userId !== COPILOT_STAGING_USER_ID) return;
@@ -8765,6 +8768,10 @@
         }
 
         function onCopilotCanvasClick(e) {
+            if (copilotTouchMoved) {
+                copilotTouchMoved = false;
+                return;
+            }
             if (!copilotWs || copilotWs.readyState !== 1) return;
             const canvas = e.currentTarget;
             const rect = canvas.getBoundingClientRect();
@@ -8774,14 +8781,24 @@
         }
 
         function onCopilotTouchStart(e) {
+            copilotTouchMoved = false;
             if (e.touches && e.touches[0]) copilotTouchLastY = e.touches[0].clientY;
         }
         function onCopilotTouchMove(e) {
             if (!e.touches || !e.touches[0] || copilotTouchLastY === null) return;
+            e.preventDefault();
             const dy = copilotTouchLastY - e.touches[0].clientY;
-            if (Math.abs(dy) > 12) {
-                sendCopilotScroll(Math.round(dy * 2));
-                copilotTouchLastY = e.touches[0].clientY;
+            if (Math.abs(dy) > 3) copilotTouchMoved = true;
+            copilotTouchLastY = e.touches[0].clientY;
+            copilotScrollPendingY += dy * 1.8;
+            if (!copilotScrollRaf) {
+                copilotScrollRaf = requestAnimationFrame(() => {
+                    copilotScrollRaf = null;
+                    if (Math.abs(copilotScrollPendingY) >= 2) {
+                        sendCopilotScroll(Math.round(copilotScrollPendingY));
+                        copilotScrollPendingY = 0;
+                    }
+                });
             }
         }
         function onCopilotTouchEnd() { copilotTouchLastY = null; }
@@ -8871,19 +8888,15 @@
                     <div style="font-weight:700;font-size:0.95rem;">Opening application form...</div>
                     <div style="font-size:0.78rem;color:#a1a1aa;margin-top:0.25rem;">Live video will appear automatically in a few seconds.</div>
                 </div>
-                <div style="flex:1;min-height:0;overflow:auto;display:flex;align-items:flex-start;justify-content:center;">
-                    <canvas id="copilot-canvas" onclick="onCopilotCanvasClick(event)" ontouchstart="onCopilotTouchStart(event)" ontouchmove="onCopilotTouchMove(event)" ontouchend="onCopilotTouchEnd()" style="width:100%;height:auto;display:block;cursor:crosshair;"></canvas>
+                <div style="flex:1;min-height:0;overflow:hidden;display:flex;align-items:flex-start;justify-content:center;">
+                    <canvas id="copilot-canvas" onclick="onCopilotCanvasClick(event)" ontouchstart="onCopilotTouchStart(event)" ontouchmove="onCopilotTouchMove(event)" ontouchend="onCopilotTouchEnd()" style="width:100%;height:auto;display:block;cursor:crosshair;touch-action:none;"></canvas>
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:center;padding:0.45rem 0.75rem;background:#27272a;color:#e4e4e7;font-size:0.72rem;flex-shrink:0;">
-                    <span>Tap to click • Drag to scroll</span>
-                    <div style="display:flex;gap:0.4rem;">
-                        <label style="background:#3f3f46;color:#fff;border-radius:6px;padding:0.3rem 0.65rem;font-weight:700;cursor:pointer;">
-                            📷 Photo
-                            <input type="file" accept="image/*" onchange="onCopilotPhotoSelected(event)" style="display:none;">
-                        </label>
-                        <button type="button" onclick="sendCopilotScroll(-420)" style="border:none;background:#3f3f46;color:#fff;border-radius:6px;padding:0.3rem 0.65rem;font-weight:700;cursor:pointer;">▲ Up</button>
-                        <button type="button" onclick="sendCopilotScroll(420)" style="border:none;background:#3f3f46;color:#fff;border-radius:6px;padding:0.3rem 0.65rem;font-weight:700;cursor:pointer;">▼ Down</button>
-                    </div>
+                    <span>Swipe screen to scroll • Tap to click</span>
+                    <label style="background:#3f3f46;color:#fff;border-radius:6px;padding:0.3rem 0.65rem;font-weight:700;cursor:pointer;">
+                        📷 Photo
+                        <input type="file" accept="image/*" onchange="onCopilotPhotoSelected(event)" style="display:none;">
+                    </label>
                 </div>
             </div>
             <div id="copilot-pane-edit" style="flex:1;min-height:0;display:none;flex-direction:column;background:#fff;">
