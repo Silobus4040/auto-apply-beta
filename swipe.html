@@ -1427,7 +1427,11 @@
         .swipe-card-header { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.7rem; }
         /* Company marks need to read as brands, not browser favicons. */
         .swipe-card-logo { width: 54px; height: 54px; border-radius: 12px; object-fit: contain; background: #f8fafc; border: 1px solid #e4e4e7; padding: 6px; flex-shrink: 0; }
+        .swipe-card-logo.is-avatar { border-radius: 50%; object-fit: cover; padding: 0; }
         .swipe-card-logo-fallback { display: flex; align-items: center; justify-content: center; background: #00FFCC; color: #0a0a0a; font-weight: 800; font-size: 1.1rem; padding: 0; box-sizing: border-box; }
+        .swipe-card-logo-fallback.is-avatar { border-radius: 50%; }
+        .swipe-card-poster-meta { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+        .swipe-card-poster-sub { font-size: 0.76rem; font-weight: 600; color: #71717a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 0.1rem; }
         .swipe-card-company { font-size: 0.9rem; font-weight: 800; color: var(--secondary); text-transform: uppercase; letter-spacing: 0.4px; }
         .swipe-card-title { font-size: 1.3rem; font-weight: 800; color: #000; line-height: 1.25; margin-bottom: 0.9rem; letter-spacing: -0.02em; }
         /* No flex-grow: this block holds only the location/salary lines, and
@@ -1457,8 +1461,32 @@
         /* Social-hiring (Facebook) lead cards -- same shape/sizing as
            .swipe-card-geo-badge and the same "one color per state, words do
            the differentiating" rule the rest of this file already follows. */
-        .social-badge-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: 0.55rem 0 0.7rem; flex-shrink: 0; }
+        .social-badge-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; margin: 0.45rem 0 0.55rem; flex-shrink: 0; }
         .social-badge-row > div { margin: 0; }
+        .social-post-body {
+            font-size: 0.94rem; line-height: 1.5; color: #18181b; white-space: pre-line;
+            margin: 0.35rem 0 0.45rem;
+            display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical;
+            overflow: hidden; flex-shrink: 1; min-height: 0;
+        }
+        .social-role-pill {
+            display: inline-flex; align-items: center; padding: 0.22rem 0.65rem;
+            border-radius: 50px; font-size: 0.75rem; font-weight: 800;
+            background: #ECFDF5; color: #059669; border: 1px solid #A7F3D0;
+            flex-shrink: 0; max-width: 45%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .social-telemetry-row {
+            display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem;
+            font-size: 0.76rem; font-weight: 700; color: #71717a;
+            padding-top: 0.45rem; margin-top: 0.25rem;
+            border-top: 1px solid var(--border); flex-shrink: 0;
+        }
+        .social-telemetry-item { display: inline-flex; align-items: center; gap: 0.25rem; }
+        @media (max-height: 720px) {
+            .social-post-body { -webkit-line-clamp: 3; font-size: 0.86rem; }
+        }
+        [data-theme="dark"] .social-post-body { color: #e4e4e7; }
+        [data-theme="dark"] .social-telemetry-row { color: #a1a1aa; border-top-color: #27272a; }
         .social-lead-card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 1.1rem 1.25rem; margin-bottom: 1rem; }
         .swipe-card-freshness-badge, .social-lead-scam-badge { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.65rem; border-radius: 50px; font-size: 0.75rem; font-weight: 700; background: #ECFDF5; color: #059669; border: 1px solid #A7F3D0; margin-right: 0.4rem; margin-bottom: 0.6rem; }
         .swipe-card-freshness-badge.swipe-card-freshness-stale { background: #f4f4f5; color: #3f3f46; border: 1px solid var(--border); }
@@ -3987,6 +4015,13 @@
                 posted_at: lead.posted_at,
                 post_url: lead.post_url,
                 author_name: lead.author_name,
+                author_avatar_url: lead.author_avatar_url || null,
+                author_handle: lead.author_handle || null,
+                post_image_urls: Array.isArray(lead.post_image_urls) ? lead.post_image_urls : [],
+                likes_count: lead.likes_count ?? null,
+                comments_count: lead.comments_count ?? null,
+                reposts_count: lead.reposts_count ?? null,
+                views_count: lead.views_count ?? null,
                 platform: lead.platform || "facebook",
                 author_profile_url: lead.author_profile_url || "",
                 post_text: text,
@@ -4012,7 +4047,7 @@
                     .from('social_hiring_lead_matches')
                     .select(`
                         id, decision, matched_at, fit_reason, fit_missing_skills, matched_role,
-                        social_hiring_leads ( id, platform, search_keyword, post_url, post_text, posted_at, author_name, author_profile_url, company_name, contact_email, fraud_check_status, fraud_check_notes, verification_dossier, verified_at, detected_job_level, detected_countries, detected_workplace_type, says_anywhere, status, detected_roles )
+                        social_hiring_leads ( id, platform, search_keyword, post_url, post_text, posted_at, author_name, author_handle, author_profile_url, author_avatar_url, post_image_urls, likes_count, comments_count, reposts_count, views_count, company_name, contact_email, fraud_check_status, fraud_check_notes, verification_dossier, verified_at, detected_job_level, detected_countries, detected_workplace_type, says_anywhere, status, detected_roles )
                     `)
                     .eq('profile_id', userId)
                     .eq('decision', 'pending')
@@ -4080,6 +4115,13 @@
                     if (level === null || level === undefined) return true;
                     return (userRanks.length ? userRanks : [1]).some(r => Math.abs(level - r) <= 1);
                 };
+                const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+                const isWithin7Days = (lead, row) => {
+                    const ts = lead.posted_at || (row && row.matched_at);
+                    if (!ts) return false;
+                    const t = new Date(ts).getTime();
+                    return !isNaN(t) && (Date.now() - t) <= SEVEN_DAYS_MS;
+                };
                 const isFounderOverride = (userId === 'cbc2ad35-f715-466d-a9e3-e8ee4d60058e' || (typeof currentUserEmail === 'string' && currentUserEmail.toLowerCase() === 'mosco@leadscompass.ai'));
                 
                 // Deduplicate leads by contact_email and post_url so recruiter posts matched across multiple search keywords never appear twice
@@ -4088,6 +4130,7 @@
                 const filteredRows = (data || []).filter(r => {
                     const lead = r.social_hiring_leads;
                     if (!lead) return false;
+                    if (!isWithin7Days(lead, r)) return false;
                     const em = String(lead.contact_email || '').toLowerCase().trim();
                     const pu = String(lead.post_url || '').toLowerCase().trim();
                     if (em && seenLeadEmails.has(em)) return false;
@@ -4203,14 +4246,64 @@
                 ? 'https://www.linkedin.com/search/results/content/?keywords=' + fallbackSearchQuery
                 : ((plat === 'x' || plat === 'twitter')
                     ? 'https://x.com/search?q=' + fallbackSearchQuery
-                    : 'https://www.facebook.com/search/posts/?q=' + fallbackSearchQuery);
+                    : (plat === 'instagram'
+                        ? 'https://www.instagram.com/explore/tags/hiring/'
+                        : 'https://www.facebook.com/search/posts/?q=' + fallbackSearchQuery));
             const postUrl = /^https?:\/\//i.test(String(job.post_url || '')) ? job.post_url : fallbackUrl;
-            const platLabel = plat === 'linkedin' ? '💼 View LinkedIn post ↗' : ((plat === 'x' || plat === 'twitter') ? '𝕏 View X post ↗' : '📘 View Facebook post ↗');
+            const platLabel = plat === 'linkedin'
+                ? '💼 View Post on LinkedIn ↗'
+                : ((plat === 'x' || plat === 'twitter')
+                    ? '𝕏 View Post on X ↗'
+                    : (plat === 'instagram' ? '📸 View Post on Instagram ↗' : '📘 View Post on Facebook ↗'));
             const fbTag = postUrl
                 ? `<a class="swipe-card-tag" href="${escapeAttr(postUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none; cursor:pointer; position:relative; z-index:20; pointer-events:auto;" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" onclick="event.stopPropagation()">${platLabel}</a>`
                 : `<div class="swipe-card-tag">${platLabel.replace(' ↗', '')}</div>`;
             const verifyBtn = `<button type="button" class="swipe-card-tag" style="background:#D4FF33;color:#09090b;border:1px solid #b8e600;font-weight:800;cursor:pointer;position:relative;z-index:20;pointer-events:auto;" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" onclick="event.stopPropagation(); window.RR_VERIFY_TOOL.openVerifyById('${escapeAttr(job.id)}')">🛡️ 1-Click Verify</button>`;
             return `<div class="social-badge-row">${fbTag}${verifyBtn}${buildFreshnessBadge(job)}${scam}${level}</div>`;
+        }
+
+        function formatCompactMetric(n) {
+            const num = Number(n);
+            if (!Number.isFinite(num) || num < 0) return '';
+            if (num >= 1000000) return (num / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+            if (num >= 1000) return (num / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+            return String(Math.round(num));
+        }
+
+        function formatRelativeSocialTime(postedAt) {
+            if (!postedAt) return '';
+            const d = new Date(postedAt);
+            if (isNaN(d.getTime())) return '';
+            const diffMin = Math.floor((Date.now() - d.getTime()) / 60000);
+            if (diffMin < 1) return 'Just now';
+            if (diffMin < 60) return `${diffMin}m ago`;
+            const diffHr = Math.floor(diffMin / 60);
+            if (diffHr < 24) return `${diffHr}h ago`;
+            return `${Math.floor(diffHr / 24)}d ago`;
+        }
+
+        function buildSocialPostPreview(job) {
+            const raw = String(job.post_text || '').replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+            if (!raw) return '';
+            const maxChars = 320;
+            let snippet = raw;
+            if (raw.length > maxChars) {
+                snippet = raw.slice(0, maxChars).replace(/\s+\S*$/, '') + '...';
+            }
+            return `<div class="social-post-body">${escapeHtml(snippet)}</div>`;
+        }
+
+        function buildSocialTelemetry(job) {
+            const parts = [];
+            const plat = String(job.platform || 'facebook').toLowerCase();
+            const platName = plat === 'linkedin' ? 'LinkedIn' : ((plat === 'x' || plat === 'twitter') ? 'X' : (plat === 'instagram' ? 'Instagram' : 'Facebook'));
+            const rel = formatRelativeSocialTime(job.posted_at);
+            parts.push(`<span class="social-telemetry-item">${escapeHtml(rel ? `${platName} · ${rel}` : platName)}</span>`);
+            if (job.likes_count !== null && job.likes_count !== undefined) parts.push(`<span class="social-telemetry-item">♥ ${escapeHtml(formatCompactMetric(job.likes_count))}</span>`);
+            if (job.comments_count !== null && job.comments_count !== undefined) parts.push(`<span class="social-telemetry-item">💬 ${escapeHtml(formatCompactMetric(job.comments_count))}</span>`);
+            if (job.reposts_count !== null && job.reposts_count !== undefined) parts.push(`<span class="social-telemetry-item">🔁 ${escapeHtml(formatCompactMetric(job.reposts_count))}</span>`);
+            if (job.views_count !== null && job.views_count !== undefined) parts.push(`<span class="social-telemetry-item">👁 ${escapeHtml(formatCompactMetric(job.views_count))}</span>`);
+            return `<div class="social-telemetry-row">${parts.join('')}</div>`;
         }
 
         // Same reason + "N gaps" pill as buildFitScoreBadge, with no score
@@ -5018,15 +5111,22 @@
         // characters can't break out of an inline onerror attribute.
         function companyLogoFallback(img) {
             const div = document.createElement('div');
-            div.className = 'swipe-card-logo swipe-card-logo-fallback';
+            div.className = 'swipe-card-logo swipe-card-logo-fallback' + (img.dataset.avatar === '1' ? ' is-avatar' : '');
             div.textContent = img.dataset.initials || '?';
             img.replaceWith(div);
         }
 
-        // Real logo when we have a domain; a colored initials badge otherwise, or if
-        // Brandfetch has no logo indexed for that domain (onerror swaps to the badge
-        // instead of leaving a blank gap on the card).
+        // Real logo when we have a domain; for social hiring posts, use the
+        // poster's profile picture (or poster initials fallback) in the same slot.
         function renderCompanyLogo(job) {
+            if (job && job.is_social) {
+                const posterName = (job.author_name && String(job.author_name).trim()) || cleanCompanyName(job.company_name || '') || 'Hiring Poster';
+                const initials = companyInitials(posterName);
+                if (job.author_avatar_url && /^https?:\/\//i.test(String(job.author_avatar_url))) {
+                    return `<img class="swipe-card-logo is-avatar" src="${escapeAttr(job.author_avatar_url)}" alt="" data-initials="${escapeAttr(initials)}" data-avatar="1" onerror="companyLogoFallback(this)">`;
+                }
+                return `<div class="swipe-card-logo swipe-card-logo-fallback is-avatar">${escapeHtml(initials)}</div>`;
+            }
             const name = cleanCompanyName(job.company_name || job.company || '');
             const initials = companyInitials(name);
             if (!job.company_domain) {
@@ -5604,17 +5704,43 @@
                     normalizedWorkplace && normalizedWorkplace !== 'unclear' && !normalizedPlace.includes(normalizedWorkplace) ? job.workplace_type : ''
                 ].filter(Boolean).join(' · ');
                 const jobIndexInPool = pooledJobIndex + (visible.length - 1 - i);
-                card.innerHTML = `
+                const socialHeaderName = job.is_social
+                    ? ((job.author_name && String(job.author_name).trim()) || cleanCompanyName(job.company_name || job.company || '') || 'Hiring Poster')
+                    : cleanCompanyName(job.company_name || job.company || '');
+                const socialHeaderSub = job.is_social
+                    ? [
+                        job.author_handle ? (String(job.author_handle).startsWith('@') ? job.author_handle : '@' + job.author_handle) : '',
+                        (job.company_name && !isGenericCompanyName(job.company_name) && job.company_name !== socialHeaderName) ? job.company_name : ''
+                    ].filter(Boolean).join(' · ')
+                    : '';
+                card.innerHTML = job.is_social ? `
                     <div class="swipe-card-stamp pass">Decline</div>
                     <div class="swipe-card-stamp apply">Apply</div>
                     <div class="swipe-card-header">
                         ${renderCompanyLogo(job)}
-                        <div class="swipe-card-company">${escapeHtml(cleanCompanyName(job.company_name || job.company || ''))}</div>
+                        <div class="swipe-card-poster-meta">
+                            <div class="swipe-card-company">${escapeHtml(socialHeaderName)}</div>
+                            ${socialHeaderSub ? `<div class="swipe-card-poster-sub">${escapeHtml(socialHeaderSub)}</div>` : ''}
+                        </div>
+                        ${job.title ? `<span class="social-role-pill">${escapeHtml(job.title)}</span>` : ''}
+                    </div>
+                    ${buildSocialPostPreview(job)}
+                    ${buildSocialTelemetry(job)}
+                    ${buildGeoBadge(job)}
+                    <button type="button" class="swipe-card-readmore" onclick="event.stopPropagation(); openSwipeJobDescription(${jobIndexInPool})">Read full post →</button>
+                ` : `
+                    <div class="swipe-card-stamp pass">Decline</div>
+                    <div class="swipe-card-stamp apply">Apply</div>
+                    <div class="swipe-card-header">
+                        ${renderCompanyLogo(job)}
+                        <div class="swipe-card-poster-meta">
+                            <div class="swipe-card-company">${escapeHtml(socialHeaderName)}</div>
+                        </div>
                     </div>
                     <div class="swipe-card-title">${escapeHtml(job.title || '')}</div>
                     <div class="swipe-card-info">
                         ${locationLine ? `<div class="swipe-card-info-row"><i data-lucide="map-pin" class="swipe-card-info-icon"></i><span>${escapeHtml(locationLine)}</span></div>` : ''}
-                        ${job.is_social ? '' : `<div class="swipe-card-info-row"><i data-lucide="banknote" class="swipe-card-info-icon"></i><span class="swipe-card-salary">${job.salary_range ? escapeHtml(job.salary_range) : 'Salary not stated'}</span></div>`}
+                        <div class="swipe-card-info-row"><i data-lucide="banknote" class="swipe-card-info-icon"></i><span class="swipe-card-salary">${job.salary_range ? escapeHtml(job.salary_range) : 'Salary not stated'}</span></div>
                     </div>
                     ${buildGeoBadge(job)}
                     ${buildFitScoreBadge(job, jobIndexInPool)}
