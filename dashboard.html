@@ -713,7 +713,8 @@
             #email-client-modal {
                 position: fixed !important;
                 inset: 0 !important;
-                width: 100vw !important;
+                width: 100% !important;
+                max-width: 100% !important;
                 height: 100dvh !important;
                 padding: 0 !important;
                 margin: 0 !important;
@@ -725,7 +726,8 @@
                 position: fixed !important;
                 inset: 0 !important;
                 flex-direction: column !important;
-                width: 100vw !important;
+                width: 100% !important;
+                max-width: 100% !important;
                 height: 100dvh !important;
                 max-height: 100dvh !important;
                 border-radius: 0 !important;
@@ -740,6 +742,8 @@
                past the fold is simply clipped, unreachable, not just hidden. */
             .email-sidebar {
                 width: 100% !important;
+                min-width: 0 !important;
+                max-width: 100% !important;
                 height: 100% !important;
                 max-height: 100% !important;
                 border-right: none !important;

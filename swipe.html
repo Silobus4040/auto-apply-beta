@@ -591,10 +591,12 @@
                 justify-content: flex-start !important;
                 flex: 1 1 0% !important;
                 width: 100% !important;
+                min-width: 0 !important;
+                max-width: 100% !important;
                 height: 100% !important;
                 min-height: 0 !important;
                 max-height: none !important;
-                padding: 1.5rem 1.25rem 2.5rem !important;
+                padding: 1.25rem 1rem 2.25rem !important;
                 border-bottom: none !important;
                 background: var(--surface-color);
                 overflow-y: auto !important;
@@ -606,11 +608,12 @@
                 display: flex !important;
                 flex-direction: column !important;
                 align-items: center !important;
-                justify-content: center !important;
+                justify-content: flex-start !important;
                 text-align: center !important;
                 width: 100% !important;
+                min-width: 0 !important;
                 max-width: 440px !important;
-                margin: auto 0 !important;
+                margin: 0 auto !important;
                 color: #52525b;
             }
             .email-list { flex: 1 1 0% !important; height: auto !important; min-height: 0 !important; overflow-y: auto !important; overflow-x: hidden !important; -webkit-overflow-scrolling: touch !important; overscroll-behavior-y: contain !important; touch-action: pan-y !important; padding-bottom: 2rem !important; }
@@ -836,7 +839,8 @@
             #email-client-modal {
                 position: fixed !important;
                 inset: 0 !important;
-                width: 100vw !important;
+                width: 100% !important;
+                max-width: 100% !important;
                 height: 100dvh !important;
                 padding: 0 !important;
                 margin: 0 !important;
@@ -848,7 +852,8 @@
                 position: fixed !important;
                 inset: 0 !important;
                 flex-direction: column !important;
-                width: 100vw !important;
+                width: 100% !important;
+                max-width: 100% !important;
                 height: 100dvh !important;
                 max-height: 100dvh !important;
                 border-radius: 0 !important;
@@ -858,6 +863,8 @@
             }
             .email-sidebar {
                 width: 100% !important;
+                min-width: 0 !important;
+                max-width: 100% !important;
                 height: 100% !important;
                 max-height: 100% !important;
                 border-right: none !important;
