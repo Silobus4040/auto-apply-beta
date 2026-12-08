@@ -8798,6 +8798,13 @@
                 const pauseBtn = document.getElementById('copilot-pause-btn');
                 cmd = pauseBtn?.dataset.nextCmd || 'pause';
             }
+            // Instant optimistic UI update for Pause / Resume
+            if (cmd === 'pause' || cmd === 'resume') {
+                const nextStatus = cmd === 'pause' ? 'paused' : 'filling';
+                copilotCurrentSession.status = nextStatus;
+                copilotCurrentSession.current_step = cmd === 'pause' ? 'Paused by user' : 'Resuming...';
+                updateCopilotModalState(copilotCurrentSession);
+            }
             if (copilotWs && copilotWs.readyState === 1) {
                 copilotWs.send(JSON.stringify({ type: 'command', command: cmd }));
             }
@@ -8805,6 +8812,21 @@
                 .from('copilot_sessions')
                 .update({ pending_command: cmd })
                 .eq('id', copilotCurrentSession.id);
+        }
+
+        function onCopilotPhotoSelected(evt) {
+            const file = evt.target?.files?.[0];
+            if (!file || !copilotWs || copilotWs.readyState !== 1) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const result = String(reader.result || '');
+                const b64 = result.includes(',') ? result.split(',')[1] : result;
+                copilotWs.send(JSON.stringify({ type: 'upload_file', name: file.name, data: b64 }));
+                const stepEl = document.getElementById('copilot-step');
+                if (stepEl) stepEl.textContent = `Uploaded ${file.name} to form`;
+            };
+            reader.readAsDataURL(file);
+            evt.target.value = '';
         }
 
         async function applyCopilotEdits() {
@@ -8855,6 +8877,10 @@
                 <div style="display:flex;justify-content:space-between;align-items:center;padding:0.45rem 0.75rem;background:#27272a;color:#e4e4e7;font-size:0.72rem;flex-shrink:0;">
                     <span>Tap to click • Drag to scroll</span>
                     <div style="display:flex;gap:0.4rem;">
+                        <label style="background:#3f3f46;color:#fff;border-radius:6px;padding:0.3rem 0.65rem;font-weight:700;cursor:pointer;">
+                            📷 Photo
+                            <input type="file" accept="image/*" onchange="onCopilotPhotoSelected(event)" style="display:none;">
+                        </label>
                         <button type="button" onclick="sendCopilotScroll(-420)" style="border:none;background:#3f3f46;color:#fff;border-radius:6px;padding:0.3rem 0.65rem;font-weight:700;cursor:pointer;">▲ Up</button>
                         <button type="button" onclick="sendCopilotScroll(420)" style="border:none;background:#3f3f46;color:#fff;border-radius:6px;padding:0.3rem 0.65rem;font-weight:700;cursor:pointer;">▼ Down</button>
                     </div>
