@@ -8583,7 +8583,7 @@
                     .from('copilot_sessions')
                     .select('*')
                     .eq('user_id', userId)
-                    .in('status', ['starting', 'filling', 'paused', 'ready_to_submit'])
+                    .in('status', ['starting', 'filling', 'paused', 'ready_to_submit', 'saved'])
                     .order('updated_at', { ascending: false })
                     .limit(1);
                 if (activeRows && activeRows[0]) {
@@ -8600,7 +8600,7 @@
                 }, (payload) => {
                     const row = payload.new;
                     if (!row) return;
-                    if (['starting', 'filling', 'paused', 'ready_to_submit'].includes(row.status)) {
+                    if (['starting', 'filling', 'paused', 'ready_to_submit', 'saved'].includes(row.status)) {
                         openCopilotModal(row);
                     } else if (copilotCurrentSession && copilotCurrentSession.id === row.id) {
                         updateCopilotModalState(row);
@@ -8694,9 +8694,10 @@
             if (stepEl) stepEl.textContent = session.current_step || session.status;
             if (badgeEl) badgeEl.textContent = String(session.status || '').toUpperCase().replace(/_/g, ' ');
             if (pauseBtn) {
+                const isSaved = session.status === 'saved';
                 const isPaused = session.status === 'paused';
-                pauseBtn.textContent = isPaused ? '▶ Resume' : '⏸ Pause';
-                pauseBtn.dataset.nextCmd = isPaused ? 'resume' : 'pause';
+                pauseBtn.textContent = isSaved ? '▶ Resume Saved' : (isPaused ? '▶ Resume' : '⏸ Pause');
+                pauseBtn.dataset.nextCmd = isSaved ? 'resume_saved' : (isPaused ? 'resume' : 'pause');
             }
             if (submitBtn) {
                 submitBtn.disabled = !['ready_to_submit', 'paused', 'filling'].includes(session.status);
@@ -8825,6 +8826,22 @@
             if (cmd === 'toggle_pause') {
                 const pauseBtn = document.getElementById('copilot-pause-btn');
                 cmd = pauseBtn?.dataset.nextCmd || 'pause';
+            }
+            if (cmd === 'resume_saved') {
+                const stepEl = document.getElementById('copilot-step');
+                const waitEl = document.getElementById('copilot-waiting-overlay');
+                if (stepEl) stepEl.textContent = 'Reopening form with your saved answers...';
+                if (waitEl) waitEl.style.display = 'flex';
+                await fetch('https://n8n.leadscompass.ai/copilot-resume', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        sessionId: copilotCurrentSession.id,
+                        userId: cachedUserId,
+                        streamToken: copilotCurrentSession.stream_token,
+                    }),
+                }).catch(() => {});
+                return;
             }
             // Instant optimistic UI update for Pause / Resume
             if (cmd === 'pause' || cmd === 'resume') {
