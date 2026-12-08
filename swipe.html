@@ -2159,6 +2159,7 @@
              applications are still trackable via the status dropdown below,
              just not surfaced as a top-line dashboard stat. -->
         <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem;">
+            <button type="button" id="copilot-resume-pill" onclick="openLatestSavedCopilot()" style="display: none; border: 1px solid #059669; background: #ecfdf5; color: #047857; border-radius: 999px; padding: 0.3rem 0.75rem; font-size: 0.75rem; font-weight: 700; cursor: pointer;">▶ Continue Application</button>
             <div class="auto-apply-bar" id="copilot-mode-bar" style="display: none; background: #f4f4f5; padding: 0.25rem 0.5rem; border-radius: 999px;">
                 <span class="auto-apply-title" style="font-size: 0.78rem;">🧑‍✈️ Mode:</span>
                 <button type="button" id="mode-btn-autopilot" onclick="setApplyMode('autopilot')" style="border:none;border-radius:999px;padding:0.25rem 0.65rem;font-size:0.75rem;font-weight:700;cursor:pointer;background:#18181b;color:#fff;">Auto-Pilot</button>
@@ -8555,6 +8556,7 @@
         const COPILOT_STAGING_USER_ID = 'b641e188-ee95-403c-b35c-9f91c7bca155';
         let copilotCurrentMode = 'autopilot';
         let copilotCurrentSession = null;
+        let copilotSavedSession = null;
         let copilotWs = null;
         let copilotCanvasDims = { width: 920, height: 1080 };
         let copilotActiveTab = 'live';
@@ -8587,7 +8589,11 @@
                     .order('updated_at', { ascending: false })
                     .limit(1);
                 if (activeRows && activeRows[0]) {
-                    openCopilotModal(activeRows[0]);
+                    if (activeRows[0].status === 'saved') {
+                        showSavedCopilotPill(activeRows[0]);
+                    } else {
+                        openCopilotModal(activeRows[0]);
+                    }
                 }
             } catch {}
 
@@ -8600,13 +8606,33 @@
                 }, (payload) => {
                     const row = payload.new;
                     if (!row) return;
+                    if (row.status === 'saved') {
+                        showSavedCopilotPill(row);
+                    }
                     if (['starting', 'filling', 'paused', 'ready_to_submit', 'saved'].includes(row.status)) {
+                        if (row.status !== 'saved') hideSavedCopilotPill();
                         openCopilotModal(row);
                     } else if (copilotCurrentSession && copilotCurrentSession.id === row.id) {
                         updateCopilotModalState(row);
                     }
                 })
                 .subscribe();
+        }
+
+        function showSavedCopilotPill(session) {
+            copilotSavedSession = session;
+            const pill = document.getElementById('copilot-resume-pill');
+            if (pill) {
+                pill.textContent = `▶ Continue: ${session.company_name || 'Application'}`;
+                pill.style.display = 'inline-block';
+            }
+        }
+        function hideSavedCopilotPill() {
+            const pill = document.getElementById('copilot-resume-pill');
+            if (pill) pill.style.display = 'none';
+        }
+        function openLatestSavedCopilot() {
+            if (copilotSavedSession) openCopilotModal(copilotSavedSession);
         }
 
         function renderApplyModeButtons(mode) {
@@ -8675,6 +8701,9 @@
         function closeCopilotModal() {
             const modal = document.getElementById('copilot-modal');
             if (modal) modal.style.display = 'none';
+            if (copilotCurrentSession && copilotCurrentSession.status === 'saved') {
+                showSavedCopilotPill(copilotCurrentSession);
+            }
             if (copilotWs) {
                 try { copilotWs.close(); } catch {}
                 copilotWs = null;
