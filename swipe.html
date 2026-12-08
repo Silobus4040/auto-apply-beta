@@ -8809,6 +8809,17 @@
             }
         }
 
+        function sendCopilotType() {
+            const inp = document.getElementById('copilot-type-input');
+            if (!inp || !copilotWs || copilotWs.readyState !== 1) return;
+            const text = inp.value;
+            if (!text) return;
+            copilotWs.send(JSON.stringify({ type: 'fill_at_cursor', text }));
+            inp.value = '';
+            const stepEl = document.getElementById('copilot-step');
+            if (stepEl) stepEl.textContent = `Typed "${text.slice(0, 30)}" into selected field`;
+        }
+
         async function sendCopilotCommand(cmd) {
             if (!copilotCurrentSession) return;
             if (cmd === 'toggle_pause') {
@@ -8891,7 +8902,11 @@
                 <div style="flex:1;min-height:0;overflow:hidden;display:flex;align-items:flex-start;justify-content:center;">
                     <canvas id="copilot-canvas" onclick="onCopilotCanvasClick(event)" ontouchstart="onCopilotTouchStart(event)" ontouchmove="onCopilotTouchMove(event)" ontouchend="onCopilotTouchEnd()" style="width:100%;height:auto;display:block;cursor:crosshair;touch-action:none;"></canvas>
                 </div>
-                <div style="display:flex;justify-content:space-between;align-items:center;padding:0.45rem 0.75rem;background:#27272a;color:#e4e4e7;font-size:0.72rem;flex-shrink:0;">
+                <div style="display:flex;gap:0.4rem;padding:0.4rem 0.65rem;background:#18181b;border-top:1px solid #27272a;flex-shrink:0;">
+                    <input id="copilot-type-input" type="text" placeholder="Tap any field above, type here, tap Send..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendCopilotType();}" style="flex:1;min-width:0;padding:0.4rem 0.6rem;border-radius:8px;border:1px solid #3f3f46;background:#27272a;color:#fff;font-size:0.8rem;">
+                    <button type="button" onclick="sendCopilotType()" style="border:none;background:#059669;color:#fff;border-radius:8px;padding:0.4rem 0.75rem;font-size:0.78rem;font-weight:700;cursor:pointer;">⌨️ Send</button>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:0.4rem 0.75rem;background:#27272a;color:#e4e4e7;font-size:0.72rem;flex-shrink:0;">
                     <span>Swipe screen to scroll • Tap to click</span>
                     <label style="background:#3f3f46;color:#fff;border-radius:6px;padding:0.3rem 0.65rem;font-weight:700;cursor:pointer;">
                         📷 Photo
