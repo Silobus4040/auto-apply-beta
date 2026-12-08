@@ -8731,6 +8731,12 @@
             if (submitBtn) {
                 submitBtn.disabled = !['ready_to_submit', 'paused', 'filling'].includes(session.status);
             }
+            const waitEl = document.getElementById('copilot-waiting-overlay');
+            if (waitEl && session.status === 'saved') {
+                waitEl.style.display = 'flex';
+                const waitMsg = waitEl.querySelector('div:nth-child(2)');
+                if (waitMsg) waitMsg.textContent = 'Session saved — tap Resume Saved below to reopen the live form';
+            }
             const fList = Array.isArray(session.fields_json) ? session.fields_json : [];
             if (editTabBtn) editTabBtn.textContent = `✏️ Edit Answers (${fList.length})`;
             renderCopilotFields(fList);
