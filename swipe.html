@@ -6223,6 +6223,9 @@
                     console.error('swipe-apply was refused', response.status);
                     return false;
                 }
+                if (userId === COPILOT_STAGING_USER_ID && copilotCurrentMode === 'copilot') {
+                    openCopilotPendingModal(job);
+                }
             } catch (err) {
                 console.error('Failed to trigger swipe-apply webhook', err);
                 return false;
@@ -8550,9 +8553,12 @@
         // Co-Pilot Live View (Staging: exec@leadscompass profile only)
         // ---------------------------------------------------------
         const COPILOT_STAGING_USER_ID = 'b641e188-ee95-403c-b35c-9f91c7bca155';
+        let copilotCurrentMode = 'autopilot';
         let copilotCurrentSession = null;
         let copilotWs = null;
-        let copilotCanvasDims = { width: 1280, height: 800 };
+        let copilotCanvasDims = { width: 920, height: 1080 };
+        let copilotActiveTab = 'live';
+        let copilotTouchLastY = null;
 
         async function setupCopilotStaging(userId) {
             if (userId !== COPILOT_STAGING_USER_ID) return;
@@ -8565,7 +8571,8 @@
                     .select('apply_mode')
                     .eq('id', userId)
                     .single();
-                renderApplyModeButtons(data?.apply_mode || 'autopilot');
+                copilotCurrentMode = data?.apply_mode || 'autopilot';
+                renderApplyModeButtons(copilotCurrentMode);
             } catch {}
 
             try {
@@ -8612,11 +8619,46 @@
 
         async function setApplyMode(mode) {
             if (!cachedUserId || cachedUserId !== COPILOT_STAGING_USER_ID) return;
+            copilotCurrentMode = mode;
             renderApplyModeButtons(mode);
             await supabaseClient
                 .from('profiles')
                 .update({ apply_mode: mode })
                 .eq('id', cachedUserId);
+        }
+
+        function switchCopilotTab(tab) {
+            copilotActiveTab = tab;
+            const livePane = document.getElementById('copilot-pane-live');
+            const editPane = document.getElementById('copilot-pane-edit');
+            const liveBtn = document.getElementById('copilot-tab-live');
+            const editBtn = document.getElementById('copilot-tab-edit');
+            if (livePane) livePane.style.display = tab === 'live' ? 'flex' : 'none';
+            if (editPane) editPane.style.display = tab === 'edit' ? 'flex' : 'none';
+            if (liveBtn) {
+                liveBtn.style.background = tab === 'live' ? '#18181b' : '#f4f4f5';
+                liveBtn.style.color = tab === 'live' ? '#fff' : '#3f3f46';
+            }
+            if (editBtn) {
+                editBtn.style.background = tab === 'edit' ? '#18181b' : '#f4f4f5';
+                editBtn.style.color = tab === 'edit' ? '#fff' : '#3f3f46';
+            }
+        }
+
+        function openCopilotPendingModal(job) {
+            copilotCurrentSession = null;
+            const modal = document.getElementById('copilot-modal');
+            if (modal) modal.style.display = 'flex';
+            switchCopilotTab('live');
+            const titleEl = document.getElementById('copilot-title');
+            const stepEl = document.getElementById('copilot-step');
+            const badgeEl = document.getElementById('copilot-status-badge');
+            const waitEl = document.getElementById('copilot-waiting-overlay');
+            if (titleEl) titleEl.textContent = `${job?.company_name || job?.company || 'Application'} — ${job?.title || ''}`;
+            if (stepEl) stepEl.textContent = 'Tailoring resume & opening application form...';
+            if (badgeEl) badgeEl.textContent = 'STARTING';
+            if (waitEl) waitEl.style.display = 'flex';
+            renderCopilotFields([]);
         }
 
         function openCopilotModal(session) {
@@ -8643,6 +8685,7 @@
             const badgeEl = document.getElementById('copilot-status-badge');
             const pauseBtn = document.getElementById('copilot-pause-btn');
             const submitBtn = document.getElementById('copilot-submit-btn');
+            const editTabBtn = document.getElementById('copilot-tab-edit');
 
             if (titleEl) titleEl.textContent = `${session.company_name || 'Application'} — ${session.job_title || ''}`;
             if (stepEl) stepEl.textContent = session.current_step || session.status;
@@ -8655,29 +8698,33 @@
             if (submitBtn) {
                 submitBtn.disabled = !['ready_to_submit', 'paused', 'filling'].includes(session.status);
             }
-            renderCopilotFields(session.fields_json || []);
+            const fList = Array.isArray(session.fields_json) ? session.fields_json : [];
+            if (editTabBtn) editTabBtn.textContent = `✏️ Edit Answers (${fList.length})`;
+            renderCopilotFields(fList);
         }
 
         function renderCopilotFields(fields) {
             const list = document.getElementById('copilot-fields-list');
             if (!list) return;
             if (!Array.isArray(fields) || fields.length === 0) {
-                list.innerHTML = '<p style="color:#71717a;font-size:0.8rem;">Fields will appear here as the AI fills the form...</p>';
+                list.innerHTML = '<p style="color:#71717a;font-size:0.82rem;margin:0.5rem 0;">Fields will appear here once the form opens and fills...</p>';
                 return;
             }
             list.innerHTML = '';
             fields.forEach((f, idx) => {
                 const row = document.createElement('div');
-                row.style.cssText = 'display:flex;flex-direction:column;gap:0.25rem;margin-bottom:0.65rem;';
+                row.style.cssText = 'display:flex;flex-direction:column;gap:0.25rem;margin-bottom:0.75rem;padding-bottom:0.65rem;border-bottom:1px solid #f4f4f5;';
                 const lbl = document.createElement('label');
                 lbl.textContent = f.label || `Field ${idx + 1}`;
-                lbl.style.cssText = 'font-size:0.75rem;font-weight:600;color:#27272a;';
-                const inp = document.createElement(f.type === 'textarea' ? 'textarea' : 'input');
-                inp.value = f.value || '';
+                lbl.style.cssText = 'font-size:0.78rem;font-weight:700;color:#18181b;white-space:normal;word-break:break-word;';
+                const valStr = String(f.value || '');
+                const useTextarea = f.type === 'textarea' || valStr.length > 48 || valStr.includes(',');
+                const inp = document.createElement(useTextarea ? 'textarea' : 'input');
+                inp.value = valStr;
                 inp.dataset.fieldKey = f.key || '';
                 inp.dataset.fieldLabel = f.label || '';
-                inp.style.cssText = 'width:100%;padding:0.45rem 0.6rem;border:1px solid #d4d4d8;border-radius:8px;font-size:0.82rem;box-sizing:border-box;';
-                if (f.type === 'textarea') inp.rows = 2;
+                inp.style.cssText = 'width:100%;padding:0.5rem 0.65rem;border:1px solid #d4d4d8;border-radius:8px;font-size:0.85rem;box-sizing:border-box;white-space:pre-wrap;word-break:break-word;';
+                if (useTextarea) inp.rows = Math.min(5, Math.max(2, Math.ceil(valStr.length / 45)));
                 row.appendChild(lbl);
                 row.appendChild(inp);
                 list.appendChild(row);
@@ -8693,9 +8740,11 @@
                     let msg;
                     try { msg = JSON.parse(evt.data); } catch { return; }
                     if (msg.type === 'frame' && msg.data) {
+                        const waitEl = document.getElementById('copilot-waiting-overlay');
+                        if (waitEl) waitEl.style.display = 'none';
                         const canvas = document.getElementById('copilot-canvas');
                         if (!canvas) return;
-                        copilotCanvasDims = { width: msg.width || 1280, height: msg.height || 800 };
+                        copilotCanvasDims = { width: msg.width || 920, height: msg.height || 1080 };
                         const img = new Image();
                         img.onload = () => {
                             canvas.width = img.width;
@@ -8723,6 +8772,19 @@
             const y = Math.round(((e.clientY - rect.top) / rect.height) * copilotCanvasDims.height);
             copilotWs.send(JSON.stringify({ type: 'click', x, y }));
         }
+
+        function onCopilotTouchStart(e) {
+            if (e.touches && e.touches[0]) copilotTouchLastY = e.touches[0].clientY;
+        }
+        function onCopilotTouchMove(e) {
+            if (!e.touches || !e.touches[0] || copilotTouchLastY === null) return;
+            const dy = copilotTouchLastY - e.touches[0].clientY;
+            if (Math.abs(dy) > 12) {
+                sendCopilotScroll(Math.round(dy * 2));
+                copilotTouchLastY = e.touches[0].clientY;
+            }
+        }
+        function onCopilotTouchEnd() { copilotTouchLastY = null; }
 
         function sendCopilotScroll(deltaY) {
             if (copilotWs && copilotWs.readyState === 1) {
@@ -8760,44 +8822,54 @@
                 .from('copilot_sessions')
                 .update({ edited_fields_json: edits, pending_command: 'update_fields' })
                 .eq('id', copilotCurrentSession.id);
+            switchCopilotTab('live');
         }
     </script>
 
     <!-- Staging Co-Pilot Live View Modal -->
-    <div id="copilot-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.65);align-items:center;justify-content:center;padding:0.75rem;">
-        <div style="background:#fff;border-radius:16px;width:100%;max-width:900px;max-height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,0.3);">
-            <div style="display:flex;align-items:center;justify-content:space-between;padding:0.75rem 1rem;border-bottom:1px solid #e4e4e7;">
-                <div>
-                    <div id="copilot-title" style="font-weight:700;font-size:0.95rem;color:#18181b;">Co-Pilot Live View</div>
-                    <div id="copilot-step" style="font-size:0.75rem;color:#52525b;">Starting...</div>
+    <div id="copilot-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.72);align-items:center;justify-content:center;padding:0.4rem;">
+        <div style="background:#fff;border-radius:16px;width:100%;max-width:920px;height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,0.35);">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:0.65rem 0.9rem;border-bottom:1px solid #e4e4e7;flex-shrink:0;">
+                <div style="min-width:0;padding-right:0.5rem;">
+                    <div id="copilot-title" style="font-weight:700;font-size:0.9rem;color:#18181b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Co-Pilot Live View</div>
+                    <div id="copilot-step" style="font-size:0.74rem;color:#52525b;">Starting...</div>
                 </div>
-                <div style="display:flex;align-items:center;gap:0.5rem;">
-                    <span id="copilot-status-badge" style="font-size:0.7rem;font-weight:700;padding:0.2rem 0.55rem;border-radius:999px;background:#ecfdf5;color:#047857;">LIVE</span>
+                <div style="display:flex;align-items:center;gap:0.4rem;flex-shrink:0;">
+                    <span id="copilot-status-badge" style="font-size:0.68rem;font-weight:700;padding:0.2rem 0.5rem;border-radius:999px;background:#ecfdf5;color:#047857;">LIVE</span>
                     <button type="button" onclick="closeCopilotModal()" style="border:none;background:#f4f4f5;border-radius:8px;padding:0.35rem 0.6rem;cursor:pointer;font-weight:700;">✕</button>
                 </div>
             </div>
-            <div style="flex:1;overflow-y:auto;padding:0.75rem;display:grid;grid-template-columns:1fr;gap:0.75rem;">
-                <div style="background:#18181b;border-radius:12px;overflow:hidden;position:relative;">
-                    <canvas id="copilot-canvas" onclick="onCopilotCanvasClick(event)" style="width:100%;height:auto;display:block;cursor:crosshair;"></canvas>
-                    <div style="display:flex;justify-content:space-between;align-items:center;padding:0.4rem 0.65rem;background:#27272a;color:#e4e4e7;font-size:0.72rem;">
-                        <span>Tap live screen to click (Turnstile / fields)</span>
-                        <div style="display:flex;gap:0.4rem;">
-                            <button type="button" onclick="sendCopilotScroll(-350)" style="border:none;background:#3f3f46;color:#fff;border-radius:6px;padding:0.2rem 0.5rem;cursor:pointer;">▲ Up</button>
-                            <button type="button" onclick="sendCopilotScroll(350)" style="border:none;background:#3f3f46;color:#fff;border-radius:6px;padding:0.2rem 0.5rem;cursor:pointer;">▼ Down</button>
-                        </div>
-                    </div>
+            <div style="display:flex;gap:0.4rem;padding:0.45rem 0.75rem;border-bottom:1px solid #e4e4e7;background:#fafafa;flex-shrink:0;">
+                <button type="button" id="copilot-tab-live" onclick="switchCopilotTab('live')" style="flex:1;border:none;border-radius:8px;padding:0.45rem;font-size:0.8rem;font-weight:700;cursor:pointer;background:#18181b;color:#fff;">📺 Live Screen</button>
+                <button type="button" id="copilot-tab-edit" onclick="switchCopilotTab('edit')" style="flex:1;border:none;border-radius:8px;padding:0.45rem;font-size:0.8rem;font-weight:700;cursor:pointer;background:#f4f4f5;color:#3f3f46;">✏️ Edit Answers (0)</button>
+            </div>
+            <div id="copilot-pane-live" style="flex:1;min-height:0;display:flex;flex-direction:column;background:#18181b;position:relative;">
+                <div id="copilot-waiting-overlay" style="display:none;position:absolute;inset:0;z-index:2;background:rgba(24,24,27,0.92);color:#e4e4e7;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem;text-align:center;">
+                    <div style="font-size:1.5rem;margin-bottom:0.5rem;">🧑‍✈️</div>
+                    <div style="font-weight:700;font-size:0.95rem;">Opening application form...</div>
+                    <div style="font-size:0.78rem;color:#a1a1aa;margin-top:0.25rem;">Live video will appear automatically in a few seconds.</div>
                 </div>
-                <div style="border:1px solid #e4e4e7;border-radius:12px;padding:0.75rem;background:#fafafa;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
-                        <strong style="font-size:0.85rem;color:#18181b;">Filled Answers (Editable)</strong>
-                        <button type="button" onclick="applyCopilotEdits()" style="border:none;background:#18181b;color:#fff;border-radius:8px;padding:0.3rem 0.7rem;font-size:0.75rem;font-weight:700;cursor:pointer;">Apply Edits</button>
+                <div style="flex:1;min-height:0;overflow:auto;display:flex;align-items:flex-start;justify-content:center;">
+                    <canvas id="copilot-canvas" onclick="onCopilotCanvasClick(event)" ontouchstart="onCopilotTouchStart(event)" ontouchmove="onCopilotTouchMove(event)" ontouchend="onCopilotTouchEnd()" style="width:100%;height:auto;display:block;cursor:crosshair;"></canvas>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:0.45rem 0.75rem;background:#27272a;color:#e4e4e7;font-size:0.72rem;flex-shrink:0;">
+                    <span>Tap to click • Drag to scroll</span>
+                    <div style="display:flex;gap:0.4rem;">
+                        <button type="button" onclick="sendCopilotScroll(-420)" style="border:none;background:#3f3f46;color:#fff;border-radius:6px;padding:0.3rem 0.65rem;font-weight:700;cursor:pointer;">▲ Up</button>
+                        <button type="button" onclick="sendCopilotScroll(420)" style="border:none;background:#3f3f46;color:#fff;border-radius:6px;padding:0.3rem 0.65rem;font-weight:700;cursor:pointer;">▼ Down</button>
                     </div>
-                    <div id="copilot-fields-list" style="max-height:220px;overflow-y:auto;"></div>
                 </div>
             </div>
-            <div style="display:flex;gap:0.5rem;padding:0.75rem 1rem;border-top:1px solid #e4e4e7;background:#fff;">
+            <div id="copilot-pane-edit" style="flex:1;min-height:0;display:none;flex-direction:column;background:#fff;">
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:0.6rem 0.85rem;border-bottom:1px solid #f4f4f5;flex-shrink:0;">
+                    <span style="font-size:0.78rem;color:#52525b;">Edit any field below and tap Apply</span>
+                    <button type="button" onclick="applyCopilotEdits()" style="border:none;background:#18181b;color:#fff;border-radius:8px;padding:0.4rem 0.85rem;font-size:0.78rem;font-weight:700;cursor:pointer;">Apply Edits</button>
+                </div>
+                <div id="copilot-fields-list" style="flex:1;min-height:0;overflow-y:auto;padding:0.75rem 0.85rem;"></div>
+            </div>
+            <div style="display:flex;gap:0.5rem;padding:0.65rem 0.85rem;border-top:1px solid #e4e4e7;background:#fff;flex-shrink:0;">
                 <button type="button" id="copilot-pause-btn" onclick="sendCopilotCommand('toggle_pause')" style="flex:1;border:1px solid #d4d4d8;background:#fff;border-radius:10px;padding:0.6rem;font-weight:700;cursor:pointer;">⏸ Pause</button>
-                <button type="button" onclick="sendCopilotCommand('cancel')" style="border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:10px;padding:0.6rem 0.9rem;font-weight:700;cursor:pointer;">Cancel</button>
+                <button type="button" onclick="sendCopilotCommand('cancel')" style="border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:10px;padding:0.6rem 0.85rem;font-weight:700;cursor:pointer;">Cancel</button>
                 <button type="button" id="copilot-submit-btn" onclick="sendCopilotCommand('submit')" style="flex:1.4;border:none;background:#059669;color:#fff;border-radius:10px;padding:0.6rem;font-weight:700;cursor:pointer;">✓ Submit Application</button>
             </div>
         </div>
