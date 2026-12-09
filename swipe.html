@@ -8739,8 +8739,9 @@
             if (pauseBtn) {
                 const isSaved = session.status === 'saved';
                 const isPaused = session.status === 'paused';
-                pauseBtn.textContent = isSaved ? '▶ Resume Saved' : (isPaused ? '▶ Resume' : '⏸ Pause');
-                pauseBtn.dataset.nextCmd = isSaved ? 'resume_saved' : (isPaused ? 'resume' : 'pause');
+                const isReady = session.status === 'ready_to_submit';
+                pauseBtn.textContent = isSaved ? '▶ Resume Saved' : (isPaused ? '▶ Resume' : (isReady ? '💾 Save for Later' : '⏸ Pause'));
+                pauseBtn.dataset.nextCmd = isSaved ? 'resume_saved' : (isPaused ? 'resume' : (isReady ? 'save' : 'pause'));
             }
             if (submitBtn) {
                 submitBtn.disabled = !['ready_to_submit', 'paused', 'filling'].includes(session.status);
@@ -8752,7 +8753,7 @@
                 if (waitMsg) waitMsg.textContent = 'Session saved — tap Resume Saved below to reopen the live form';
             }
             const fList = Array.isArray(session.fields_json) ? session.fields_json : [];
-            if (editTabBtn) editTabBtn.textContent = `✏️ Edit Answers (${fList.length})`;
+            if (editTabBtn) editTabBtn.textContent = `📋 Review & Edit (${fList.length})`;
             renderCopilotFields(fList);
         }
 
@@ -8999,7 +9000,7 @@
             </div>
             <div style="display:flex;gap:0.4rem;padding:0.45rem 0.75rem;border-bottom:1px solid #e4e4e7;background:#fafafa;flex-shrink:0;">
                 <button type="button" id="copilot-tab-live" onclick="switchCopilotTab('live')" style="flex:1;border:none;border-radius:8px;padding:0.45rem;font-size:0.8rem;font-weight:700;cursor:pointer;background:#18181b;color:#fff;">📺 Live Screen</button>
-                <button type="button" id="copilot-tab-edit" onclick="switchCopilotTab('edit')" style="flex:1;border:none;border-radius:8px;padding:0.45rem;font-size:0.8rem;font-weight:700;cursor:pointer;background:#f4f4f5;color:#3f3f46;">✏️ Edit Answers (0)</button>
+                <button type="button" id="copilot-tab-edit" onclick="switchCopilotTab('edit')" style="flex:1;border:none;border-radius:8px;padding:0.45rem;font-size:0.8rem;font-weight:700;cursor:pointer;background:#f4f4f5;color:#3f3f46;">📋 Review & Edit (0)</button>
             </div>
             <div id="copilot-pane-live" style="flex:1;min-height:0;display:flex;flex-direction:column;background:#18181b;position:relative;">
                 <div id="copilot-waiting-overlay" style="display:none;position:absolute;inset:0;z-index:2;background:rgba(24,24,27,0.92);color:#e4e4e7;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem;text-align:center;">
