@@ -8813,8 +8813,12 @@
                             canvas.getContext('2d').drawImage(img, 0, 0);
                         };
                         img.src = 'data:image/jpeg;base64,' + msg.data;
-                    } else if (msg.type === 'field_selected') {
-                        openCopilotInlineEditor(msg);
+                    } else if (msg.type === 'not_text_field') {
+                        const kp = document.getElementById('copilot-kbd-proxy');
+                        if (kp) kp.blur();
+                    } else if (msg.type === 'field_highlighted') {
+                        const kp = document.getElementById('copilot-kbd-proxy');
+                        if (kp) kp.value = '';
                     } else if (msg.type === 'state' && copilotCurrentSession) {
                         if (msg.status) copilotCurrentSession.status = msg.status;
                         if (msg.currentStep) copilotCurrentSession.current_step = msg.currentStep;
@@ -8845,6 +8849,9 @@
             const x = Math.round(((e.clientX - rect.left) / rect.width) * copilotCanvasDims.width);
             const y = Math.round(((e.clientY - rect.top) / rect.height) * copilotCanvasDims.height);
             copilotWs.send(JSON.stringify({ type: 'click', x, y }));
+            // Focus native mobile keyboard proxy synchronously inside tap gesture
+            const kp = document.getElementById('copilot-kbd-proxy');
+            if (kp) { kp.value = ''; kp.focus(); }
         }
 
         function onCopilotTouchStart(e) {
@@ -8876,31 +8883,20 @@
             }
         }
 
-        function openCopilotInlineEditor(info) {
-            const box = document.getElementById('copilot-inline-editor');
-            const lbl = document.getElementById('copilot-inline-label');
-            const inp = document.getElementById('copilot-inline-input');
-            if (!box || !lbl || !inp) return;
-            lbl.textContent = `Editing: ${info.label || 'Field'}`;
-            inp.value = info.value || '';
-            box.style.display = 'flex';
-            setTimeout(() => inp.focus(), 50);
-        }
-
-        async function saveCopilotInlineEditor() {
-            const box = document.getElementById('copilot-inline-editor');
-            const inp = document.getElementById('copilot-inline-input');
-            if (inp && copilotWs && copilotWs.readyState === 1) {
-                copilotWs.send(JSON.stringify({ type: 'fill_at_cursor', text: inp.value }));
+        function onCopilotKbdInput(e) {
+            if (!copilotWs || copilotWs.readyState !== 1) return;
+            const kp = e.target;
+            const text = kp.value;
+            if (text) {
+                copilotWs.send(JSON.stringify({ type: 'key_input', text }));
+                kp.value = '';
             }
-            if (box) box.style.display = 'none';
-            await sendCopilotCommand('resume');
         }
-
-        async function cancelCopilotInlineEditor() {
-            const box = document.getElementById('copilot-inline-editor');
-            if (box) box.style.display = 'none';
-            await sendCopilotCommand('resume');
+        function onCopilotKbdKeydown(e) {
+            if (!copilotWs || copilotWs.readyState !== 1) return;
+            if (e.key === 'Backspace' || e.key === 'Enter') {
+                copilotWs.send(JSON.stringify({ type: 'key', key: e.key }));
+            }
         }
 
         async function sendCopilotCommand(cmd) {
@@ -9002,19 +8998,9 @@
                 <div style="flex:1;min-height:0;overflow:hidden;display:flex;align-items:flex-start;justify-content:center;">
                     <canvas id="copilot-canvas" onclick="onCopilotCanvasClick(event)" ontouchstart="onCopilotTouchStart(event)" ontouchmove="onCopilotTouchMove(event)" ontouchend="onCopilotTouchEnd()" style="width:100%;height:auto;display:block;cursor:crosshair;touch-action:none;"></canvas>
                 </div>
-                <div id="copilot-inline-editor" style="display:none;flex-direction:column;gap:0.45rem;padding:0.65rem 0.75rem;background:#fff;border-top:2px solid #059669;flex-shrink:0;">
-                    <div style="display:flex;justify-content:space-between;align-items:center;">
-                        <span id="copilot-inline-label" style="font-size:0.78rem;font-weight:700;color:#18181b;">Editing field</span>
-                        <span style="font-size:0.68rem;font-weight:600;color:#059669;background:#ecfdf5;padding:0.15rem 0.45rem;border-radius:999px;">AI paused for you</span>
-                    </div>
-                    <textarea id="copilot-inline-input" rows="2" placeholder="Type your answer here..." style="width:100%;padding:0.45rem 0.6rem;border:1px solid #d4d4d8;border-radius:8px;font-size:0.85rem;box-sizing:border-box;resize:vertical;"></textarea>
-                    <div style="display:flex;gap:0.4rem;justify-content:flex-end;">
-                        <button type="button" onclick="cancelCopilotInlineEditor()" style="border:1px solid #d4d4d8;background:#fff;color:#3f3f46;border-radius:8px;padding:0.4rem 0.75rem;font-size:0.78rem;font-weight:700;cursor:pointer;">Cancel</button>
-                        <button type="button" onclick="saveCopilotInlineEditor()" style="border:none;background:#059669;color:#fff;border-radius:8px;padding:0.4rem 0.85rem;font-size:0.78rem;font-weight:700;cursor:pointer;">✓ Save & Resume AI</button>
-                    </div>
-                </div>
+                <input id="copilot-kbd-proxy" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" oninput="onCopilotKbdInput(event)" onkeydown="onCopilotKbdKeydown(event)" style="position:fixed;bottom:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;">
                 <div style="display:flex;justify-content:space-between;align-items:center;padding:0.45rem 0.75rem;background:#27272a;color:#e4e4e7;font-size:0.72rem;flex-shrink:0;">
-                    <span>Swipe to scroll • Tap any field to edit</span>
+                    <span>Swipe to scroll • Tap any field to pause & type</span>
                     <label style="background:#3f3f46;color:#fff;border-radius:6px;padding:0.3rem 0.65rem;font-weight:700;cursor:pointer;">
                         📷 Photo
                         <input type="file" accept="image/*" onchange="onCopilotPhotoSelected(event)" style="display:none;">
