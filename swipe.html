@@ -8564,6 +8564,20 @@
         let copilotTouchMoved = false;
         let copilotScrollPendingY = 0;
         let copilotScrollRaf = null;
+        let copilotZoom = 1;
+
+        function setCopilotZoom(deltaOrReset) {
+            copilotZoom = deltaOrReset === 0 ? 1 : Math.min(2.2, Math.max(1, +(copilotZoom + deltaOrReset).toFixed(1)));
+            const canvas = document.getElementById('copilot-canvas');
+            const wrap = document.getElementById('copilot-canvas-wrap');
+            const lbl = document.getElementById('copilot-zoom-label');
+            if (canvas) {
+                canvas.style.width = `${Math.round(copilotZoom * 100)}%`;
+                canvas.style.touchAction = copilotZoom > 1 ? 'pan-x pan-y' : 'none';
+            }
+            if (wrap) wrap.style.overflow = copilotZoom > 1 ? 'auto' : 'hidden';
+            if (lbl) lbl.textContent = `${Math.round(copilotZoom * 100)}%`;
+        }
 
         async function setupCopilotStaging(userId) {
             if (userId !== COPILOT_STAGING_USER_ID) return;
@@ -8859,6 +8873,7 @@
             if (e.touches && e.touches[0]) copilotTouchLastY = e.touches[0].clientY;
         }
         function onCopilotTouchMove(e) {
+            if (copilotZoom > 1) return;
             if (!e.touches || !e.touches[0] || copilotTouchLastY === null) return;
             e.preventDefault();
             const dy = copilotTouchLastY - e.touches[0].clientY;
@@ -8995,12 +9010,16 @@
                     <div style="font-weight:700;font-size:0.95rem;">Opening application form...</div>
                     <div style="font-size:0.78rem;color:#a1a1aa;margin-top:0.25rem;">Live video will appear automatically in a few seconds.</div>
                 </div>
-                <div style="flex:1;min-height:0;overflow:hidden;display:flex;align-items:flex-start;justify-content:center;">
+                <div id="copilot-canvas-wrap" style="flex:1;min-height:0;overflow:hidden;display:flex;align-items:flex-start;justify-content:flex-start;">
                     <canvas id="copilot-canvas" onclick="onCopilotCanvasClick(event)" ontouchstart="onCopilotTouchStart(event)" ontouchmove="onCopilotTouchMove(event)" ontouchend="onCopilotTouchEnd()" style="width:100%;height:auto;display:block;cursor:crosshair;touch-action:none;"></canvas>
                 </div>
                 <input id="copilot-kbd-proxy" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" oninput="onCopilotKbdInput(event)" onkeydown="onCopilotKbdKeydown(event)" style="position:fixed;bottom:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;">
-                <div style="display:flex;justify-content:space-between;align-items:center;padding:0.45rem 0.75rem;background:#27272a;color:#e4e4e7;font-size:0.72rem;flex-shrink:0;">
-                    <span>Swipe to scroll • Tap any field to pause & type</span>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem;padding:0.45rem 0.65rem;background:#27272a;color:#e4e4e7;font-size:0.72rem;flex-shrink:0;">
+                    <div style="display:flex;align-items:center;gap:0.25rem;">
+                        <button type="button" onclick="setCopilotZoom(-0.4)" style="border:none;background:#3f3f46;color:#fff;border-radius:6px;padding:0.25rem 0.5rem;font-weight:700;cursor:pointer;">🔍-</button>
+                        <button type="button" id="copilot-zoom-label" onclick="setCopilotZoom(0)" style="border:none;background:#3f3f46;color:#fff;border-radius:6px;padding:0.25rem 0.45rem;font-size:0.7rem;font-weight:700;cursor:pointer;">100%</button>
+                        <button type="button" onclick="setCopilotZoom(0.4)" style="border:none;background:#3f3f46;color:#fff;border-radius:6px;padding:0.25rem 0.5rem;font-weight:700;cursor:pointer;">+</button>
+                    </div>
                     <label style="background:#3f3f46;color:#fff;border-radius:6px;padding:0.3rem 0.65rem;font-weight:700;cursor:pointer;">
                         📷 Photo
                         <input type="file" accept="image/*" onchange="onCopilotPhotoSelected(event)" style="display:none;">
