@@ -3782,6 +3782,8 @@
                 pooledJobs = cachedDeck.jobs;
                 pooledJobIndex = cachedDeck.index;
                 hideDeckLoading();
+                const emptyEl = document.getElementById('deck-empty-state');
+                if (emptyEl) emptyEl.style.display = 'none';
                 const section = document.getElementById('swipe-deck-section');
                 if (section) section.style.display = 'block';
                 renderSwipeStack();
@@ -5625,6 +5627,13 @@
             stack.innerHTML = '';
             loadOpenedClicks();
 
+            // Always hide #deck-empty-state whenever the deck stack itself is rendering
+            // (including "You're all caught up" / paywall / scoring early returns).
+            const emptyStateEl = document.getElementById('deck-empty-state');
+            if (emptyStateEl) emptyStateEl.style.display = 'none';
+            const deckSection = document.getElementById('swipe-deck-section');
+            if (deckSection) deckSection.style.display = 'block';
+
             if (pooledJobIndex >= pooledJobs.length) {
                 // Real jobs can already be assigned (job_queue_assignments) but
                 // not yet scored (Score Deck/Job Enrichment run one job at a
@@ -5681,18 +5690,6 @@
                 return;
             }
             stopEmptyStatePoll();
-
-            // A real card is about to render -- clear any leftover "Loading
-            // your deck" / "Preparing your matches" placeholder regardless of
-            // which caller reached this point. fetchPooledJobs's own success
-            // path already did this for its own call site, but
-            // refreshDeckSilently's background poll (every 6s) never did,
-            // leaving that placeholder visible underneath a fully-rendered
-            // real card whenever the poller was the one that found new jobs.
-            const emptyStateEl = document.getElementById('deck-empty-state');
-            if (emptyStateEl) emptyStateEl.style.display = 'none';
-            const deckSection = document.getElementById('swipe-deck-section');
-            if (deckSection) deckSection.style.display = 'block';
 
             // Render up to 3 cards stacked, current one on top and interactive.
             const visible = pooledJobs.slice(pooledJobIndex, pooledJobIndex + 3).reverse();
