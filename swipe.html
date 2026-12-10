@@ -8909,8 +8909,9 @@
                 const isSaved = session.status === 'saved';
                 const isPaused = session.status === 'paused';
                 const isReady = session.status === 'ready_to_submit';
-                pauseBtn.textContent = isSaved ? '▶ Resume Saved' : (isPaused ? '▶ Resume' : (isReady ? '💾 Save for Later' : '⏸ Pause'));
-                pauseBtn.dataset.nextCmd = isSaved ? 'resume_saved' : (isPaused ? 'resume' : (isReady ? 'save' : 'pause'));
+                pauseBtn.style.display = isReady ? 'none' : '';
+                pauseBtn.textContent = isSaved ? '▶ Resume Saved' : (isPaused ? '▶ Resume' : '⏸ Pause');
+                pauseBtn.dataset.nextCmd = isSaved ? 'resume_saved' : (isPaused ? 'resume' : 'pause');
             }
             if (submitBtn) {
                 submitBtn.disabled = !['ready_to_submit', 'paused'].includes(session.status);
