@@ -2158,16 +2158,14 @@
              rightmost stat), credit balance stays up in the header. Rejected
              applications are still trackable via the status dropdown below,
              just not surfaced as a top-line dashboard stat. -->
-        <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.3rem; margin-bottom: 1rem;">
-            <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
-                <button type="button" id="copilot-resume-pill" onclick="openLatestSavedCopilot()" style="display: none; border: 1px solid #059669; background: #ecfdf5; color: #047857; border-radius: 999px; padding: 0.3rem 0.75rem; font-size: 0.75rem; font-weight: 700; cursor: pointer;">▶ Continue Application</button>
-                <div class="auto-apply-bar" id="copilot-mode-bar" style="display: none; background: #f4f4f5; padding: 0.25rem 0.5rem; border-radius: 999px;">
-                    <span class="auto-apply-title" style="font-size: 0.78rem;">Mode:</span>
-                    <button type="button" id="mode-btn-autopilot" onclick="setApplyMode('autopilot')" style="border:none;border-radius:999px;padding:0.25rem 0.65rem;font-size:0.75rem;font-weight:700;cursor:pointer;background:#18181b;color:#fff;">Auto-Pilot</button>
-                    <button type="button" id="mode-btn-copilot" onclick="setApplyMode('copilot')" style="border:none;border-radius:999px;padding:0.25rem 0.65rem;font-size:0.75rem;font-weight:700;cursor:pointer;background:transparent;color:#52525b;">Co-Pilot</button>
-                </div>
+        <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem;">
+            <button type="button" id="copilot-resume-pill" onclick="openLatestSavedCopilot()" style="display: none; border: 1px solid #059669; background: #ecfdf5; color: #047857; border-radius: 999px; padding: 0.3rem 0.75rem; font-size: 0.75rem; font-weight: 700; cursor: pointer;">▶ Continue Application</button>
+            <div class="auto-apply-bar" id="copilot-mode-bar" style="display: none; background: #f4f4f5; padding: 0.25rem 0.5rem; border-radius: 999px;">
+                <span class="auto-apply-title" style="font-size: 0.78rem;">Mode:</span>
+                <button type="button" id="mode-btn-autopilot" onclick="setApplyMode('autopilot')" style="border:none;border-radius:999px;padding:0.25rem 0.65rem;font-size:0.75rem;font-weight:700;cursor:pointer;background:#18181b;color:#fff;">Auto-Pilot</button>
+                <button type="button" id="mode-btn-copilot" onclick="setApplyMode('copilot')" style="border:none;border-radius:999px;padding:0.25rem 0.65rem;font-size:0.75rem;font-weight:700;cursor:pointer;background:transparent;color:#52525b;">Co-Pilot</button>
+                <button type="button" onclick="showApplyModeInfo()" aria-label="About Auto-Pilot and Co-Pilot" style="width:18px;height:18px;border-radius:50%;border:1px solid #d4d4d8;background:#fff;color:#71717a;font-size:0.68rem;font-weight:800;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;margin-left:0.1rem;">?</button>
             </div>
-            <div id="copilot-mode-desc" style="display: none; font-size: 0.72rem; color: #71717a; font-weight: 600; text-align: right;"></div>
         </div>
 
         <!-- Swipe Deck (pre-scraped job pool). Facebook leads are cards in this
@@ -8642,28 +8640,35 @@
             if (copilotSavedSession) openCopilotModal(copilotSavedSession);
         }
 
+        function getApplyModeDescription(mode) {
+            return mode === 'copilot'
+                ? 'Co-Pilot: Watch Rover fill the form live — pause, resume, edit, or answer anything yourself.'
+                : 'Auto-Pilot: Rover fills and submits applications automatically for you.';
+        }
+
+        function showApplyModeInfo(mode) {
+            const msg = getApplyModeDescription(mode || copilotCurrentMode);
+            if (typeof showGapToast === 'function') {
+                showGapToast(msg);
+            }
+        }
+
         function renderApplyModeButtons(mode) {
             const autoBtn = document.getElementById('mode-btn-autopilot');
             const coBtn = document.getElementById('mode-btn-copilot');
-            const descEl = document.getElementById('copilot-mode-desc');
             if (!autoBtn || !coBtn) return;
             const isCo = mode === 'copilot';
             autoBtn.style.background = isCo ? 'transparent' : '#18181b';
             autoBtn.style.color = isCo ? '#52525b' : '#ffffff';
             coBtn.style.background = isCo ? '#059669' : 'transparent';
             coBtn.style.color = isCo ? '#ffffff' : '#52525b';
-            if (descEl) {
-                descEl.style.display = 'block';
-                descEl.textContent = isCo
-                    ? 'Co-Pilot: Watch Rover fill the form live — pause, resume, edit, or answer anything yourself.'
-                    : 'Auto-Pilot: Rover fills and submits applications automatically for you.';
-            }
         }
 
         async function setApplyMode(mode) {
             if (!cachedUserId || cachedUserId !== COPILOT_STAGING_USER_ID) return;
             copilotCurrentMode = mode;
             renderApplyModeButtons(mode);
+            showApplyModeInfo(mode);
             await supabaseClient
                 .from('profiles')
                 .update({ apply_mode: mode })
