@@ -2164,8 +2164,8 @@
                 <span class="auto-apply-title" style="font-size: 0.78rem;">Mode:</span>
                 <button type="button" id="mode-btn-autopilot" onclick="setApplyMode('autopilot')" style="border:none;border-radius:999px;padding:0.25rem 0.65rem;font-size:0.75rem;font-weight:700;cursor:pointer;background:#18181b;color:#fff;">Auto-Pilot</button>
                 <button type="button" id="mode-btn-copilot" onclick="setApplyMode('copilot')" style="border:none;border-radius:999px;padding:0.25rem 0.65rem;font-size:0.75rem;font-weight:700;cursor:pointer;background:transparent;color:#52525b;">Co-Pilot</button>
-                <button type="button" onclick="showApplyModeInfo()" aria-label="About Auto-Pilot and Co-Pilot" style="width:18px;height:18px;border-radius:50%;border:1px solid #d4d4d8;background:#fff;color:#71717a;font-size:0.68rem;font-weight:800;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;margin-left:0.1rem;">?</button>
             </div>
+            <button type="button" id="mode-how-it-works-btn" onclick="openApplyModeModal()" style="display:none;border:1px solid #d4d4d8;background:#fff;color:#3f3f46;border-radius:999px;padding:0.28rem 0.7rem;font-size:0.73rem;font-weight:700;cursor:pointer;">How it works</button>
         </div>
 
         <!-- Swipe Deck (pre-scraped job pool). Facebook leads are cards in this
@@ -8574,6 +8574,8 @@
             if (userId !== COPILOT_STAGING_USER_ID) return;
             const bar = document.getElementById('copilot-mode-bar');
             if (bar) bar.style.display = 'flex';
+            const howBtn = document.getElementById('mode-how-it-works-btn');
+            if (howBtn) howBtn.style.display = 'inline-flex';
 
             try {
                 const { data } = await supabaseClient
@@ -8640,17 +8642,15 @@
             if (copilotSavedSession) openCopilotModal(copilotSavedSession);
         }
 
-        function getApplyModeDescription(mode) {
-            return mode === 'copilot'
-                ? 'Co-Pilot: Watch Rover fill the form live — pause, resume, edit, or answer anything yourself.'
-                : 'Auto-Pilot: Rover fills and submits applications automatically for you.';
+        function openApplyModeModal() {
+            const modal = document.getElementById('apply-mode-info-modal');
+            if (modal) modal.classList.add('active');
         }
 
-        function showApplyModeInfo(mode) {
-            const msg = getApplyModeDescription(mode || copilotCurrentMode);
-            if (typeof showGapToast === 'function') {
-                showGapToast(msg);
-            }
+        function closeApplyModeModal() {
+            const modal = document.getElementById('apply-mode-info-modal');
+            if (modal) modal.classList.remove('active');
+            try { localStorage.setItem('rr_copilot_mode_info_seen', '1'); } catch (e) {}
         }
 
         function renderApplyModeButtons(mode) {
@@ -8668,7 +8668,9 @@
             if (!cachedUserId || cachedUserId !== COPILOT_STAGING_USER_ID) return;
             copilotCurrentMode = mode;
             renderApplyModeButtons(mode);
-            showApplyModeInfo(mode);
+            let seen = false;
+            try { seen = localStorage.getItem('rr_copilot_mode_info_seen') === '1'; } catch (e) {}
+            if (!seen) openApplyModeModal();
             await supabaseClient
                 .from('profiles')
                 .update({ apply_mode: mode })
@@ -8992,6 +8994,27 @@
             switchCopilotTab('live');
         }
     </script>
+
+    <!-- Apply Mode Info Modal -->
+    <div class="modal-overlay" id="apply-mode-info-modal" onclick="if(event.target===this) closeApplyModeModal();">
+        <div class="modal-content" style="max-width: 420px; padding: 1.5rem; border-radius: 18px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;">
+                <h3 style="margin:0;font-size:1.05rem;font-weight:800;color:#09090b;">How Apply Modes Work</h3>
+                <button type="button" onclick="closeApplyModeModal()" style="border:none;background:transparent;font-size:1.3rem;line-height:1;color:#71717a;cursor:pointer;">&times;</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:0.75rem;">
+                <div style="padding:0.85rem;border-radius:12px;border:1px solid #e4e4e7;background:#fafafa;">
+                    <div style="font-size:0.82rem;font-weight:800;color:#18181b;margin-bottom:0.25rem;">Auto-Pilot</div>
+                    <div style="font-size:0.82rem;line-height:1.45;color:#52525b;">Rover fills and submits applications automatically for you.</div>
+                </div>
+                <div style="padding:0.85rem;border-radius:12px;border:1px solid #a7f3d0;background:#ecfdf5;">
+                    <div style="font-size:0.82rem;font-weight:800;color:#047857;margin-bottom:0.25rem;">Co-Pilot</div>
+                    <div style="font-size:0.82rem;line-height:1.45;color:#065f46;">Watch Rover fill the form live — pause, resume, edit, or answer anything yourself.</div>
+                </div>
+            </div>
+            <button type="button" onclick="closeApplyModeModal()" style="margin-top:1.1rem;width:100%;border:none;border-radius:999px;padding:0.7rem 1rem;background:#18181b;color:#fff;font-size:0.85rem;font-weight:800;cursor:pointer;">Got it</button>
+        </div>
+    </div>
 
     <!-- Staging Co-Pilot Live View Modal -->
     <div id="copilot-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.72);align-items:center;justify-content:center;padding:0.4rem;">
