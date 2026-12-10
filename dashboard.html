@@ -3538,12 +3538,18 @@
             return { totalAvailable: null };
         }
 
-        async function fetchPoolCount(userId) {
+        async function fetchPoolCount(userId, attempt = 1) {
             const { data, error } = await supabaseClient.functions.invoke('match-pool-jobs', { body: {} });
-            if (error) return;
+            if (error) {
+                if (attempt < 2) {
+                    setTimeout(() => fetchPoolCount(userId, attempt + 1), 1500);
+                }
+                return;
+            }
             const { totalAvailable } = unwrapPoolResponse(data);
             if (totalAvailable !== null) {
                 poolAvailableCount = totalAvailable;
+                try { localStorage.setItem(`poolCount_${userId}`, String(totalAvailable)); } catch (e) {}
                 applyPoolAvailableToStats();
                 // First time jobs found: mark deck_ready so future logins
                 // skip the compass entirely regardless of scraper_status.
@@ -3552,6 +3558,8 @@
                     userProfile.deck_ready = true;
                     userProfile.scraper_status = 'idle';
                 }
+            } else if (attempt < 2) {
+                setTimeout(() => fetchPoolCount(userId, attempt + 1), 1500);
             }
         }
 
