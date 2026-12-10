@@ -6244,7 +6244,10 @@
                     return false;
                 }
                 if (userId === COPILOT_STAGING_USER_ID && copilotCurrentMode === 'copilot') {
-                    openCopilotPendingModal(job);
+                    const hasActiveSession = copilotCurrentSession && isCopilotActiveStatus(copilotCurrentSession.status);
+                    if (!hasActiveSession) {
+                        openCopilotPendingModal(job);
+                    }
                 }
             } catch (err) {
                 console.error('Failed to trigger swipe-apply webhook', err);
@@ -8867,6 +8870,8 @@
             }
         }
 
+        let copilotCloseTimer = null;
+
         function updateCopilotModalState(session) {
             copilotCurrentSession = session;
             const titleEl = document.getElementById('copilot-title');
@@ -8893,13 +8898,46 @@
             const waitEl = document.getElementById('copilot-waiting-overlay');
             if (waitEl) {
                 const waitMsg = waitEl.querySelector('div:nth-child(2)');
-                if (session.status === 'saved') {
+                const waitSub = waitEl.querySelector('div:nth-child(3)');
+                if (session.status === 'submitted') {
+                    waitEl.style.display = 'flex';
+                    if (waitMsg) waitMsg.textContent = 'Application Submitted! 🎉';
+                    if (waitSub) waitSub.textContent = 'Returning to your deck in 3 seconds...';
+                } else if (session.status === 'saved') {
                     waitEl.style.display = 'flex';
                     if (waitMsg) waitMsg.textContent = 'Session saved — tap Resume Saved below to reopen the live form';
-                } else if (waitMsg && session.current_step) {
-                    waitMsg.textContent = session.current_step;
+                    if (waitSub) waitSub.textContent = '';
+                } else {
+                    if (waitMsg && session.current_step) waitMsg.textContent = session.current_step;
+                    if (waitSub) waitSub.textContent = 'Live video will appear automatically in a few seconds.';
                 }
             }
+
+            if (session.status === 'submitted') {
+                if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
+                if (copilotCloseTimer) clearTimeout(copilotCloseTimer);
+                copilotCloseTimer = setTimeout(() => {
+                    copilotCloseTimer = null;
+                    const modal = document.getElementById('copilot-modal');
+                    if (modal) modal.style.display = 'none';
+                    if (waitEl) waitEl.style.display = 'none';
+                    copilotCurrentSession = null;
+                    copilotMinimizedSessionId = null;
+                }, 3000);
+            } else if (session.status === 'cancelled') {
+                if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
+                if (copilotCloseTimer) { clearTimeout(copilotCloseTimer); copilotCloseTimer = null; }
+                const modal = document.getElementById('copilot-modal');
+                if (modal) modal.style.display = 'none';
+                copilotCurrentSession = null;
+                copilotMinimizedSessionId = null;
+            } else if (session.status === 'failed') {
+                if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
+            } else if (copilotCloseTimer) {
+                clearTimeout(copilotCloseTimer);
+                copilotCloseTimer = null;
+            }
+
             const fList = Array.isArray(session.fields_json) ? session.fields_json : [];
             if (editTabBtn) editTabBtn.textContent = `📋 Review & Edit (${fList.length})`;
             renderCopilotFields(fList);
@@ -8979,6 +9017,12 @@
                     } else if (msg.type === 'field_highlighted') {
                         const kp = document.getElementById('copilot-kbd-proxy');
                         if (kp) kp.value = '';
+                    } else if (msg.type === 'file_chooser_opened') {
+                        const fp = document.getElementById('copilot-file-proxy');
+                        if (fp) {
+                            fp.value = '';
+                            fp.click();
+                        }
                     } else if (msg.type === 'state' && copilotCurrentSession) {
                         if (msg.status) copilotCurrentSession.status = msg.status;
                         if (msg.currentStep) copilotCurrentSession.current_step = msg.currentStep;
@@ -9199,17 +9243,7 @@
                     <canvas id="copilot-canvas" onclick="onCopilotCanvasClick(event)" ontouchstart="onCopilotTouchStart(event)" ontouchmove="onCopilotTouchMove(event)" ontouchend="onCopilotTouchEnd()" style="width:100%;height:auto;display:block;cursor:crosshair;touch-action:none;"></canvas>
                 </div>
                 <input id="copilot-kbd-proxy" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" oninput="onCopilotKbdInput(event)" onkeydown="onCopilotKbdKeydown(event)" style="position:fixed;bottom:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;">
-                <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem;padding:0.45rem 0.65rem;background:#27272a;color:#e4e4e7;font-size:0.72rem;flex-shrink:0;">
-                    <div style="display:flex;align-items:center;gap:0.25rem;">
-                        <button type="button" onclick="setCopilotZoom(-0.4)" style="border:none;background:#3f3f46;color:#fff;border-radius:6px;padding:0.25rem 0.5rem;font-weight:700;cursor:pointer;">🔍-</button>
-                        <button type="button" id="copilot-zoom-label" onclick="setCopilotZoom(0)" style="border:none;background:#3f3f46;color:#fff;border-radius:6px;padding:0.25rem 0.45rem;font-size:0.7rem;font-weight:700;cursor:pointer;">100%</button>
-                        <button type="button" onclick="setCopilotZoom(0.4)" style="border:none;background:#3f3f46;color:#fff;border-radius:6px;padding:0.25rem 0.5rem;font-weight:700;cursor:pointer;">+</button>
-                    </div>
-                    <label style="background:#3f3f46;color:#fff;border-radius:6px;padding:0.3rem 0.65rem;font-weight:700;cursor:pointer;">
-                        📷 Photo
-                        <input type="file" accept="image/*" onchange="onCopilotPhotoSelected(event)" style="display:none;">
-                    </label>
-                </div>
+                <input id="copilot-file-proxy" type="file" onchange="onCopilotPhotoSelected(event)" style="display:none;">
             </div>
             <div id="copilot-pane-edit" style="flex:1;min-height:0;display:none;flex-direction:column;background:#fff;">
                 <div style="display:flex;justify-content:space-between;align-items:center;padding:0.6rem 0.85rem;border-bottom:1px solid #f4f4f5;flex-shrink:0;">
