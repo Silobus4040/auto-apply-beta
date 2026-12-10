@@ -3609,7 +3609,7 @@
             const bar = document.getElementById('stats-bar');
             if (bar && poolAvailableCount > 0) bar.style.display = 'flex';
             if (cachedUserId) {
-                try { localStorage.setItem(`poolCount_${cachedUserId}`, String(displayCount)); } catch (e) {}
+                try { localStorage.setItem(`poolCount_${cachedUserId}`, String(portalCount)); } catch (e) {}
             }
             // Re-render the job list section when pool count arrives so the
             // scanning state can transition from compass+roving to checkmark.

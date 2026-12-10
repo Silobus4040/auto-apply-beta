@@ -4901,6 +4901,7 @@
                     }
                     if (totalAvailable !== null) {
                         poolAvailableCount = totalAvailable;
+                        try { localStorage.setItem(`poolCount_${userId}`, String(totalAvailable)); } catch (e) {}
                         applyPoolAvailableToStats();
                         updateDeckLoadingText(totalAvailable);
                     }
