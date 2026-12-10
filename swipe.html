@@ -6247,6 +6247,8 @@
                     const hasActiveSession = copilotCurrentSession && isCopilotActiveStatus(copilotCurrentSession.status);
                     if (!hasActiveSession) {
                         openCopilotPendingModal(job);
+                    } else {
+                        showCopilotQueuedToast(job);
                     }
                 }
             } catch (err) {
@@ -8826,6 +8828,25 @@
             if (tab === 'edit' && copilotCurrentSession && copilotCurrentSession.status === 'filling') {
                 await sendCopilotCommand('pause');
             }
+        }
+
+        let copilotQueuedToastTimer = null;
+        function showCopilotQueuedToast(job) {
+            const company = job?.company_name || job?.company || 'Application';
+            let toast = document.getElementById('copilot-queued-toast');
+            if (!toast) {
+                toast = document.createElement('div');
+                toast.id = 'copilot-queued-toast';
+                toast.style.cssText = 'position:fixed;top:max(1rem, env(safe-area-inset-top, 16px));left:50%;transform:translateX(-50%);z-index:10050;max-width:min(360px, calc(100vw - 2rem));background:#18181b;color:#fff;border:1px solid rgba(255,255,255,0.14);border-radius:14px;padding:0.7rem 1rem;font-size:0.8rem;font-weight:600;line-height:1.35;box-shadow:0 12px 30px rgba(0,0,0,0.28);text-align:center;cursor:pointer;';
+                toast.onclick = () => { toast.style.display = 'none'; };
+                document.body.appendChild(toast);
+            }
+            toast.textContent = `${company} is queued. Generating Resume and Cover Letter while it waits.`;
+            toast.style.display = 'block';
+            if (copilotQueuedToastTimer) clearTimeout(copilotQueuedToastTimer);
+            copilotQueuedToastTimer = setTimeout(() => {
+                if (toast) toast.style.display = 'none';
+            }, 5000);
         }
 
         function openCopilotPendingModal(job) {
