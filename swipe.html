@@ -2160,18 +2160,35 @@
              just not surfaced as a top-line dashboard stat. -->
         <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem;">
             <button type="button" id="copilot-resume-pill" onclick="openLatestSavedCopilot()" style="display: none; border: 1px solid #059669; background: #ecfdf5; color: #047857; border-radius: 999px; padding: 0.3rem 0.75rem; font-size: 0.75rem; font-weight: 700; cursor: pointer;">▶ Continue Application</button>
-            <div class="auto-apply-bar" id="copilot-mode-bar" style="display: none; background: #f4f4f5; padding: 0.25rem 0.5rem; border-radius: 999px;">
-                <span class="auto-apply-title" style="font-size: 0.78rem;">Mode:</span>
-                <button type="button" id="mode-btn-autopilot" onclick="setApplyMode('autopilot')" style="border:none;border-radius:999px;padding:0.25rem 0.65rem;font-size:0.75rem;font-weight:700;cursor:pointer;background:#18181b;color:#fff;">Auto-Pilot</button>
-                <button type="button" id="mode-btn-copilot" onclick="setApplyMode('copilot')" style="border:none;border-radius:999px;padding:0.25rem 0.65rem;font-size:0.75rem;font-weight:700;cursor:pointer;background:transparent;color:#52525b;">Co-Pilot</button>
-            </div>
-            <button type="button" id="mode-how-it-works-btn" onclick="openApplyModeModal()" style="display:none;border:1px solid #d4d4d8;background:#fff;color:#3f3f46;border-radius:999px;padding:0.28rem 0.7rem;font-size:0.73rem;font-weight:700;cursor:pointer;">How it works</button>
         </div>
 
         <!-- Swipe Deck (pre-scraped job pool). Facebook leads are cards in this
              same deck (Test Account only for now, see checkSocialHiringAccess). -->
         <div id="swipe-deck-section" style="display: none;">
             <div class="swipe-stack" id="swipe-stack"></div>
+            <div id="copilot-mode-bar" style="display: none; justify-content: center; margin-top: 0.5rem; margin-bottom: -0.55rem; position: relative; z-index: 30;">
+                <button type="button" id="apply-mode-dropdown-btn" onclick="toggleApplyModeDropdown(event)" style="display:inline-flex;align-items:center;gap:0.4rem;border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:999px;padding:0.28rem 0.8rem;font-size:0.76rem;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.05);">
+                    <span style="color:#71717a;font-weight:600;">Apply Mode:</span>
+                    <span id="apply-mode-active-label">Auto-Pilot</span>
+                    <span style="font-size:0.65rem;color:#71717a;">▾</span>
+                </button>
+                <div id="apply-mode-dropdown" style="display:none;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);width:min(320px, calc(100vw - 2rem));background:#fff;border:1px solid #e4e4e7;border-radius:16px;padding:0.5rem;box-shadow:0 14px 36px rgba(0,0,0,0.16);z-index:50;text-align:left;">
+                    <button type="button" id="mode-btn-autopilot" onclick="setApplyMode('autopilot')" style="width:100%;text-align:left;border:1px solid #e4e4e7;border-radius:11px;padding:0.65rem 0.75rem;background:#fafafa;cursor:pointer;margin-bottom:0.4rem;display:block;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.8rem;font-weight:800;color:#18181b;margin-bottom:0.15rem;">
+                            <span>Auto-Pilot</span>
+                            <span id="mode-check-autopilot" style="font-size:0.75rem;color:#059669;">✓ Active</span>
+                        </div>
+                        <div style="font-size:0.75rem;line-height:1.38;color:#52525b;">Rover fills and submits applications automatically for you.</div>
+                    </button>
+                    <button type="button" id="mode-btn-copilot" onclick="setApplyMode('copilot')" style="width:100%;text-align:left;border:1px solid #e4e4e7;border-radius:11px;padding:0.65rem 0.75rem;background:#fff;cursor:pointer;display:block;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.8rem;font-weight:800;color:#047857;margin-bottom:0.15rem;">
+                            <span>Co-Pilot</span>
+                            <span id="mode-check-copilot" style="font-size:0.75rem;color:#059669;display:none;">✓ Active</span>
+                        </div>
+                        <div style="font-size:0.75rem;line-height:1.38;color:#52525b;">Watch Rover fill your application live. You can pause to edit, review all answers, and submit yourself.</div>
+                    </button>
+                </div>
+            </div>
             <div class="swipe-actions">
                 <button class="swipe-btn pass" onclick="swipeCurrentCard('skip')" title="Decline"><i data-lucide="x" class="swipe-btn-icon"></i> Decline</button>
                 <button class="swipe-btn later" onclick="skipJobForNow()" title="Skip for now"><i data-lucide="chevrons-right" class="swipe-btn-icon"></i> Skip for now</button>
@@ -8580,8 +8597,12 @@
             if (userId !== COPILOT_STAGING_USER_ID) return;
             const bar = document.getElementById('copilot-mode-bar');
             if (bar) bar.style.display = 'flex';
-            const howBtn = document.getElementById('mode-how-it-works-btn');
-            if (howBtn) howBtn.style.display = 'inline-flex';
+
+            document.addEventListener('click', (e) => {
+                const menu = document.getElementById('apply-mode-dropdown');
+                const wrap = document.getElementById('copilot-mode-bar');
+                if (menu && wrap && !wrap.contains(e.target)) menu.style.display = 'none';
+            });
 
             try {
                 const { data } = await supabaseClient
@@ -8635,6 +8656,46 @@
                     }
                 })
                 .subscribe();
+
+            // Lightweight fallback poll so Co-Pilot Live View always opens/updates even if Realtime misses an event
+            setInterval(async () => {
+                const isSessionLive = copilotCurrentSession && isCopilotActiveStatus(copilotCurrentSession.status);
+                if (copilotCurrentMode !== 'copilot' && !isSessionLive) return;
+                try {
+                    const { data: rows } = await supabaseClient
+                        .from('copilot_sessions')
+                        .select('*')
+                        .eq('user_id', userId)
+                        .in('status', ['starting', 'filling', 'paused', 'ready_to_submit'])
+                        .order('updated_at', { ascending: false })
+                        .limit(1);
+                    const row = rows && rows[0];
+                    if (!row) {
+                        if (isSessionLive) {
+                            const { data: latest } = await supabaseClient
+                                .from('copilot_sessions')
+                                .select('*')
+                                .eq('id', copilotCurrentSession.id)
+                                .single();
+                            if (latest && !isCopilotActiveStatus(latest.status)) {
+                                if (copilotMinimizedSessionId === latest.id) copilotMinimizedSessionId = null;
+                                hideSavedCopilotPill();
+                                updateCopilotModalState(latest);
+                            }
+                        }
+                        return;
+                    }
+                    if (copilotMinimizedSessionId === row.id) {
+                        showSavedCopilotPill(row);
+                        return;
+                    }
+                    if (copilotCurrentSession && copilotCurrentSession.id === row.id && copilotCurrentSession.updated_at === row.updated_at) {
+                        return;
+                    }
+                    hideSavedCopilotPill();
+                    openCopilotModal(row);
+                } catch {}
+            }, 4000);
         }
 
         function showSavedCopilotPill(session) {
@@ -8668,35 +8729,47 @@
             if (copilotSavedSession) openCopilotModal(copilotSavedSession);
         }
 
-        function openApplyModeModal() {
-            const modal = document.getElementById('apply-mode-info-modal');
-            if (modal) modal.classList.add('active');
-        }
-
-        function closeApplyModeModal() {
-            const modal = document.getElementById('apply-mode-info-modal');
-            if (modal) modal.classList.remove('active');
-            try { localStorage.setItem('rr_copilot_mode_info_seen', '1'); } catch (e) {}
+        function toggleApplyModeDropdown(e) {
+            if (e) e.stopPropagation();
+            const menu = document.getElementById('apply-mode-dropdown');
+            if (!menu) return;
+            menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
         }
 
         function renderApplyModeButtons(mode) {
+            const labelEl = document.getElementById('apply-mode-active-label');
+            const btnEl = document.getElementById('apply-mode-dropdown-btn');
             const autoBtn = document.getElementById('mode-btn-autopilot');
             const coBtn = document.getElementById('mode-btn-copilot');
-            if (!autoBtn || !coBtn) return;
+            const autoCheck = document.getElementById('mode-check-autopilot');
+            const coCheck = document.getElementById('mode-check-copilot');
             const isCo = mode === 'copilot';
-            autoBtn.style.background = isCo ? 'transparent' : '#18181b';
-            autoBtn.style.color = isCo ? '#52525b' : '#ffffff';
-            coBtn.style.background = isCo ? '#059669' : 'transparent';
-            coBtn.style.color = isCo ? '#ffffff' : '#52525b';
+            if (labelEl) {
+                labelEl.textContent = isCo ? 'Co-Pilot' : 'Auto-Pilot';
+                labelEl.style.color = isCo ? '#047857' : '#18181b';
+            }
+            if (btnEl) {
+                btnEl.style.borderColor = isCo ? '#a7f3d0' : '#d4d4d8';
+                btnEl.style.background = isCo ? '#ecfdf5' : '#ffffff';
+            }
+            if (autoBtn) {
+                autoBtn.style.borderColor = isCo ? '#e4e4e7' : '#18181b';
+                autoBtn.style.background = isCo ? '#ffffff' : '#fafafa';
+            }
+            if (coBtn) {
+                coBtn.style.borderColor = isCo ? '#059669' : '#e4e4e7';
+                coBtn.style.background = isCo ? '#ecfdf5' : '#ffffff';
+            }
+            if (autoCheck) autoCheck.style.display = isCo ? 'none' : 'inline';
+            if (coCheck) coCheck.style.display = isCo ? 'inline' : 'none';
         }
 
         async function setApplyMode(mode) {
             if (!cachedUserId || cachedUserId !== COPILOT_STAGING_USER_ID) return;
             copilotCurrentMode = mode;
             renderApplyModeButtons(mode);
-            let seen = false;
-            try { seen = localStorage.getItem('rr_copilot_mode_info_seen') === '1'; } catch (e) {}
-            if (!seen) openApplyModeModal();
+            const menu = document.getElementById('apply-mode-dropdown');
+            if (menu) menu.style.display = 'none';
             await supabaseClient
                 .from('profiles')
                 .update({ apply_mode: mode })
