@@ -8708,9 +8708,13 @@
             const badgeEl = document.getElementById('copilot-status-badge');
             const waitEl = document.getElementById('copilot-waiting-overlay');
             if (titleEl) titleEl.textContent = `${job?.company_name || job?.company || 'Application'} — ${job?.title || ''}`;
-            if (stepEl) stepEl.textContent = 'Tailoring resume & opening application form...';
+            if (stepEl) stepEl.textContent = 'Preparing application...';
             if (badgeEl) badgeEl.textContent = 'STARTING';
-            if (waitEl) waitEl.style.display = 'flex';
+            if (waitEl) {
+                waitEl.style.display = 'flex';
+                const waitMsg = waitEl.querySelector('div:nth-child(2)');
+                if (waitMsg) waitMsg.textContent = 'Rover is tailoring your resume & cover letter...';
+            }
             renderCopilotFields([]);
         }
 
@@ -8757,10 +8761,14 @@
                 submitBtn.disabled = !['ready_to_submit', 'paused', 'filling'].includes(session.status);
             }
             const waitEl = document.getElementById('copilot-waiting-overlay');
-            if (waitEl && session.status === 'saved') {
-                waitEl.style.display = 'flex';
+            if (waitEl) {
                 const waitMsg = waitEl.querySelector('div:nth-child(2)');
-                if (waitMsg) waitMsg.textContent = 'Session saved — tap Resume Saved below to reopen the live form';
+                if (session.status === 'saved') {
+                    waitEl.style.display = 'flex';
+                    if (waitMsg) waitMsg.textContent = 'Session saved — tap Resume Saved below to reopen the live form';
+                } else if (waitMsg && session.current_step) {
+                    waitMsg.textContent = session.current_step;
+                }
             }
             const fList = Array.isArray(session.fields_json) ? session.fields_json : [];
             if (editTabBtn) editTabBtn.textContent = `📋 Review & Edit (${fList.length})`;
@@ -9036,7 +9044,7 @@
             <div id="copilot-pane-live" style="flex:1;min-height:0;display:flex;flex-direction:column;background:#18181b;position:relative;">
                 <div id="copilot-waiting-overlay" style="display:none;position:absolute;inset:0;z-index:2;background:rgba(24,24,27,0.92);color:#e4e4e7;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem;text-align:center;">
                     <div style="font-size:1.5rem;margin-bottom:0.5rem;">🧑‍✈️</div>
-                    <div style="font-weight:700;font-size:0.95rem;">Opening application form...</div>
+                    <div style="font-weight:700;font-size:0.95rem;">Rover is tailoring your resume & cover letter...</div>
                     <div style="font-size:0.78rem;color:#a1a1aa;margin-top:0.25rem;">Live video will appear automatically in a few seconds.</div>
                 </div>
                 <div id="copilot-canvas-wrap" style="flex:1;min-height:0;overflow:hidden;display:flex;align-items:flex-start;justify-content:flex-start;">
