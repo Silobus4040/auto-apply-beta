@@ -2885,6 +2885,36 @@
             if (cachedUserId === 'cbc2ad35-f715-466d-a9e3-e8ee4d60058e') activeStatusFilter = 'applied';
             renderAccountBadge(user.email);
 
+            // Instant-paint cached dashboard snapshot (0ms) so returning users
+            // never see "Loading...", hidden stats, or skeleton flashes while
+            // Supabase refreshes in the background.
+            try {
+                const snapRaw = localStorage.getItem(`dashSnap_${user.id}`);
+                if (snapRaw) {
+                    const snap = JSON.parse(snapRaw);
+                    if (snap.roles) renderPrefChips('pref-roles', snap.roles);
+                    if (snap.countries) renderPrefChips('pref-countries', snap.countries);
+                    if (snap.workplaces) renderPrefChips('pref-workplaces', snap.workplaces);
+                    if (typeof snap.poolCount === 'number') poolAvailableCount = snap.poolCount;
+                    if (typeof snap.hiringCount === 'number') hiringAvailableCount = snap.hiringCount;
+                    if (poolAvailableCount !== null) applyPoolAvailableToStats();
+                    if (Array.isArray(snap.jobs)) {
+                        currentJobs = snap.jobs;
+                        updateStats(currentJobs, user.id);
+                        renderJobs(currentJobs, false);
+                    }
+                    if (typeof snap.creditUsed === 'number' && typeof snap.creditLimit === 'number') {
+                        const rem = Math.max(0, snap.creditLimit - snap.creditUsed);
+                        const cText = document.getElementById('credits-text');
+                        const cLimit = document.getElementById('credits-limit');
+                        const cFill = document.getElementById('credits-bar-fill');
+                        if (cText) cText.textContent = rem;
+                        if (cLimit) cLimit.textContent = `/ ${snap.creditLimit}`;
+                        if (cFill) cFill.style.width = `${Math.min(100, Math.round((rem / Math.max(1, snap.creditLimit)) * 100))}%`;
+                    }
+                }
+            } catch (e) {}
+
             if (!user.email_confirmed_at) {
                 sessionStorage.setItem('pending_verification_email', user.email);
                 await supabaseClient.auth.signOut();
@@ -2992,6 +3022,17 @@
                 ? 'Remote (Global), Remote (Local)'
                 : expandedWorkplaces.join(', ');
             renderPrefChips('pref-workplaces', workplacesForDisplay);
+            try {
+                const prev = JSON.parse(localStorage.getItem(`dashSnap_${user.id}`) || '{}');
+                localStorage.setItem(`dashSnap_${user.id}`, JSON.stringify({
+                    ...prev,
+                    roles: rolesForDisplay,
+                    countries: residenceForDisplay,
+                    workplaces: workplacesForDisplay,
+                    creditUsed: Number(profile.application_credit_used || 0),
+                    creditLimit: Number(profile.applications_limit || 30),
+                }));
+            } catch (e) {}
 
             if (profile.master_resume) {
                 localStorage.setItem('master_resume', profile.master_resume);
@@ -3495,6 +3536,15 @@
             lastIsScanning = isReallyScanning;
             renderJobs(currentJobs, isReallyScanning);
             updateInboxBannerVisibility();
+            try {
+                const prev = JSON.parse(localStorage.getItem(`dashSnap_${user.id}`) || '{}');
+                localStorage.setItem(`dashSnap_${user.id}`, JSON.stringify({
+                    ...prev,
+                    poolCount: poolAvailableCount,
+                    hiringCount: hiringAvailableCount,
+                    jobs: currentJobs.slice(0, 40),
+                }));
+            } catch (e) {}
         }
 
 
