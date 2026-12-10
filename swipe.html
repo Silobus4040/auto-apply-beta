@@ -8548,6 +8548,12 @@
         let copilotCurrentMode = 'autopilot';
         let copilotCurrentSession = null;
         let copilotSavedSession = null;
+        let copilotMinimizedSessionId = null;
+        let copilotTouchVelocity = 0;
+        let copilotScrollMomentumRaf = null;
+        function isCopilotActiveStatus(st) {
+            return ['starting', 'filling', 'paused', 'ready_to_submit', 'saved'].includes(st);
+        }
         let copilotWs = null;
         let copilotCanvasDims = { width: 920, height: 1080 };
         let copilotActiveTab = 'live';
@@ -8613,14 +8619,19 @@
                 }, (payload) => {
                     const row = payload.new;
                     if (!row) return;
-                    if (row.status === 'saved') {
-                        showSavedCopilotPill(row);
-                    }
-                    if (['starting', 'filling', 'paused', 'ready_to_submit', 'saved'].includes(row.status)) {
+                    if (isCopilotActiveStatus(row.status)) {
+                        if (copilotMinimizedSessionId === row.id) {
+                            showSavedCopilotPill(row);
+                            return;
+                        }
                         if (row.status !== 'saved') hideSavedCopilotPill();
                         openCopilotModal(row);
-                    } else if (copilotCurrentSession && copilotCurrentSession.id === row.id) {
-                        updateCopilotModalState(row);
+                    } else {
+                        if (copilotMinimizedSessionId === row.id) copilotMinimizedSessionId = null;
+                        hideSavedCopilotPill();
+                        if (copilotCurrentSession && copilotCurrentSession.id === row.id) {
+                            updateCopilotModalState(row);
+                        }
                     }
                 })
                 .subscribe();
@@ -8630,7 +8641,21 @@
             copilotSavedSession = session;
             const pill = document.getElementById('copilot-resume-pill');
             if (pill) {
-                pill.textContent = `▶ Continue: ${session.company_name || 'Application'}`;
+                const st = session.status;
+                const name = session.company_name || 'Application';
+                if (st === 'ready_to_submit') {
+                    pill.textContent = `🧑‍✈️ ${name} — Ready to Submit!`;
+                    pill.style.background = '#059669';
+                    pill.style.color = '#fff';
+                } else if (st === 'saved') {
+                    pill.textContent = `▶ Continue: ${name}`;
+                    pill.style.background = '#ecfdf5';
+                    pill.style.color = '#047857';
+                } else {
+                    pill.textContent = `🧑‍✈️ ${name} — ${st === 'paused' ? 'Paused' : 'Filling...'} (Tap to view)`;
+                    pill.style.background = '#18181b';
+                    pill.style.color = '#fff';
+                }
                 pill.style.display = 'inline-block';
             }
         }
@@ -8639,6 +8664,7 @@
             if (pill) pill.style.display = 'none';
         }
         function openLatestSavedCopilot() {
+            copilotMinimizedSessionId = null;
             if (copilotSavedSession) openCopilotModal(copilotSavedSession);
         }
 
@@ -8719,6 +8745,7 @@
         }
 
         function openCopilotModal(session) {
+            copilotMinimizedSessionId = null;
             copilotCurrentSession = session;
             const modal = document.getElementById('copilot-modal');
             if (modal) modal.style.display = 'flex';
@@ -8729,7 +8756,8 @@
         function closeCopilotModal() {
             const modal = document.getElementById('copilot-modal');
             if (modal) modal.style.display = 'none';
-            if (copilotCurrentSession && copilotCurrentSession.status === 'saved') {
+            if (copilotCurrentSession && isCopilotActiveStatus(copilotCurrentSession.status)) {
+                copilotMinimizedSessionId = copilotCurrentSession.id;
                 showSavedCopilotPill(copilotCurrentSession);
             }
             if (copilotWs) {
@@ -8758,7 +8786,8 @@
                 pauseBtn.dataset.nextCmd = isSaved ? 'resume_saved' : (isPaused ? 'resume' : (isReady ? 'save' : 'pause'));
             }
             if (submitBtn) {
-                submitBtn.disabled = !['ready_to_submit', 'paused', 'filling'].includes(session.status);
+                submitBtn.disabled = !['ready_to_submit', 'paused'].includes(session.status);
+                submitBtn.style.opacity = submitBtn.disabled ? '0.55' : '1';
             }
             const waitEl = document.getElementById('copilot-waiting-overlay');
             if (waitEl) {
@@ -8886,16 +8915,21 @@
 
         function onCopilotTouchStart(e) {
             copilotTouchMoved = false;
+            copilotTouchVelocity = 0;
+            if (copilotScrollMomentumRaf) {
+                cancelAnimationFrame(copilotScrollMomentumRaf);
+                copilotScrollMomentumRaf = null;
+            }
             if (e.touches && e.touches[0]) copilotTouchLastY = e.touches[0].clientY;
         }
         function onCopilotTouchMove(e) {
-            if (copilotZoom > 1) return;
             if (!e.touches || !e.touches[0] || copilotTouchLastY === null) return;
             e.preventDefault();
             const dy = copilotTouchLastY - e.touches[0].clientY;
             if (Math.abs(dy) > 3) copilotTouchMoved = true;
             copilotTouchLastY = e.touches[0].clientY;
-            copilotScrollPendingY += dy * 1.8;
+            copilotTouchVelocity = dy * 1.9;
+            copilotScrollPendingY += dy * 1.9;
             if (!copilotScrollRaf) {
                 copilotScrollRaf = requestAnimationFrame(() => {
                     copilotScrollRaf = null;
@@ -8906,7 +8940,20 @@
                 });
             }
         }
-        function onCopilotTouchEnd() { copilotTouchLastY = null; }
+        function onCopilotTouchEnd() {
+            copilotTouchLastY = null;
+            if (Math.abs(copilotTouchVelocity) < 4) return;
+            const stepMomentum = () => {
+                copilotTouchVelocity *= 0.86;
+                if (Math.abs(copilotTouchVelocity) < 2) {
+                    copilotScrollMomentumRaf = null;
+                    return;
+                }
+                sendCopilotScroll(Math.round(copilotTouchVelocity));
+                copilotScrollMomentumRaf = requestAnimationFrame(stepMomentum);
+            };
+            copilotScrollMomentumRaf = requestAnimationFrame(stepMomentum);
+        }
 
         function sendCopilotScroll(deltaY) {
             if (copilotWs && copilotWs.readyState === 1) {
@@ -9026,7 +9073,7 @@
 
     <!-- Staging Co-Pilot Live View Modal -->
     <div id="copilot-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.72);align-items:center;justify-content:center;padding:0.4rem;">
-        <div style="background:#fff;border-radius:16px;width:100%;max-width:920px;height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,0.35);">
+        <div style="background:#fff;border-radius:16px;width:100%;max-width:500px;height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,0.35);">
             <div style="display:flex;align-items:center;justify-content:space-between;padding:0.65rem 0.9rem;border-bottom:1px solid #e4e4e7;flex-shrink:0;">
                 <div style="min-width:0;padding-right:0.5rem;">
                     <div id="copilot-title" style="font-weight:700;font-size:0.9rem;color:#18181b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Co-Pilot Live View</div>
@@ -9034,7 +9081,7 @@
                 </div>
                 <div style="display:flex;align-items:center;gap:0.4rem;flex-shrink:0;">
                     <span id="copilot-status-badge" style="font-size:0.68rem;font-weight:700;padding:0.2rem 0.5rem;border-radius:999px;background:#ecfdf5;color:#047857;">LIVE</span>
-                    <button type="button" onclick="closeCopilotModal()" style="border:none;background:#f4f4f5;border-radius:8px;padding:0.35rem 0.6rem;cursor:pointer;font-weight:700;">✕</button>
+                    <button type="button" onclick="closeCopilotModal()" title="Minimize" style="border:none;background:#f4f4f5;border-radius:8px;padding:0.35rem 0.65rem;cursor:pointer;font-weight:700;">—</button>
                 </div>
             </div>
             <div style="display:flex;gap:0.4rem;padding:0.45rem 0.75rem;border-bottom:1px solid #e4e4e7;background:#fafafa;flex-shrink:0;">
