@@ -8957,6 +8957,45 @@
             }, 5000);
         }
 
+        let copilotWaitTimer = null;
+        let copilotWaitStartedAt = 0;
+        function renderCopilotWaitStage() {
+            const waitEl = document.getElementById('copilot-waiting-overlay');
+            if (!waitEl) return;
+            const waitIcon = waitEl.querySelector('div:nth-child(1)');
+            const waitMsg = waitEl.querySelector('div:nth-child(2)');
+            const waitSub = waitEl.querySelector('div:nth-child(3)');
+            const elapsed = Math.floor((Date.now() - copilotWaitStartedAt) / 1000);
+            if (waitIcon) waitIcon.textContent = '🧑‍✈️';
+            if (elapsed < 3) {
+                if (waitMsg) waitMsg.textContent = 'Rover is tailoring your resume...';
+                if (waitSub) waitSub.textContent = '';
+            } else if (elapsed < 6) {
+                if (waitMsg) waitMsg.textContent = 'Rover is tailoring your cover letter...';
+                if (waitSub) waitSub.textContent = '';
+            } else {
+                const rem = Math.max(0, 60 - (elapsed - 6));
+                if (waitMsg) waitMsg.textContent = rem > 0 ? `This typically takes a minute (${rem}s)` : 'Almost there — opening application form...';
+                if (waitSub) waitSub.textContent = 'Live view will appear automatically.';
+            }
+        }
+        function startCopilotWaitSequence(reset = false) {
+            if (reset || !copilotWaitStartedAt) copilotWaitStartedAt = Date.now();
+            renderCopilotWaitStage();
+            if (copilotWaitTimer) {
+                if (!reset) return;
+                clearInterval(copilotWaitTimer);
+            }
+            copilotWaitTimer = setInterval(renderCopilotWaitStage, 1000);
+        }
+        function stopCopilotWaitSequence(resetStart = true) {
+            if (copilotWaitTimer) {
+                clearInterval(copilotWaitTimer);
+                copilotWaitTimer = null;
+            }
+            if (resetStart) copilotWaitStartedAt = 0;
+        }
+
         function openCopilotPendingModal(job) {
             copilotCurrentSession = null;
             const modal = document.getElementById('copilot-modal');
@@ -8990,12 +9029,7 @@
             if (waitEl) {
                 copilotHasVideoFrame = false;
                 waitEl.style.display = 'flex';
-                const waitIcon = waitEl.querySelector('div:nth-child(1)');
-                const waitMsg = waitEl.querySelector('div:nth-child(2)');
-                const waitSub = waitEl.querySelector('div:nth-child(3)');
-                if (waitIcon) waitIcon.textContent = '🧑‍✈️';
-                if (waitMsg) waitMsg.textContent = 'Rover is tailoring your resume & cover letter...';
-                if (waitSub) waitSub.textContent = 'Usually takes under 1 minute. Live view will appear automatically.';
+                startCopilotWaitSequence(true);
             }
             renderCopilotFields([]);
         }
@@ -9102,21 +9136,22 @@
                 const waitMsg = waitEl.querySelector('div:nth-child(2)');
                 const waitSub = waitEl.querySelector('div:nth-child(3)');
                 if (session.status === 'submitted') {
+                    stopCopilotWaitSequence(true);
                     waitEl.style.display = 'flex';
                     if (waitIcon) waitIcon.textContent = '🎉';
                     if (waitMsg) waitMsg.textContent = 'Application Submitted! 🎉';
                     if (waitSub) waitSub.textContent = 'Returning to your deck in 3 seconds...';
                 } else if (isSaved) {
+                    stopCopilotWaitSequence(true);
                     waitEl.style.display = copilotActiveTab === 'live' ? 'flex' : 'none';
                     if (waitIcon) waitIcon.textContent = '⏱️';
                     if (waitMsg) waitMsg.textContent = 'Browser closed after 10 min idle';
                     if (waitSub) waitSub.textContent = 'Your answers are saved. Reopen to review and submit.';
                 } else if (!copilotHasVideoFrame && ['starting', 'tailoring'].includes(session.status)) {
                     waitEl.style.display = 'flex';
-                    if (waitIcon) waitIcon.textContent = '🧑‍✈️';
-                    if (waitMsg) waitMsg.textContent = 'Rover is tailoring your resume & cover letter...';
-                    if (waitSub) waitSub.textContent = 'Usually takes under 1 minute. Live view will appear automatically.';
+                    startCopilotWaitSequence(false);
                 } else {
+                    stopCopilotWaitSequence(true);
                     waitEl.style.display = 'none';
                 }
             }
@@ -9351,6 +9386,7 @@
                     try { msg = JSON.parse(evt.data); } catch { return; }
                     if (msg.type === 'frame' && msg.data) {
                         copilotHasVideoFrame = true;
+                        stopCopilotWaitSequence(true);
                         const waitEl = document.getElementById('copilot-waiting-overlay');
                         if (waitEl) waitEl.style.display = 'none';
                         const canvas = document.getElementById('copilot-canvas');
