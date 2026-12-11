@@ -8988,7 +8988,7 @@
                 } else {
                     if (waitIcon) waitIcon.textContent = '🧑‍✈️';
                     if (waitMsg && session.current_step) waitMsg.textContent = session.current_step;
-                    if (waitSub) waitSub.textContent = 'Live video will appear automatically in a few seconds.';
+                    if (waitSub) waitSub.textContent = 'Usually takes under 1 minute. Your answers will appear automatically.';
                 }
             }
 
@@ -9620,7 +9620,7 @@
                 <div id="copilot-waiting-overlay" style="display:none;position:absolute;inset:0;z-index:2;background:rgba(24,24,27,0.92);color:#e4e4e7;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem;text-align:center;">
                     <div style="font-size:1.5rem;margin-bottom:0.5rem;">🧑‍✈️</div>
                     <div style="font-weight:700;font-size:0.95rem;">Rover is tailoring your resume & cover letter...</div>
-                    <div style="font-size:0.78rem;color:#a1a1aa;margin-top:0.25rem;">Live video will appear automatically in a few seconds.</div>
+                    <div style="font-size:0.78rem;color:#a1a1aa;margin-top:0.25rem;">Usually takes under 1 minute. Your answers will appear automatically.</div>
                 </div>
                 <div id="copilot-canvas-wrap" style="flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;align-items:flex-start;justify-content:center;background:#ffffff;">
                     <canvas id="copilot-canvas" onclick="onCopilotCanvasClick(event)" ontouchstart="onCopilotTouchStart(event)" ontouchmove="onCopilotTouchMove(event)" ontouchend="onCopilotTouchEnd()" style="width:100%;height:auto;display:block;cursor:crosshair;touch-action:none;"></canvas>
