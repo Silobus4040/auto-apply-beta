@@ -8873,6 +8873,8 @@
         function openCopilotModal(session) {
             copilotMinimizedSessionId = null;
             copilotCurrentSession = session;
+            const fBtn = document.getElementById('copilot-file-fallback-btn');
+            if (fBtn) fBtn.style.display = 'none';
             const modal = document.getElementById('copilot-modal');
             if (modal) modal.style.display = 'flex';
             updateCopilotModalState(session);
