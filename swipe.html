@@ -9505,7 +9505,11 @@
                 cmd = pauseBtn?.dataset.nextCmd || 'pause';
             }
             if (cmd === 'submit' || cmd === 'resume_saved') {
-                await applyCopilotEdits();
+                if (copilotActiveTab !== 'live') {
+                    await switchCopilotTab('live');
+                } else {
+                    await applyCopilotEdits();
+                }
             }
             if (cmd === 'submit' && copilotCurrentSession.status === 'saved') {
                 cmd = 'resume_saved';
