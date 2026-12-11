@@ -4261,7 +4261,7 @@
 
         function buildSocialBadges(job) {
             const hasRealCompany = job.company_name && !isGenericCompanyName(job.company_name);
-            const scam = !hasRealCompany ? '<div class="social-lead-level-badge">Employer not named · use Verify Employer</div>' : '';
+            const scam = !hasRealCompany ? '<div class="social-lead-level-badge">Employer not named · verify before applying</div>' : '';
             const verifyBtn = `<button type="button" class="swipe-card-tag" style="background:#D4FF33;color:#09090b;border:1px solid #b8e600;font-weight:800;cursor:pointer;position:relative;z-index:20;pointer-events:auto;" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" onclick="event.stopPropagation(); window.RR_VERIFY_TOOL.openVerifyById('${escapeAttr(job.id)}')">Verify Employer</button>`;
             return `<div class="social-badge-row">${verifyBtn}${scam}</div>`;
         }
