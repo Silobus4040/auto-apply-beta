@@ -8987,16 +8987,78 @@
                 const lbl = document.createElement('label');
                 lbl.textContent = f.label || `Field ${idx + 1}`;
                 lbl.style.cssText = 'font-size:0.78rem;font-weight:700;color:#18181b;white-space:normal;word-break:break-word;';
-                const valStr = String(f.value || '');
-                const useTextarea = f.type === 'textarea' || valStr.length > 48 || valStr.includes(',');
-                const inp = document.createElement(useTextarea ? 'textarea' : 'input');
-                inp.value = valStr;
-                inp.dataset.fieldKey = f.key || '';
-                inp.dataset.fieldLabel = f.label || '';
-                inp.style.cssText = 'width:100%;padding:0.5rem 0.65rem;border:1px solid #d4d4d8;border-radius:8px;font-size:0.85rem;box-sizing:border-box;white-space:pre-wrap;word-break:break-word;';
-                if (useTextarea) inp.rows = Math.min(5, Math.max(2, Math.ceil(valStr.length / 45)));
                 row.appendChild(lbl);
-                row.appendChild(inp);
+
+                const valStr = String(f.value || '');
+                const hasOpts = Array.isArray(f.options) && f.options.length > 0;
+
+                if (f.type === 'checkbox_group' && hasOpts) {
+                    const selectedSet = new Set(valStr.split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
+                    const wrap = document.createElement('div');
+                    wrap.dataset.fieldGroupKey = f.key || '';
+                    wrap.dataset.fieldLabel = f.label || '';
+                    wrap.dataset.origValue = valStr;
+                    wrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:0.4rem;margin-top:0.15rem;';
+                    f.options.forEach(optText => {
+                        const pill = document.createElement('label');
+                        const checked = selectedSet.has(String(optText).trim().toLowerCase());
+                        pill.style.cssText = `display:inline-flex;align-items:center;gap:0.35rem;padding:0.35rem 0.6rem;border-radius:8px;border:1px solid ${checked ? '#059669' : '#d4d4d8'};background:${checked ? '#ecfdf5' : '#fff'};font-size:0.8rem;color:#18181b;cursor:pointer;`;
+                        const cb = document.createElement('input');
+                        cb.type = 'checkbox';
+                        cb.value = optText;
+                        cb.checked = checked;
+                        cb.style.cssText = 'margin:0;accent-color:#059669;';
+                        cb.onchange = () => {
+                            pill.style.borderColor = cb.checked ? '#059669' : '#d4d4d8';
+                            pill.style.background = cb.checked ? '#ecfdf5' : '#fff';
+                        };
+                        const span = document.createElement('span');
+                        span.textContent = optText;
+                        pill.appendChild(cb);
+                        pill.appendChild(span);
+                        wrap.appendChild(pill);
+                    });
+                    row.appendChild(wrap);
+                } else if (hasOpts && (f.type === 'radio' || f.type === 'checkbox' || f.type === 'select')) {
+                    const sel = document.createElement('select');
+                    sel.dataset.fieldKey = f.key || '';
+                    sel.dataset.fieldLabel = f.label || '';
+                    sel.dataset.origValue = valStr;
+                    sel.style.cssText = 'width:100%;padding:0.5rem 0.65rem;border:1px solid #d4d4d8;border-radius:8px;font-size:0.85rem;background:#fff;color:#18181b;box-sizing:border-box;';
+                    const blank = document.createElement('option');
+                    blank.value = '';
+                    blank.textContent = '— Select —';
+                    sel.appendChild(blank);
+                    let matched = false;
+                    f.options.forEach(optText => {
+                        const opt = document.createElement('option');
+                        opt.value = optText;
+                        opt.textContent = optText;
+                        if (String(optText).trim().toLowerCase() === valStr.trim().toLowerCase()) {
+                            opt.selected = true;
+                            matched = true;
+                        }
+                        sel.appendChild(opt);
+                    });
+                    if (valStr && !matched) {
+                        const custom = document.createElement('option');
+                        custom.value = valStr;
+                        custom.textContent = valStr;
+                        custom.selected = true;
+                        sel.appendChild(custom);
+                    }
+                    row.appendChild(sel);
+                } else {
+                    const useTextarea = f.type === 'textarea' || valStr.length > 48 || valStr.includes(',');
+                    const inp = document.createElement(useTextarea ? 'textarea' : 'input');
+                    inp.value = valStr;
+                    inp.dataset.fieldKey = f.key || '';
+                    inp.dataset.fieldLabel = f.label || '';
+                    inp.dataset.origValue = valStr;
+                    inp.style.cssText = 'width:100%;padding:0.5rem 0.65rem;border:1px solid #d4d4d8;border-radius:8px;font-size:0.85rem;box-sizing:border-box;white-space:pre-wrap;word-break:break-word;';
+                    if (useTextarea) inp.rows = Math.min(5, Math.max(2, Math.ceil(valStr.length / 45)));
+                    row.appendChild(inp);
+                }
                 list.appendChild(row);
             });
         }
@@ -9236,20 +9298,46 @@
 
         async function applyCopilotEdits() {
             if (!copilotCurrentSession) return;
-            const inputs = document.querySelectorAll('#copilot-fields-list input, #copilot-fields-list textarea');
-            const edits = Array.from(inputs).map(el => ({
-                key: el.dataset.fieldKey,
-                label: el.dataset.fieldLabel,
-                value: el.value,
-            }));
-            if (copilotWs && copilotWs.readyState === 1) {
-                copilotWs.send(JSON.stringify({ type: 'command', command: 'update_fields', fields: edits }));
+            const edits = [];
+            const inputs = document.querySelectorAll('#copilot-fields-list input:not([type="checkbox"]), #copilot-fields-list textarea, #copilot-fields-list select');
+            inputs.forEach(el => {
+                const cur = String(el.value ?? '');
+                const orig = String(el.dataset.origValue ?? '');
+                if (cur !== orig) {
+                    edits.push({
+                        key: el.dataset.fieldKey,
+                        label: el.dataset.fieldLabel,
+                        value: cur,
+                    });
+                    el.dataset.origValue = cur;
+                }
+            });
+            const groups = document.querySelectorAll('#copilot-fields-list [data-field-group-key]');
+            groups.forEach(wrap => {
+                const checked = Array.from(wrap.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value);
+                const cur = checked.join(', ');
+                const orig = String(wrap.dataset.origValue ?? '');
+                if (cur !== orig) {
+                    edits.push({
+                        key: wrap.dataset.fieldGroupKey,
+                        label: wrap.dataset.fieldLabel,
+                        value: cur,
+                    });
+                    wrap.dataset.origValue = cur;
+                }
+            });
+            if (edits.length > 0) {
+                if (copilotWs && copilotWs.readyState === 1) {
+                    copilotWs.send(JSON.stringify({ type: 'command', command: 'update_fields', fields: edits }));
+                }
+                await supabaseClient
+                    .from('copilot_sessions')
+                    .update({ edited_fields_json: edits, pending_command: 'update_fields' })
+                    .eq('id', copilotCurrentSession.id);
             }
-            await supabaseClient
-                .from('copilot_sessions')
-                .update({ edited_fields_json: edits, pending_command: 'update_fields' })
-                .eq('id', copilotCurrentSession.id);
-            await sendCopilotCommand('resume');
+            if (copilotCurrentSession.status === 'paused') {
+                await sendCopilotCommand('resume');
+            }
             switchCopilotTab('live');
         }
     </script>
