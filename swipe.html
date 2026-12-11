@@ -8902,6 +8902,10 @@
             if (tab === 'live' && copilotCurrentSession) {
                 await applyCopilotEdits();
             }
+            if (copilotCurrentSession && copilotCurrentSession.status === 'saved') {
+                const waitEl = document.getElementById('copilot-waiting-overlay');
+                if (waitEl) waitEl.style.display = tab === 'live' ? 'flex' : 'none';
+            }
         }
 
         let copilotQueuedToastTimer = null;
@@ -9072,7 +9076,7 @@
                     if (waitMsg) waitMsg.textContent = 'Application Submitted! 🎉';
                     if (waitSub) waitSub.textContent = 'Returning to your deck in 3 seconds...';
                 } else if (isSaved) {
-                    waitEl.style.display = 'flex';
+                    waitEl.style.display = copilotActiveTab === 'live' ? 'flex' : 'none';
                     if (waitIcon) waitIcon.textContent = '⏱️';
                     if (waitMsg) waitMsg.textContent = 'Browser closed after 10 min idle';
                     if (waitSub) waitSub.textContent = 'Your answers are saved. Reopen to review and submit.';
