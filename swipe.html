@@ -8887,6 +8887,7 @@
             if (stepEl) stepEl.textContent = 'Preparing application...';
             if (badgeEl) badgeEl.textContent = 'STARTING';
             if (waitEl) {
+                copilotHasVideoFrame = false;
                 waitEl.style.display = 'flex';
                 const waitMsg = waitEl.querySelector('div:nth-child(2)');
                 if (waitMsg) waitMsg.textContent = 'Rover is tailoring your resume & cover letter...';
@@ -8897,6 +8898,7 @@
         function openCopilotModal(session) {
             copilotMinimizedSessionId = null;
             copilotCurrentSession = session;
+            copilotHasVideoFrame = false;
             const fBtn = document.getElementById('copilot-file-fallback-btn');
             if (fBtn) fBtn.style.display = 'none';
             const modal = document.getElementById('copilot-modal');
@@ -8980,11 +8982,11 @@
                     if (waitIcon) waitIcon.textContent = '⏱️';
                     if (waitMsg) waitMsg.textContent = 'Browser closed after 10 min idle';
                     if (waitSub) waitSub.textContent = 'Your answers are saved. Reopen to review and submit.';
-                } else if (['starting', 'tailoring'].includes(session.status) || (session.status === 'filling' && (!Array.isArray(session.fields_json) || session.fields_json.length === 0) && !needsCaptcha)) {
+                } else if (!copilotHasVideoFrame && (['starting', 'tailoring'].includes(session.status) || session.status === 'filling')) {
                     waitEl.style.display = 'flex';
                     if (waitIcon) waitIcon.textContent = '🧑‍✈️';
                     if (waitMsg) waitMsg.textContent = session.current_step || 'Rover is tailoring your resume & cover letter...';
-                    if (waitSub) waitSub.textContent = 'Usually takes under 1 minute. Your answers will appear automatically.';
+                    if (waitSub) waitSub.textContent = 'Live view will appear as soon as the browser opens.';
                 } else {
                     waitEl.style.display = 'none';
                 }
@@ -8993,10 +8995,12 @@
             if (isSaved) {
                 if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
                 copilotWsUrl = null;
+                copilotHasVideoFrame = false;
             }
             if (session.status === 'submitted') {
                 if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
                 copilotWsUrl = null;
+                copilotHasVideoFrame = false;
                 if (copilotCloseTimer) clearTimeout(copilotCloseTimer);
                 copilotCloseTimer = setTimeout(() => {
                     copilotCloseTimer = null;
@@ -9009,6 +9013,7 @@
             } else if (session.status === 'cancelled') {
                 if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
                 copilotWsUrl = null;
+                copilotHasVideoFrame = false;
                 if (copilotCloseTimer) { clearTimeout(copilotCloseTimer); copilotCloseTimer = null; }
                 const modal = document.getElementById('copilot-modal');
                 if (modal) modal.style.display = 'none';
@@ -9017,6 +9022,7 @@
             } else if (session.status === 'failed') {
                 if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
                 copilotWsUrl = null;
+                copilotHasVideoFrame = false;
             } else if (copilotCloseTimer) {
                 clearTimeout(copilotCloseTimer);
                 copilotCloseTimer = null;
@@ -9173,11 +9179,13 @@
         }
 
         let copilotReconnectTimer = null;
+        let copilotHasVideoFrame = false;
 
         function connectCopilotStream(session) {
             if (!session || !session.stream_url || session.status === 'saved' || ['submitted', 'cancelled', 'failed'].includes(session.status)) {
                 if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
                 copilotWsUrl = null;
+                copilotHasVideoFrame = false;
                 return;
             }
             if (copilotWs && copilotWs.readyState <= 1) {
@@ -9206,6 +9214,7 @@
                     let msg;
                     try { msg = JSON.parse(evt.data); } catch { return; }
                     if (msg.type === 'frame' && msg.data) {
+                        copilotHasVideoFrame = true;
                         const waitEl = document.getElementById('copilot-waiting-overlay');
                         if (waitEl) waitEl.style.display = 'none';
                         const canvas = document.getElementById('copilot-canvas');
@@ -9400,6 +9409,7 @@
                 const waitEl = document.getElementById('copilot-waiting-overlay');
                 if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
                 copilotWsUrl = null;
+                copilotHasVideoFrame = false;
                 if (stepEl) stepEl.textContent = 'Reopening browser...';
                 if (badgeEl) {
                     badgeEl.textContent = 'REOPENING';
@@ -9442,6 +9452,7 @@
                 const sid = copilotCurrentSession.id;
                 if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
                 copilotWsUrl = null;
+                copilotHasVideoFrame = false;
                 const modal = document.getElementById('copilot-modal');
                 if (modal) modal.style.display = 'none';
                 copilotCurrentSession = null;
