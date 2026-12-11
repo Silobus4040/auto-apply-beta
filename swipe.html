@@ -4287,7 +4287,7 @@
                 ? `<a class="swipe-card-tag" href="${escapeAttr(postUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none; cursor:pointer; position:relative; z-index:20; pointer-events:auto;" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" onclick="event.stopPropagation()">${platLabel}</a>`
                 : `<div class="swipe-card-tag">${platLabel.replace(' →', '')}</div>`;
             const verifyBtn = `<button type="button" class="swipe-card-tag" style="background:#D4FF33;color:#09090b;border:1px solid #b8e600;font-weight:800;cursor:pointer;position:relative;z-index:20;pointer-events:auto;" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" onclick="event.stopPropagation(); window.RR_VERIFY_TOOL.openVerifyById('${escapeAttr(job.id)}')">1-Click Verify</button>`;
-            return `<div class="social-badge-row">${fbTag}${verifyBtn}${scam}${level}</div>`;
+            return `<div class="social-badge-row">${fbTag}${verifyBtn}${scam}</div>`;
         }
 
         function formatCompactMetric(n) {
@@ -5750,10 +5750,10 @@
                     ? 'Worldwide'
                     : (Array.isArray(job.detected_countries) && job.detected_countries.length ? job.detected_countries.slice(0, 3).join(', ') : '');
                 const socialLocationLine = [socialLoc, socialWp].filter(Boolean).join(' · ');
-                const socialPlat = String(job.platform || 'facebook').toLowerCase();
-                const socialPlatName = socialPlat === 'linkedin' ? 'LinkedIn' : ((socialPlat === 'x' || socialPlat === 'twitter') ? 'X' : (socialPlat === 'instagram' ? 'Instagram' : 'Facebook'));
-                const socialRelTime = formatRelativeSocialTime(job.posted_at);
-                const socialSourceLine = [socialPlatName, socialRelTime].filter(Boolean).join(' · ');
+                const socialLevelMap = { 0: 'Entry Level', 1: 'Mid Level', 2: 'Senior Level', 3: 'Executive' };
+                const socialLevelLine = (job.detected_job_level !== null && job.detected_job_level !== undefined && socialLevelMap[Number(job.detected_job_level)])
+                    ? socialLevelMap[Number(job.detected_job_level)]
+                    : 'Level unclear';
                 card.innerHTML = job.is_social ? `
                     <div class="swipe-card-stamp pass">Decline</div>
                     <div class="swipe-card-stamp apply">Apply</div>
@@ -5768,7 +5768,7 @@
                     <div class="swipe-card-info">
                         ${socialLocationLine ? `<div class="swipe-card-info-row"><i data-lucide="map-pin" class="swipe-card-info-icon"></i><span>${escapeHtml(socialLocationLine)}</span></div>` : ''}
                         <div class="swipe-card-info-row"><i data-lucide="banknote" class="swipe-card-info-icon"></i><span class="swipe-card-salary">${job.salary_range ? escapeHtml(job.salary_range) : 'Salary not stated'}</span></div>
-                        <div class="swipe-card-info-row"><i data-lucide="clock" class="swipe-card-info-icon"></i><span>${escapeHtml(socialSourceLine)}</span></div>
+                        <div class="swipe-card-info-row"><i data-lucide="layers" class="swipe-card-info-icon"></i><span>${escapeHtml(socialLevelLine)}</span></div>
                     </div>
                     ${buildGeoBadge(job)}
                     ${buildFitScoreBadge(job, jobIndexInPool)}
