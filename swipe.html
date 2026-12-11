@@ -4262,7 +4262,7 @@
             const hasRealCompany = job.company_name && !isGenericCompanyName(job.company_name);
             const scam = !hasRealCompany ? '<div class="social-lead-level-badge">Employer not named · use 1-Click Verify</div>' : '';
             const level = (job.detected_job_level === null || job.detected_job_level === undefined)
-                ? '<div class="social-lead-level-badge">❓ Level unclear — check before applying</div>'
+                ? '<div class="social-lead-level-badge">Level unclear — check before applying</div>'
                 : '';
             // The badge is the way to read the original post, so make it a real link when we
             // have a safe http(s) URL. Stop mousedown/touchstart bubbling so tapping it never
@@ -4278,15 +4278,15 @@
                         : 'https://www.facebook.com/search/posts/?q=' + fallbackSearchQuery));
             const postUrl = /^https?:\/\//i.test(String(job.post_url || '')) ? job.post_url : fallbackUrl;
             const platLabel = plat === 'linkedin'
-                ? '💼 View Post on LinkedIn ↗'
+                ? 'View LinkedIn Post ↗'
                 : ((plat === 'x' || plat === 'twitter')
-                    ? '𝕏 View Post on X ↗'
-                    : (plat === 'instagram' ? '📸 View Post on Instagram ↗' : '📘 View Post on Facebook ↗'));
+                    ? 'View X Post ↗'
+                    : (plat === 'instagram' ? 'View Instagram Post ↗' : 'View Facebook Post ↗'));
             const fbTag = postUrl
                 ? `<a class="swipe-card-tag" href="${escapeAttr(postUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none; cursor:pointer; position:relative; z-index:20; pointer-events:auto;" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" onclick="event.stopPropagation()">${platLabel}</a>`
                 : `<div class="swipe-card-tag">${platLabel.replace(' ↗', '')}</div>`;
-            const verifyBtn = `<button type="button" class="swipe-card-tag" style="background:#D4FF33;color:#09090b;border:1px solid #b8e600;font-weight:800;cursor:pointer;position:relative;z-index:20;pointer-events:auto;" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" onclick="event.stopPropagation(); window.RR_VERIFY_TOOL.openVerifyById('${escapeAttr(job.id)}')">🛡️ 1-Click Verify</button>`;
-            return `<div class="social-badge-row">${fbTag}${verifyBtn}${buildFreshnessBadge(job)}${scam}${level}</div>`;
+            const verifyBtn = `<button type="button" class="swipe-card-tag" style="background:#D4FF33;color:#09090b;border:1px solid #b8e600;font-weight:800;cursor:pointer;position:relative;z-index:20;pointer-events:auto;" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" onclick="event.stopPropagation(); window.RR_VERIFY_TOOL.openVerifyById('${escapeAttr(job.id)}')">1-Click Verify</button>`;
+            return `<div class="social-badge-row">${fbTag}${verifyBtn}${scam}${level}</div>`;
         }
 
         function formatCompactMetric(n) {
@@ -4310,7 +4310,12 @@
         }
 
         function buildSocialPostPreview(job) {
-            const raw = String(job.post_text || '').replace(/\r\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+            const raw = String(job.post_text || '')
+                .replace(/https?:\/\/\S+|www\.\S+/gi, '')
+                .replace(/\r\n/g, '\n')
+                .replace(/[ \t]+\n/g, '\n')
+                .replace(/\n{3,}/g, '\n\n')
+                .trim();
             if (!raw) return '';
             const maxChars = 320;
             let snippet = raw;
@@ -4321,16 +4326,10 @@
         }
 
         function buildSocialTelemetry(job) {
-            const parts = [];
             const plat = String(job.platform || 'facebook').toLowerCase();
             const platName = plat === 'linkedin' ? 'LinkedIn' : ((plat === 'x' || plat === 'twitter') ? 'X' : (plat === 'instagram' ? 'Instagram' : 'Facebook'));
             const rel = formatRelativeSocialTime(job.posted_at);
-            parts.push(`<span class="social-telemetry-item">${escapeHtml(rel ? `${platName} · ${rel}` : platName)}</span>`);
-            if (job.likes_count !== null && job.likes_count !== undefined) parts.push(`<span class="social-telemetry-item">♥ ${escapeHtml(formatCompactMetric(job.likes_count))}</span>`);
-            if (job.comments_count !== null && job.comments_count !== undefined) parts.push(`<span class="social-telemetry-item">💬 ${escapeHtml(formatCompactMetric(job.comments_count))}</span>`);
-            if (job.reposts_count !== null && job.reposts_count !== undefined) parts.push(`<span class="social-telemetry-item">🔁 ${escapeHtml(formatCompactMetric(job.reposts_count))}</span>`);
-            if (job.views_count !== null && job.views_count !== undefined) parts.push(`<span class="social-telemetry-item">👁 ${escapeHtml(formatCompactMetric(job.views_count))}</span>`);
-            return `<div class="social-telemetry-row">${parts.join('')}</div>`;
+            return `<div class="social-telemetry-row"><span class="social-telemetry-item">${escapeHtml(rel ? `${platName} · ${rel}` : platName)}</span></div>`;
         }
 
         // Same reason + "N gaps" pill as buildFitScoreBadge, with no score
@@ -5750,6 +5749,7 @@
                     ${buildSocialPostPreview(job)}
                     ${buildSocialTelemetry(job)}
                     ${buildGeoBadge(job)}
+                    ${buildFitScoreBadge(job, jobIndexInPool)}
                     <button type="button" class="swipe-card-readmore" onclick="event.stopPropagation(); openSwipeJobDescription(${jobIndexInPool})">Read full post →</button>
                 ` : `
                     <div class="swipe-card-stamp pass">Decline</div>
