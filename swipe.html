@@ -4807,7 +4807,9 @@
         // (Run 234) -- decks cached before this still hold cards the server would
         // no longer return, and refreshDeckSilently alone can't be trusted to
         // clear every stale one, so force a one-time full reload.
-        const DECK_CACHE_VERSION = 8;
+        // Version 9 (2026-12-11): discard stale localStorage caches on load
+        // so server-pinned priority changes apply immediately when opening the app.
+        const DECK_CACHE_VERSION = 9;
 
         function cacheDeckJobs(userId, jobs, index) {
             if (HIRING_MODE) return;
@@ -6478,7 +6480,7 @@
             const autoApplyBar = document.getElementById('auto-apply-bar');
             if (autoApplyBar && poolAvailableCount > 0) autoApplyBar.style.display = 'flex';
             if (cachedUserId) {
-                try { localStorage.setItem(`poolCount_${cachedUserId}`, String(displayCount)); } catch (e) {}
+                try { localStorage.setItem(`poolCount_${cachedUserId}`, String(portalCount)); } catch (e) {}
             }
         }
 
