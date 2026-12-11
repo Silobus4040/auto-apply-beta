@@ -9016,15 +9016,14 @@
                 if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
                 copilotWsUrl = null;
                 copilotHasVideoFrame = false;
-                if (copilotCloseTimer) clearTimeout(copilotCloseTimer);
-                copilotCloseTimer = setTimeout(() => {
-                    copilotCloseTimer = null;
-                    const modal = document.getElementById('copilot-modal');
-                    if (modal) modal.style.display = 'none';
-                    if (waitEl) waitEl.style.display = 'none';
-                    copilotCurrentSession = null;
-                    copilotMinimizedSessionId = null;
-                }, 3000);
+                if (copilotCloseTimer) { clearTimeout(copilotCloseTimer); copilotCloseTimer = null; }
+                const modal = document.getElementById('copilot-modal');
+                if (modal) modal.style.display = 'none';
+                if (waitEl) waitEl.style.display = 'none';
+                copilotCurrentSession = null;
+                copilotMinimizedSessionId = null;
+                window.location.href = 'dashboard.html';
+                return;
             } else if (session.status === 'cancelled') {
                 if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
                 copilotWsUrl = null;
