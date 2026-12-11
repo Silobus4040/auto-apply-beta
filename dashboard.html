@@ -3515,6 +3515,8 @@
                     link: dbJob.link || '#',
                     descriptionText: dbJob.descriptionText || 'No description provided.',
                     status: dbJob.status || 'queued',
+                    failureReason: dbJob.failure_reason || '',
+                    statusReason: dbJob.status_reason || '',
                     atsType: dbJob.ats_type || 'Unknown',
                     applyUrl: dbJob.applyUrl || '#',
                     companyWebsite: dbJob.companyWebsite || '',
@@ -4143,8 +4145,11 @@
 
             filteredJobs.forEach((job) => {
                 const index = currentJobs.indexOf(job);
-                const statusClass = job.status === 'applied' ? 'status-applied' : job.status === 'interview' ? 'status-interview' : job.status === 'hired' ? 'status-hired' : job.status === 'rejected' ? 'status-rejected' : job.status === 'Needs Human Review' ? 'status-failed' : job.status === 'blocked' ? 'status-blocked' : 'status-queued';
-                const statusLabel = job.status === 'applied' ? 'Applied' : job.status === 'interview' ? 'Interview' : job.status === 'hired' ? 'Hired' : job.status === 'rejected' ? 'Rejected' : job.status === 'Needs Human Review' ? "This role is No Longer Available - you're not charged." : job.status === 'blocked' ? 'An error occurred' : 'In Queue';
+                const nhrReason = String(job.failureReason || job.statusReason || '').toLowerCase();
+                const isCopilotSaved = job.status === 'Needs Human Review' && (nhrReason.includes('paused & saved') || nhrReason.includes('tap resume to finish'));
+                const isCopilotCancelled = job.status === 'Needs Human Review' && nhrReason.includes('cancelled');
+                const statusClass = job.status === 'applied' ? 'status-applied' : job.status === 'interview' ? 'status-interview' : job.status === 'hired' ? 'status-hired' : job.status === 'rejected' ? 'status-rejected' : isCopilotSaved ? 'status-queued' : job.status === 'Needs Human Review' ? 'status-failed' : job.status === 'blocked' ? 'status-blocked' : 'status-queued';
+                const statusLabel = job.status === 'applied' ? 'Applied' : job.status === 'interview' ? 'Interview' : job.status === 'hired' ? 'Hired' : job.status === 'rejected' ? 'Rejected' : isCopilotSaved ? 'Saved in Co-Pilot' : isCopilotCancelled ? 'Cancelled' : job.status === 'Needs Human Review' ? "This role is No Longer Available - you're not charged." : job.status === 'blocked' ? 'An error occurred' : 'In Queue';
 
                 const jobUrl = (job.applyUrl && job.applyUrl !== '#') ? job.applyUrl : (job.link && job.link !== '#') ? job.link : '#';
                 const jobLinkButton = jobUrl !== '#' ? `<a href="${jobUrl}" target="_blank" class="table-btn table-btn-sm table-btn-posting">View Posting</a>` : '';
@@ -4153,7 +4158,13 @@
                 const qaButton = job.status === 'applied' ? `<button class="table-btn table-btn-sm table-btn-submitted" onclick="openQAModal(${index})">📋 View Submitted Form</button>` : '';
                 // Reassure the user Rover is handling this, not asking them to -- see
                 // memory: "Needs Review" implied a human reviewer that doesn't exist.
-                const retryingNote = job.status === 'Needs Human Review' ? `<div class="status-note">This role closed before Rover could finish. You weren't charged.</div>` : '';
+                const retryingNote = isCopilotSaved
+                    ? `<div class="status-note">Your answers are saved — reopen in Swipe to finish and submit.</div>`
+                    : isCopilotCancelled
+                        ? `<div class="status-note">Cancelled before submission. You weren't charged.</div>`
+                        : job.status === 'Needs Human Review'
+                            ? `<div class="status-note">This role closed before Rover could finish. You weren't charged.</div>`
+                            : '';
 
                 html += `
                     <tr id="job-row-${index}">
