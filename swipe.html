@@ -9197,15 +9197,23 @@
                     wrap.appendChild(pickLbl);
                     row.appendChild(wrap);
                 } else if (f.type === 'checkbox_group' && hasOpts) {
-                    const selectedSet = new Set(valStr.split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
+                    const valLower = valStr.toLowerCase();
+                    const selectedSet = valStr.includes('|||')
+                        ? new Set(valStr.split('|||').map(s => s.trim().toLowerCase()).filter(Boolean))
+                        : null;
+                    const isOptChecked = (optText) => {
+                        const lo = String(optText).trim().toLowerCase();
+                        return selectedSet ? selectedSet.has(lo) : (Boolean(lo) && valLower.includes(lo));
+                    };
+                    const initialChecked = f.options.filter(isOptChecked);
                     const wrap = document.createElement('div');
                     wrap.dataset.fieldGroupKey = f.key || '';
                     wrap.dataset.fieldLabel = f.label || '';
-                    wrap.dataset.origValue = valStr;
+                    wrap.dataset.origValue = initialChecked.join(' ||| ');
                     wrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:0.4rem;margin-top:0.15rem;';
                     f.options.forEach(optText => {
                         const pill = document.createElement('label');
-                        const checked = selectedSet.has(String(optText).trim().toLowerCase());
+                        const checked = isOptChecked(optText);
                         pill.style.cssText = `display:inline-flex;align-items:center;gap:0.35rem;padding:0.35rem 0.6rem;border-radius:8px;border:1px solid ${checked ? '#059669' : '#d4d4d8'};background:${checked ? '#ecfdf5' : '#fff'};font-size:0.8rem;color:#18181b;cursor:pointer;`;
                         const cb = document.createElement('input');
                         cb.type = 'checkbox';
@@ -9630,7 +9638,7 @@
             const groups = document.querySelectorAll('#copilot-fields-list [data-field-group-key]');
             groups.forEach(wrap => {
                 const checked = Array.from(wrap.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value);
-                const cur = checked.join(', ');
+                const cur = checked.join(' ||| ');
                 const orig = String(wrap.dataset.origValue ?? '');
                 if (cur !== orig) {
                     edits.push({
