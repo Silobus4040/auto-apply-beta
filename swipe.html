@@ -8584,6 +8584,7 @@
             return ['starting', 'filling', 'paused', 'ready_to_submit', 'saved'].includes(st);
         }
         let copilotWs = null;
+        let copilotWsUrl = null;
         let copilotCanvasDims = { width: 480, height: 860 };
         let copilotActiveTab = 'live';
         let copilotTouchLastY = null;
@@ -8698,10 +8699,17 @@
                                 .select('*')
                                 .eq('id', copilotCurrentSession.id)
                                 .single();
-                            if (latest && !isCopilotActiveStatus(latest.status)) {
-                                if (copilotMinimizedSessionId === latest.id) copilotMinimizedSessionId = null;
-                                hideSavedCopilotPill();
-                                updateCopilotModalState(latest);
+                            if (latest && (latest.status !== copilotCurrentSession.status || latest.updated_at !== copilotCurrentSession.updated_at)) {
+                                if (!isCopilotActiveStatus(latest.status)) {
+                                    if (copilotMinimizedSessionId === latest.id) copilotMinimizedSessionId = null;
+                                    hideSavedCopilotPill();
+                                    updateCopilotModalState(latest);
+                                } else if (latest.status === 'saved') {
+                                    if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
+                                    copilotWsUrl = null;
+                                    if (copilotMinimizedSessionId === latest.id) showSavedCopilotPill(latest);
+                                    updateCopilotModalState(latest);
+                                }
                             }
                         }
                         return;
@@ -8900,41 +8908,64 @@
             const submitBtn = document.getElementById('copilot-submit-btn');
             const editTabBtn = document.getElementById('copilot-tab-edit');
 
+            const isSaved = session.status === 'saved';
+            const isPaused = session.status === 'paused';
+            const isReady = session.status === 'ready_to_submit';
+
             if (titleEl) titleEl.textContent = `${session.company_name || 'Application'} — ${session.job_title || ''}`;
-            if (stepEl) stepEl.textContent = session.current_step || session.status;
-            if (badgeEl) badgeEl.textContent = String(session.status || '').toUpperCase().replace(/_/g, ' ');
+            if (stepEl) stepEl.textContent = isSaved ? 'Browser closed after 10 min idle' : (session.current_step || session.status);
+            if (badgeEl) {
+                badgeEl.textContent = isSaved ? 'TIMED OUT' : String(session.status || '').toUpperCase().replace(/_/g, ' ');
+                badgeEl.style.background = isSaved ? '#fef3c7' : '#ecfdf5';
+                badgeEl.style.color = isSaved ? '#92400e' : '#047857';
+            }
             if (pauseBtn) {
-                const isSaved = session.status === 'saved';
-                const isPaused = session.status === 'paused';
-                const isReady = session.status === 'ready_to_submit';
-                pauseBtn.style.display = isReady ? 'none' : '';
-                pauseBtn.textContent = isSaved ? '▶ Resume Saved' : (isPaused ? '▶ Resume' : '⏸ Pause');
-                pauseBtn.dataset.nextCmd = isSaved ? 'resume_saved' : (isPaused ? 'resume' : 'pause');
+                pauseBtn.style.display = (isReady || isSaved) ? 'none' : '';
+                pauseBtn.textContent = isPaused ? '▶ Resume' : '⏸ Pause';
+                pauseBtn.dataset.nextCmd = isPaused ? 'resume' : 'pause';
             }
             if (submitBtn) {
-                submitBtn.disabled = !['ready_to_submit', 'paused'].includes(session.status);
-                submitBtn.style.opacity = submitBtn.disabled ? '0.55' : '1';
+                if (isSaved) {
+                    submitBtn.disabled = false;
+                    submitBtn.style.opacity = '1';
+                    submitBtn.textContent = '↻ Reopen Browser';
+                    submitBtn.dataset.action = 'resume_saved';
+                } else {
+                    submitBtn.textContent = '✓ Submit Application';
+                    submitBtn.dataset.action = 'submit';
+                    submitBtn.disabled = !['ready_to_submit', 'paused'].includes(session.status);
+                    submitBtn.style.opacity = submitBtn.disabled ? '0.55' : '1';
+                }
             }
             const waitEl = document.getElementById('copilot-waiting-overlay');
             if (waitEl) {
+                const waitIcon = waitEl.querySelector('div:nth-child(1)');
                 const waitMsg = waitEl.querySelector('div:nth-child(2)');
                 const waitSub = waitEl.querySelector('div:nth-child(3)');
                 if (session.status === 'submitted') {
                     waitEl.style.display = 'flex';
+                    if (waitIcon) waitIcon.textContent = '🎉';
                     if (waitMsg) waitMsg.textContent = 'Application Submitted! 🎉';
                     if (waitSub) waitSub.textContent = 'Returning to your deck in 3 seconds...';
-                } else if (session.status === 'saved') {
+                } else if (isSaved) {
                     waitEl.style.display = 'flex';
-                    if (waitMsg) waitMsg.textContent = 'Session saved — tap Resume Saved below to reopen the live form';
-                    if (waitSub) waitSub.textContent = '';
+                    if (waitIcon) waitIcon.textContent = '⏱️';
+                    if (waitMsg) waitMsg.textContent = 'Browser closed after 10 min idle';
+                    if (waitSub) waitSub.textContent = 'Your answers are saved. Reopen to review and submit.';
                 } else {
+                    if (waitIcon) waitIcon.textContent = '🧑‍✈️';
                     if (waitMsg && session.current_step) waitMsg.textContent = session.current_step;
                     if (waitSub) waitSub.textContent = 'Live video will appear automatically in a few seconds.';
                 }
             }
 
+            if (isSaved) {
+                if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
+                copilotWsUrl = null;
+            }
             if (session.status === 'submitted') {
                 if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
+                copilotWsUrl = null;
                 if (copilotCloseTimer) clearTimeout(copilotCloseTimer);
                 copilotCloseTimer = setTimeout(() => {
                     copilotCloseTimer = null;
@@ -8946,6 +8977,7 @@
                 }, 3000);
             } else if (session.status === 'cancelled') {
                 if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
+                copilotWsUrl = null;
                 if (copilotCloseTimer) { clearTimeout(copilotCloseTimer); copilotCloseTimer = null; }
                 const modal = document.getElementById('copilot-modal');
                 if (modal) modal.style.display = 'none';
@@ -8953,6 +8985,7 @@
                 copilotMinimizedSessionId = null;
             } else if (session.status === 'failed') {
                 if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
+                copilotWsUrl = null;
             } else if (copilotCloseTimer) {
                 clearTimeout(copilotCloseTimer);
                 copilotCloseTimer = null;
@@ -9051,7 +9084,7 @@
                     inp.dataset.fieldLabel = f.label || '';
                     inp.dataset.origValue = valStr;
                     inp.style.cssText = 'width:100%;padding:0.5rem 0.65rem;border:1px solid #d4d4d8;border-radius:8px;font-size:0.85rem;box-sizing:border-box;white-space:pre-wrap;word-break:break-word;';
-                    if (useTextarea) inp.rows = Math.min(5, Math.max(2, Math.ceil(valStr.length / 45)));
+                    if (useTextarea) inp.rows = Math.min(10, Math.max(2, Math.ceil(valStr.length / 45)));
                     row.appendChild(inp);
                 }
                 list.appendChild(row);
@@ -9061,12 +9094,23 @@
         let copilotReconnectTimer = null;
 
         function connectCopilotStream(session) {
-            if (!session.stream_url) return;
-            if (copilotWs && copilotWs.readyState <= 1) return;
+            if (!session || !session.stream_url || session.status === 'saved' || ['submitted', 'cancelled', 'failed'].includes(session.status)) {
+                if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
+                copilotWsUrl = null;
+                return;
+            }
+            if (copilotWs && copilotWs.readyState <= 1) {
+                if (copilotWsUrl === session.stream_url) return;
+                if (copilotReconnectTimer) { clearTimeout(copilotReconnectTimer); copilotReconnectTimer = null; }
+                try { copilotWs.close(); } catch {}
+                copilotWs = null;
+            }
             try {
+                copilotWsUrl = session.stream_url;
                 copilotWs = new WebSocket(session.stream_url);
                 copilotWs.onclose = () => {
                     copilotWs = null;
+                    copilotWsUrl = null;
                     const modal = document.getElementById('copilot-modal');
                     const isOpen = modal && modal.style.display !== 'none';
                     const isLive = copilotCurrentSession && ['starting', 'filling', 'paused', 'ready_to_submit'].includes(copilotCurrentSession.status);
@@ -9119,8 +9163,26 @@
             }
         }
 
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible' && copilotCurrentSession && (!copilotWs || copilotWs.readyState > 1)) {
+        document.addEventListener('visibilitychange', async () => {
+            if (document.visibilityState !== 'visible' || !copilotCurrentSession) return;
+            try {
+                const { data: latest } = await supabaseClient
+                    .from('copilot_sessions')
+                    .select('*')
+                    .eq('id', copilotCurrentSession.id)
+                    .single();
+                if (latest) {
+                    if (latest.status !== copilotCurrentSession.status || latest.updated_at !== copilotCurrentSession.updated_at || latest.stream_url !== copilotCurrentSession.stream_url) {
+                        updateCopilotModalState(latest);
+                    }
+                    const isLive = ['starting', 'filling', 'paused', 'ready_to_submit'].includes(latest.status);
+                    if (isLive && (!copilotWs || copilotWs.readyState > 1 || copilotWsUrl !== latest.stream_url)) {
+                        connectCopilotStream(latest);
+                    }
+                    return;
+                }
+            } catch {}
+            if (copilotCurrentSession && (!copilotWs || copilotWs.readyState > 1)) {
                 const isLive = ['starting', 'filling', 'paused', 'ready_to_submit'].includes(copilotCurrentSession.status);
                 if (isLive) connectCopilotStream(copilotCurrentSession);
             }
@@ -9244,20 +9306,68 @@
                 const pauseBtn = document.getElementById('copilot-pause-btn');
                 cmd = pauseBtn?.dataset.nextCmd || 'pause';
             }
+            if (cmd === 'submit' && copilotCurrentSession.status === 'saved') {
+                cmd = 'resume_saved';
+            }
             if (cmd === 'resume_saved') {
                 const stepEl = document.getElementById('copilot-step');
+                const badgeEl = document.getElementById('copilot-status-badge');
+                const submitBtn = document.getElementById('copilot-submit-btn');
                 const waitEl = document.getElementById('copilot-waiting-overlay');
-                if (stepEl) stepEl.textContent = 'Reopening form with your saved answers...';
-                if (waitEl) waitEl.style.display = 'flex';
-                await fetch('https://n8n.leadscompass.ai/copilot-resume', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        sessionId: copilotCurrentSession.id,
-                        userId: cachedUserId,
-                        streamToken: copilotCurrentSession.stream_token,
-                    }),
-                }).catch(() => {});
+                if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
+                copilotWsUrl = null;
+                if (stepEl) stepEl.textContent = 'Reopening browser...';
+                if (badgeEl) {
+                    badgeEl.textContent = 'REOPENING';
+                    badgeEl.style.background = '#ecfdf5';
+                    badgeEl.style.color = '#047857';
+                }
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                    submitBtn.style.opacity = '0.55';
+                    submitBtn.textContent = 'Reopening...';
+                }
+                if (waitEl) {
+                    const waitIcon = waitEl.querySelector('div:nth-child(1)');
+                    const waitMsg = waitEl.querySelector('div:nth-child(2)');
+                    const waitSub = waitEl.querySelector('div:nth-child(3)');
+                    if (waitIcon) waitIcon.textContent = '🔄';
+                    if (waitMsg) waitMsg.textContent = 'Reopening browser with your saved answers...';
+                    if (waitSub) waitSub.textContent = 'Live video will appear automatically in a few seconds.';
+                    waitEl.style.display = 'flex';
+                }
+                try {
+                    const res = await fetch('https://n8n.leadscompass.ai/copilot-resume', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            sessionId: copilotCurrentSession.id,
+                            userId: cachedUserId,
+                            streamToken: copilotCurrentSession.stream_token,
+                        }),
+                    });
+                    if (!res.ok) {
+                        updateCopilotModalState(copilotCurrentSession);
+                    }
+                } catch {
+                    updateCopilotModalState(copilotCurrentSession);
+                }
+                return;
+            }
+            if (cmd === 'cancel' && copilotCurrentSession.status === 'saved') {
+                const sid = copilotCurrentSession.id;
+                if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
+                copilotWsUrl = null;
+                const modal = document.getElementById('copilot-modal');
+                if (modal) modal.style.display = 'none';
+                copilotCurrentSession = null;
+                copilotMinimizedSessionId = null;
+                copilotSavedSession = null;
+                hideSavedCopilotPill();
+                await supabaseClient
+                    .from('copilot_sessions')
+                    .update({ status: 'cancelled', pending_command: null, current_step: 'Cancelled by user', updated_at: new Date().toISOString() })
+                    .eq('id', sid);
                 return;
             }
             // Instant optimistic UI update for Pause / Resume
