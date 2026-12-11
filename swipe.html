@@ -8948,6 +8948,12 @@
             if (liveTabBtn) {
                 liveTabBtn.style.display = '';
             }
+            const canvasEl = document.getElementById('copilot-canvas');
+            if (canvasEl) canvasEl.style.cursor = needsCaptcha ? 'crosshair' : 'default';
+            if (!needsCaptcha) {
+                const kp = document.getElementById('copilot-kbd-proxy');
+                if (kp) kp.blur();
+            }
             if (otpBanner) {
                 otpBanner.style.display = otpChecking ? 'flex' : 'none';
             }
@@ -9170,7 +9176,6 @@
                     inp.dataset.origValue = valStr;
                     inp.style.cssText = 'width:100%;padding:0.5rem 0.65rem;border:1px solid #d4d4d8;border-radius:8px;font-size:0.85rem;box-sizing:border-box;white-space:pre-wrap;word-break:break-word;';
                     if (useTextarea) inp.rows = Math.min(10, Math.max(2, Math.ceil(valStr.length / 45)));
-                    inp.oninput = () => scheduleCopilotAutoSave(450);
                     inp.onblur = () => scheduleCopilotAutoSave(0);
                     row.appendChild(inp);
                 }
@@ -9311,6 +9316,7 @@
                 copilotTouchMoved = false;
                 return;
             }
+            if (!isCopilotCaptchaNeeded(copilotCurrentSession)) return;
             const fBtn = document.getElementById('copilot-file-fallback-btn');
             if (fBtn) fBtn.style.display = 'none';
             if (!copilotWs || copilotWs.readyState !== 1) return;
@@ -9375,6 +9381,7 @@
         }
 
         function onCopilotKbdInput(e) {
+            if (!isCopilotCaptchaNeeded(copilotCurrentSession)) return;
             if (!copilotWs || copilotWs.readyState !== 1) return;
             const kp = e.target;
             const text = kp.value;
@@ -9384,6 +9391,7 @@
             }
         }
         function onCopilotKbdKeydown(e) {
+            if (!isCopilotCaptchaNeeded(copilotCurrentSession)) return;
             if (!copilotWs || copilotWs.readyState !== 1) return;
             if (e.key === 'Backspace' || e.key === 'Enter') {
                 copilotWs.send(JSON.stringify({ type: 'key', key: e.key }));
