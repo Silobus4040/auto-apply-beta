@@ -9675,6 +9675,7 @@
         }
 
         let copilotAutoSaveTimer = null;
+        let copilotSavePromise = null;
         function scheduleCopilotAutoSave(delayMs = 450) {
             if (copilotAutoSaveTimer) clearTimeout(copilotAutoSaveTimer);
             const statusEl = document.getElementById('copilot-edit-save-status');
@@ -9692,6 +9693,9 @@
             if (copilotAutoSaveTimer) {
                 clearTimeout(copilotAutoSaveTimer);
                 copilotAutoSaveTimer = null;
+            }
+            if (copilotSavePromise) {
+                try { await copilotSavePromise; } catch {}
             }
             if (!copilotCurrentSession) return;
             const statusEl = document.getElementById('copilot-edit-save-status');
@@ -9738,18 +9742,26 @@
                 if (copilotWs && copilotWs.readyState === 1) {
                     copilotWs.send(JSON.stringify({ type: 'command', command: 'update_fields', fields: edits }));
                 }
+                const allEdited = existing
+                    .filter(f => f.user_edited)
+                    .map(f => ({ key: f.key, label: f.label, value: String(f.value ?? '') }));
                 const patchPayload = {
                     fields_json: existing,
-                    edited_fields_json: edits,
+                    edited_fields_json: allEdited.length ? allEdited : edits,
                     updated_at: new Date().toISOString(),
                 };
                 if (copilotCurrentSession.status !== 'saved') {
                     patchPayload.pending_command = 'update_fields';
                 }
-                await supabaseClient
+                copilotSavePromise = supabaseClient
                     .from('copilot_sessions')
                     .update(patchPayload)
                     .eq('id', copilotCurrentSession.id);
+                try {
+                    await copilotSavePromise;
+                } finally {
+                    copilotSavePromise = null;
+                }
                 if (statusEl) {
                     statusEl.textContent = '✓ Saved';
                     statusEl.style.color = '#047857';
