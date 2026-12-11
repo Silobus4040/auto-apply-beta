@@ -8896,15 +8896,23 @@
         }
 
         function openCopilotModal(session) {
+            const modal = document.getElementById('copilot-modal');
+            const isSameOpenSession = Boolean(
+                copilotCurrentSession &&
+                copilotCurrentSession.id === session.id &&
+                modal &&
+                modal.style.display !== 'none'
+            );
             copilotMinimizedSessionId = null;
             copilotCurrentSession = session;
-            copilotHasVideoFrame = false;
-            copilotLastAutoEditKey = null;
-            const fBtn = document.getElementById('copilot-file-fallback-btn');
-            if (fBtn) fBtn.style.display = 'none';
-            const modal = document.getElementById('copilot-modal');
-            if (modal) modal.style.display = 'flex';
-            switchCopilotTab('live');
+            if (!isSameOpenSession) {
+                copilotHasVideoFrame = false;
+                copilotLastAutoEditKey = null;
+                const fBtn = document.getElementById('copilot-file-fallback-btn');
+                if (fBtn) fBtn.style.display = 'none';
+                if (modal) modal.style.display = 'flex';
+                switchCopilotTab('live');
+            }
             updateCopilotModalState(session);
             connectCopilotStream(session);
         }
