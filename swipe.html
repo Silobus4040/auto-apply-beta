@@ -4261,33 +4261,9 @@
 
         function buildSocialBadges(job) {
             const hasRealCompany = job.company_name && !isGenericCompanyName(job.company_name);
-            const scam = !hasRealCompany ? '<div class="social-lead-level-badge">Employer not named · use 1-Click Verify</div>' : '';
-            const level = (job.detected_job_level === null || job.detected_job_level === undefined)
-                ? '<div class="social-lead-level-badge">Level unclear — check before applying</div>'
-                : '';
-            // The badge is the way to read the original post, so make it a real link when we
-            // have a safe http(s) URL. Stop mousedown/touchstart bubbling so tapping it never
-            // starts a card drag/swipe.
-            const plat = String(job.platform || 'facebook').toLowerCase();
-            const fallbackSearchQuery = encodeURIComponent([job.company_name || job.author_name || '', job.title || 'hiring'].filter(Boolean).join(' ').trim());
-            const fallbackUrl = plat === 'linkedin'
-                ? 'https://www.linkedin.com/search/results/content/?keywords=' + fallbackSearchQuery
-                : ((plat === 'x' || plat === 'twitter')
-                    ? 'https://x.com/search?q=' + fallbackSearchQuery
-                    : (plat === 'instagram'
-                        ? 'https://www.instagram.com/explore/tags/hiring/'
-                        : 'https://www.facebook.com/search/posts/?q=' + fallbackSearchQuery));
-            const postUrl = /^https?:\/\//i.test(String(job.post_url || '')) ? job.post_url : fallbackUrl;
-            const platLabel = plat === 'linkedin'
-                ? 'View LinkedIn Post →'
-                : ((plat === 'x' || plat === 'twitter')
-                    ? 'View X Post →'
-                    : (plat === 'instagram' ? 'View Instagram Post →' : 'View Facebook Post →'));
-            const fbTag = postUrl
-                ? `<a class="swipe-card-tag" href="${escapeAttr(postUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none; cursor:pointer; position:relative; z-index:20; pointer-events:auto;" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" onclick="event.stopPropagation()">${platLabel}</a>`
-                : `<div class="swipe-card-tag">${platLabel.replace(' →', '')}</div>`;
-            const verifyBtn = `<button type="button" class="swipe-card-tag" style="background:#D4FF33;color:#09090b;border:1px solid #b8e600;font-weight:800;cursor:pointer;position:relative;z-index:20;pointer-events:auto;" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" onclick="event.stopPropagation(); window.RR_VERIFY_TOOL.openVerifyById('${escapeAttr(job.id)}')">1-Click Verify</button>`;
-            return `<div class="social-badge-row">${fbTag}${verifyBtn}${scam}</div>`;
+            const scam = !hasRealCompany ? '<div class="social-lead-level-badge">Employer not named · use Verify Employer</div>' : '';
+            const verifyBtn = `<button type="button" class="swipe-card-tag" style="background:#D4FF33;color:#09090b;border:1px solid #b8e600;font-weight:800;cursor:pointer;position:relative;z-index:20;pointer-events:auto;" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" onclick="event.stopPropagation(); window.RR_VERIFY_TOOL.openVerifyById('${escapeAttr(job.id)}')">Verify Employer</button>`;
+            return `<div class="social-badge-row">${verifyBtn}${scam}</div>`;
         }
 
         function formatCompactMetric(n) {
@@ -5754,6 +5730,21 @@
                 const socialLevelLine = (job.detected_job_level !== null && job.detected_job_level !== undefined && socialLevelMap[Number(job.detected_job_level)])
                     ? socialLevelMap[Number(job.detected_job_level)]
                     : 'Level unclear';
+                const socialPlat = String(job.platform || 'facebook').toLowerCase();
+                const socialFallbackQ = encodeURIComponent([job.company_name || job.author_name || '', job.title || 'hiring'].filter(Boolean).join(' ').trim());
+                const socialFallbackUrl = socialPlat === 'linkedin'
+                    ? 'https://www.linkedin.com/search/results/content/?keywords=' + socialFallbackQ
+                    : ((socialPlat === 'x' || socialPlat === 'twitter')
+                        ? 'https://x.com/search?q=' + socialFallbackQ
+                        : (socialPlat === 'instagram'
+                            ? 'https://www.instagram.com/explore/tags/hiring/'
+                            : 'https://www.facebook.com/search/posts/?q=' + socialFallbackQ));
+                const socialPostUrl = /^https?:\/\//i.test(String(job.post_url || '')) ? job.post_url : socialFallbackUrl;
+                const socialPostLabel = socialPlat === 'linkedin'
+                    ? 'View LinkedIn Post →'
+                    : ((socialPlat === 'x' || socialPlat === 'twitter')
+                        ? 'View X Post →'
+                        : (socialPlat === 'instagram' ? 'View Instagram Post →' : 'View Facebook Post →'));
                 card.innerHTML = job.is_social ? `
                     <div class="swipe-card-stamp pass">Decline</div>
                     <div class="swipe-card-stamp apply">Apply</div>
@@ -5772,7 +5763,10 @@
                     </div>
                     ${buildGeoBadge(job)}
                     ${buildFitScoreBadge(job, jobIndexInPool)}
-                    <button type="button" class="swipe-card-readmore" onclick="event.stopPropagation(); openSwipeJobDescription(${jobIndexInPool})">Read full post →</button>
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-top:4px;">
+                        <button type="button" class="swipe-card-readmore" onclick="event.stopPropagation(); openSwipeJobDescription(${jobIndexInPool})">Job Description →</button>
+                        <a class="swipe-card-readmore" href="${escapeAttr(socialPostUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none; position:relative; z-index:20; pointer-events:auto;" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" onclick="event.stopPropagation()">${socialPostLabel}</a>
+                    </div>
                 ` : `
                     <div class="swipe-card-stamp pass">Decline</div>
                     <div class="swipe-card-stamp apply">Apply</div>
