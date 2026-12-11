@@ -8975,7 +8975,7 @@
                 if (waitSub) waitSub.textContent = '';
             } else {
                 const rem = Math.max(0, 60 - (elapsed - 6));
-                if (waitMsg) waitMsg.textContent = rem > 0 ? `This typically takes a minute (${rem}s)` : 'Tailored Resume and Cover Letter Created — opening application form...';
+                if (waitMsg) waitMsg.textContent = rem > 0 ? `This typically takes a minute (${rem}s)` : 'Tailored Resume and Cover Letter Created — opening browser...';
                 if (waitSub) waitSub.textContent = 'Live view will appear automatically.';
             }
         }
@@ -9148,8 +9148,11 @@
                     if (waitMsg) waitMsg.textContent = 'Browser closed after 10 min idle';
                     if (waitSub) waitSub.textContent = 'Your answers are saved. Reopen to review and submit.';
                 } else if (!copilotHasVideoFrame && ['starting', 'tailoring'].includes(session.status)) {
+                    stopCopilotWaitSequence(true);
                     waitEl.style.display = 'flex';
-                    startCopilotWaitSequence(false);
+                    if (waitIcon) waitIcon.textContent = '✅';
+                    if (waitMsg) waitMsg.textContent = 'Tailored Resume and Cover Letter Created — opening browser...';
+                    if (waitSub) waitSub.textContent = 'Live view will appear automatically.';
                 } else {
                     stopCopilotWaitSequence(true);
                     waitEl.style.display = 'none';
