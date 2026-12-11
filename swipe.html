@@ -8946,6 +8946,13 @@
                 submitBtn.disabled = true;
                 submitBtn.style.opacity = '0.55';
             }
+            const editTabBtn = document.getElementById('copilot-tab-edit');
+            if (editTabBtn) editTabBtn.textContent = '📋 Review & Edit (0)';
+            const canvas = document.getElementById('copilot-canvas');
+            if (canvas) {
+                const ctx = canvas.getContext('2d');
+                if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
             if (waitEl) {
                 copilotHasVideoFrame = false;
                 waitEl.style.display = 'flex';
