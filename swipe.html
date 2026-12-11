@@ -8934,12 +8934,27 @@
             const waitEl = document.getElementById('copilot-waiting-overlay');
             if (titleEl) titleEl.textContent = `${job?.company_name || job?.company || 'Application'} — ${job?.title || ''}`;
             if (stepEl) stepEl.textContent = 'Preparing application...';
-            if (badgeEl) badgeEl.textContent = 'STARTING';
+            if (badgeEl) {
+                badgeEl.textContent = 'STARTING';
+                badgeEl.style.background = '#ecfdf5';
+                badgeEl.style.color = '#047857';
+            }
+            const submitBtn = document.getElementById('copilot-submit-btn');
+            if (submitBtn) {
+                submitBtn.textContent = '✓ Submit Application';
+                submitBtn.dataset.action = 'submit';
+                submitBtn.disabled = true;
+                submitBtn.style.opacity = '0.55';
+            }
             if (waitEl) {
                 copilotHasVideoFrame = false;
                 waitEl.style.display = 'flex';
+                const waitIcon = waitEl.querySelector('div:nth-child(1)');
                 const waitMsg = waitEl.querySelector('div:nth-child(2)');
+                const waitSub = waitEl.querySelector('div:nth-child(3)');
+                if (waitIcon) waitIcon.textContent = '🧑‍✈️';
                 if (waitMsg) waitMsg.textContent = 'Rover is tailoring your resume & cover letter...';
+                if (waitSub) waitSub.textContent = 'Usually takes under 1 minute. Live view will appear automatically.';
             }
             renderCopilotFields([]);
         }
