@@ -5743,6 +5743,16 @@
                         (job.company_name && !isGenericCompanyName(job.company_name) && job.company_name !== socialHeaderName) ? job.company_name : ''
                     ].filter(Boolean).join(' · ')
                     : '';
+                const socialWpRaw = String(job.detected_workplace_type || job.workplace_type || '').trim();
+                const socialWp = socialWpRaw && socialWpRaw.toLowerCase() !== 'unclear' ? (socialWpRaw.charAt(0).toUpperCase() + socialWpRaw.slice(1)) : '';
+                const socialLoc = job.says_anywhere
+                    ? 'Worldwide'
+                    : (Array.isArray(job.detected_countries) && job.detected_countries.length ? job.detected_countries.slice(0, 3).join(', ') : '');
+                const socialLocationLine = [socialLoc, socialWp].filter(Boolean).join(' · ');
+                const socialPlat = String(job.platform || 'facebook').toLowerCase();
+                const socialPlatName = socialPlat === 'linkedin' ? 'LinkedIn' : ((socialPlat === 'x' || socialPlat === 'twitter') ? 'X' : (socialPlat === 'instagram' ? 'Instagram' : 'Facebook'));
+                const socialRelTime = formatRelativeSocialTime(job.posted_at);
+                const socialSourceLine = [socialPlatName, socialRelTime].filter(Boolean).join(' · ');
                 card.innerHTML = job.is_social ? `
                     <div class="swipe-card-stamp pass">Decline</div>
                     <div class="swipe-card-stamp apply">Apply</div>
@@ -5752,13 +5762,15 @@
                             <div class="swipe-card-company">${escapeHtml(socialHeaderName)}</div>
                             ${socialHeaderSub ? `<div class="swipe-card-poster-sub">${escapeHtml(socialHeaderSub)}</div>` : ''}
                         </div>
-                        ${job.title ? `<span class="social-role-pill">${escapeHtml(job.title)}</span>` : ''}
                     </div>
-                    ${buildSocialTelemetry(job)}
-                    ${buildSocialPostPreview(job)}
-                    <button type="button" class="swipe-card-readmore" onclick="event.stopPropagation(); openSwipeJobDescription(${jobIndexInPool})">Read full post →</button>
+                    <div class="swipe-card-title">${escapeHtml(job.title || '')}</div>
+                    <div class="swipe-card-info">
+                        ${socialLocationLine ? `<div class="swipe-card-info-row"><i data-lucide="map-pin" class="swipe-card-info-icon"></i><span>${escapeHtml(socialLocationLine)}</span></div>` : ''}
+                        <div class="swipe-card-info-row"><i data-lucide="clock" class="swipe-card-info-icon"></i><span>${escapeHtml(socialSourceLine)}</span></div>
+                    </div>
                     ${buildGeoBadge(job)}
                     ${buildFitScoreBadge(job, jobIndexInPool)}
+                    <button type="button" class="swipe-card-readmore" onclick="event.stopPropagation(); openSwipeJobDescription(${jobIndexInPool})">Read full post →</button>
                 ` : `
                     <div class="swipe-card-stamp pass">Decline</div>
                     <div class="swipe-card-stamp apply">Apply</div>
