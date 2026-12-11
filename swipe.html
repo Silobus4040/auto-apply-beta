@@ -4057,7 +4057,8 @@
                 detected_job_level: lead.detected_job_level,
                 detected_countries: lead.detected_countries || [],
                 fit_reason: row.fit_reason || '',
-                fit_missing_skills: Array.isArray(row.fit_missing_skills) ? row.fit_missing_skills : []
+                fit_missing_skills: Array.isArray(row.fit_missing_skills) ? row.fit_missing_skills : [],
+                salary_range: lead.salary_display || null
             };
         }
 
@@ -4074,7 +4075,7 @@
                     .from('social_hiring_lead_matches')
                     .select(`
                         id, decision, matched_at, fit_reason, fit_missing_skills, matched_role,
-                        social_hiring_leads ( id, platform, search_keyword, post_url, post_text, posted_at, author_name, author_handle, author_profile_url, author_avatar_url, post_image_urls, likes_count, comments_count, reposts_count, views_count, company_name, contact_email, fraud_check_status, fraud_check_notes, verification_dossier, verified_at, detected_job_level, detected_countries, detected_workplace_type, says_anywhere, status, detected_roles )
+                        social_hiring_leads ( id, platform, search_keyword, post_url, post_text, posted_at, author_name, author_handle, author_profile_url, author_avatar_url, post_image_urls, likes_count, comments_count, reposts_count, views_count, company_name, contact_email, fraud_check_status, fraud_check_notes, verification_dossier, verified_at, detected_job_level, detected_countries, detected_workplace_type, says_anywhere, status, detected_roles, salary_display )
                     `)
                     .eq('profile_id', userId)
                     .eq('decision', 'pending')
@@ -5766,6 +5767,7 @@
                     <div class="swipe-card-title">${escapeHtml(job.title || '')}</div>
                     <div class="swipe-card-info">
                         ${socialLocationLine ? `<div class="swipe-card-info-row"><i data-lucide="map-pin" class="swipe-card-info-icon"></i><span>${escapeHtml(socialLocationLine)}</span></div>` : ''}
+                        <div class="swipe-card-info-row"><i data-lucide="banknote" class="swipe-card-info-icon"></i><span class="swipe-card-salary">${job.salary_range ? escapeHtml(job.salary_range) : 'Salary not stated'}</span></div>
                         <div class="swipe-card-info-row"><i data-lucide="clock" class="swipe-card-info-icon"></i><span>${escapeHtml(socialSourceLine)}</span></div>
                     </div>
                     ${buildGeoBadge(job)}
