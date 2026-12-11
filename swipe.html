@@ -9432,12 +9432,31 @@
                 }
             });
             if (edits.length > 0) {
+                const existing = Array.isArray(copilotCurrentSession.fields_json) ? copilotCurrentSession.fields_json.map(f => ({ ...f })) : [];
+                for (const ed of edits) {
+                    const idx = existing.findIndex(f => (ed.key && f.key === ed.key) || (ed.label && f.label === ed.label));
+                    if (idx !== -1) {
+                        existing[idx].value = ed.value;
+                        existing[idx].user_edited = true;
+                    } else {
+                        existing.push({ key: ed.key, label: ed.label, type: 'text', value: ed.value, user_edited: true });
+                    }
+                }
+                copilotCurrentSession.fields_json = existing;
                 if (copilotWs && copilotWs.readyState === 1) {
                     copilotWs.send(JSON.stringify({ type: 'command', command: 'update_fields', fields: edits }));
                 }
+                const patchPayload = {
+                    fields_json: existing,
+                    edited_fields_json: edits,
+                    updated_at: new Date().toISOString(),
+                };
+                if (copilotCurrentSession.status !== 'saved') {
+                    patchPayload.pending_command = 'update_fields';
+                }
                 await supabaseClient
                     .from('copilot_sessions')
-                    .update({ edited_fields_json: edits, pending_command: 'update_fields' })
+                    .update(patchPayload)
                     .eq('id', copilotCurrentSession.id);
             }
             if (copilotCurrentSession.status === 'paused') {
