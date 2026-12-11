@@ -4278,13 +4278,13 @@
                         : 'https://www.facebook.com/search/posts/?q=' + fallbackSearchQuery));
             const postUrl = /^https?:\/\//i.test(String(job.post_url || '')) ? job.post_url : fallbackUrl;
             const platLabel = plat === 'linkedin'
-                ? 'View LinkedIn Post ↗'
+                ? 'View LinkedIn Post →'
                 : ((plat === 'x' || plat === 'twitter')
-                    ? 'View X Post ↗'
-                    : (plat === 'instagram' ? 'View Instagram Post ↗' : 'View Facebook Post ↗'));
+                    ? 'View X Post →'
+                    : (plat === 'instagram' ? 'View Instagram Post →' : 'View Facebook Post →'));
             const fbTag = postUrl
                 ? `<a class="swipe-card-tag" href="${escapeAttr(postUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none; cursor:pointer; position:relative; z-index:20; pointer-events:auto;" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" onclick="event.stopPropagation()">${platLabel}</a>`
-                : `<div class="swipe-card-tag">${platLabel.replace(' ↗', '')}</div>`;
+                : `<div class="swipe-card-tag">${platLabel.replace(' →', '')}</div>`;
             const verifyBtn = `<button type="button" class="swipe-card-tag" style="background:#D4FF33;color:#09090b;border:1px solid #b8e600;font-weight:800;cursor:pointer;position:relative;z-index:20;pointer-events:auto;" onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()" onclick="event.stopPropagation(); window.RR_VERIFY_TOOL.openVerifyById('${escapeAttr(job.id)}')">1-Click Verify</button>`;
             return `<div class="social-badge-row">${fbTag}${verifyBtn}${scam}${level}</div>`;
         }
@@ -4329,7 +4329,13 @@
             const plat = String(job.platform || 'facebook').toLowerCase();
             const platName = plat === 'linkedin' ? 'LinkedIn' : ((plat === 'x' || plat === 'twitter') ? 'X' : (plat === 'instagram' ? 'Instagram' : 'Facebook'));
             const rel = formatRelativeSocialTime(job.posted_at);
-            return `<div class="social-telemetry-row"><span class="social-telemetry-item">${escapeHtml(rel ? `${platName} · ${rel}` : platName)}</span></div>`;
+            const wpRaw = String(job.detected_workplace_type || job.workplace_type || '').trim();
+            const wp = wpRaw && wpRaw.toLowerCase() !== 'unclear' ? (wpRaw.charAt(0).toUpperCase() + wpRaw.slice(1)) : '';
+            const loc = job.says_anywhere
+                ? 'Worldwide'
+                : (Array.isArray(job.detected_countries) && job.detected_countries.length ? job.detected_countries.slice(0, 2).join(', ') : '');
+            const meta = [platName, rel, wp, loc].filter(Boolean).join(' · ');
+            return `<div class="social-telemetry-row"><span class="social-telemetry-item">${escapeHtml(meta)}</span></div>`;
         }
 
         // Same reason + "N gaps" pill as buildFitScoreBadge, with no score
@@ -4355,10 +4361,12 @@
                     .replace(/\bcandidate\b/gi, 'you');
             }
 
-            let reasonHtml = '';
-            const rawReason = job.fit_reason ? humanizeFitReason(job.fit_reason) : `Your profile directly matches the core operational responsibilities for ${job.title || 'this role'}.`;
+            if (!job.fit_reason) {
+                return gapPill ? `${gapPill}` : '';
+            }
+            const rawReason = humanizeFitReason(job.fit_reason);
             const { preview, needsMore } = truncateReasonWords(rawReason);
-            reasonHtml = `
+            const reasonHtml = `
                 <div class="swipe-card-fit-reason-wrap">
                     <span class="swipe-card-fit-reason" id="fit-reason-${jobIndex}">${escapeHtml(preview)}</span>
                     ${needsMore ? `<button type="button" class="swipe-card-fit-more" onclick="event.stopPropagation(); showFitReasonModal(${jobIndex})">more</button>` : ''}
@@ -5746,11 +5754,11 @@
                         </div>
                         ${job.title ? `<span class="social-role-pill">${escapeHtml(job.title)}</span>` : ''}
                     </div>
-                    ${buildSocialPostPreview(job)}
                     ${buildSocialTelemetry(job)}
+                    ${buildSocialPostPreview(job)}
+                    <button type="button" class="swipe-card-readmore" onclick="event.stopPropagation(); openSwipeJobDescription(${jobIndexInPool})">Read full post →</button>
                     ${buildGeoBadge(job)}
                     ${buildFitScoreBadge(job, jobIndexInPool)}
-                    <button type="button" class="swipe-card-readmore" onclick="event.stopPropagation(); openSwipeJobDescription(${jobIndexInPool})">Read full post →</button>
                 ` : `
                     <div class="swipe-card-stamp pass">Decline</div>
                     <div class="swipe-card-stamp apply">Apply</div>
