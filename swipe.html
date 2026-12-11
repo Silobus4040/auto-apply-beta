@@ -8818,7 +8818,26 @@
                 .eq('id', cachedUserId);
         }
 
+        function isCopilotCaptchaNeeded(session) {
+            if (!session) return false;
+            const step = String(session.current_step || '').toLowerCase();
+            const reason = String(session.blocked_reason || '').toLowerCase();
+            if (step.includes('verification code') || step.includes('checking email') || step.includes('security code')) return false;
+            return reason.includes('captcha') || reason.includes('turnstile') ||
+                step.includes('captcha') || step.includes('turnstile') ||
+                step.includes('cloudflare') || step.includes('verify you are human');
+        }
+
+        function isCopilotOtpChecking(session) {
+            if (!session) return false;
+            const step = String(session.current_step || '').toLowerCase();
+            return step.includes('checking email') || step.includes('verification code') || step.includes('security code');
+        }
+
         async function switchCopilotTab(tab) {
+            if (tab === 'live' && !isCopilotCaptchaNeeded(copilotCurrentSession)) {
+                tab = 'edit';
+            }
             copilotActiveTab = tab;
             const livePane = document.getElementById('copilot-pane-live');
             const editPane = document.getElementById('copilot-pane-edit');
@@ -8834,13 +8853,8 @@
                 editBtn.style.background = tab === 'edit' ? '#18181b' : '#f4f4f5';
                 editBtn.style.color = tab === 'edit' ? '#fff' : '#3f3f46';
             }
-            if (tab === 'edit' && copilotCurrentSession && copilotCurrentSession.status === 'filling') {
-                await sendCopilotCommand('pause');
-            } else if (tab === 'live' && copilotCurrentSession) {
+            if (tab === 'live' && copilotCurrentSession) {
                 await applyCopilotEdits();
-                if (copilotCurrentSession.status === 'paused') {
-                    await sendCopilotCommand('resume');
-                }
             }
         }
 
@@ -8890,6 +8904,7 @@
             if (fBtn) fBtn.style.display = 'none';
             const modal = document.getElementById('copilot-modal');
             if (modal) modal.style.display = 'flex';
+            switchCopilotTab(isCopilotCaptchaNeeded(session) ? 'live' : 'edit');
             updateCopilotModalState(session);
             connectCopilotStream(session);
         }
@@ -8914,13 +8929,15 @@
             const titleEl = document.getElementById('copilot-title');
             const stepEl = document.getElementById('copilot-step');
             const badgeEl = document.getElementById('copilot-status-badge');
-            const pauseBtn = document.getElementById('copilot-pause-btn');
             const submitBtn = document.getElementById('copilot-submit-btn');
             const editTabBtn = document.getElementById('copilot-tab-edit');
+            const liveTabBtn = document.getElementById('copilot-tab-live');
+            const otpBanner = document.getElementById('copilot-otp-banner');
 
             const isSaved = session.status === 'saved';
-            const isPaused = session.status === 'paused';
             const isReady = session.status === 'ready_to_submit';
+            const needsCaptcha = isCopilotCaptchaNeeded(session);
+            const otpChecking = isCopilotOtpChecking(session);
 
             if (titleEl) titleEl.textContent = `${session.company_name || 'Application'} — ${session.job_title || ''}`;
             if (stepEl) stepEl.textContent = isSaved ? 'Browser closed after 10 min idle' : (session.current_step || session.status);
@@ -8929,10 +8946,16 @@
                 badgeEl.style.background = isSaved ? '#fef3c7' : '#ecfdf5';
                 badgeEl.style.color = isSaved ? '#92400e' : '#047857';
             }
-            if (pauseBtn) {
-                pauseBtn.style.display = (isReady || isSaved) ? 'none' : '';
-                pauseBtn.textContent = isPaused ? '▶ Resume' : '⏸ Pause';
-                pauseBtn.dataset.nextCmd = isPaused ? 'resume' : 'pause';
+            if (liveTabBtn) {
+                liveTabBtn.style.display = needsCaptcha ? '' : 'none';
+            }
+            if (otpBanner) {
+                otpBanner.style.display = otpChecking ? 'flex' : 'none';
+            }
+            if (needsCaptcha && copilotActiveTab !== 'live') {
+                switchCopilotTab('live');
+            } else if (!needsCaptcha && !isSaved && session.status !== 'submitted' && copilotActiveTab === 'live') {
+                switchCopilotTab('edit');
             }
             if (submitBtn) {
                 if (isSaved) {
@@ -9020,17 +9043,63 @@
             }
             list.innerHTML = '';
             fields.forEach((f, idx) => {
+                const valStr = String(f.value || '');
+                const needsAttention = Boolean(f.needs_attention || (f.required && !valStr.trim() && copilotCurrentSession && copilotCurrentSession.status === 'ready_to_submit'));
                 const row = document.createElement('div');
-                row.style.cssText = 'display:flex;flex-direction:column;gap:0.25rem;margin-bottom:0.75rem;padding-bottom:0.65rem;border-bottom:1px solid #f4f4f5;';
+                row.style.cssText = needsAttention
+                    ? 'display:flex;flex-direction:column;gap:0.25rem;margin-bottom:0.75rem;padding:0.55rem 0.65rem;border:1.5px solid #f59e0b;border-radius:10px;background:#fffbeb;'
+                    : 'display:flex;flex-direction:column;gap:0.25rem;margin-bottom:0.75rem;padding-bottom:0.65rem;border-bottom:1px solid #f4f4f5;';
+                const lblRow = document.createElement('div');
+                lblRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:0.4rem;';
                 const lbl = document.createElement('label');
                 lbl.textContent = f.label || `Field ${idx + 1}`;
                 lbl.style.cssText = 'font-size:0.78rem;font-weight:700;color:#18181b;white-space:normal;word-break:break-word;';
-                row.appendChild(lbl);
+                lblRow.appendChild(lbl);
+                if (needsAttention) {
+                    const tag = document.createElement('span');
+                    tag.textContent = 'Needs your input';
+                    tag.style.cssText = 'font-size:0.66rem;font-weight:700;color:#b45309;background:#fef3c7;padding:0.12rem 0.45rem;border-radius:999px;white-space:nowrap;flex-shrink:0;';
+                    lblRow.appendChild(tag);
+                }
+                row.appendChild(lblRow);
 
-                const valStr = String(f.value || '');
                 const hasOpts = Array.isArray(f.options) && f.options.length > 0;
 
-                if (f.type === 'checkbox_group' && hasOpts) {
+                if (f.type === 'file') {
+                    const wrap = document.createElement('div');
+                    wrap.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding:0.45rem 0.6rem;border:1px dashed #d4d4d8;border-radius:8px;background:#fafafa;';
+                    const statusSpan = document.createElement('span');
+                    statusSpan.textContent = valStr ? `📎 ${valStr}` : 'No file attached';
+                    statusSpan.style.cssText = `font-size:0.8rem;color:${valStr ? '#047857' : '#71717a'};font-weight:${valStr ? '600' : '400'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;`;
+                    const pickLbl = document.createElement('label');
+                    pickLbl.textContent = valStr ? 'Replace' : '📷 Upload';
+                    pickLbl.style.cssText = 'position:relative;overflow:hidden;background:#18181b;color:#fff;border-radius:7px;padding:0.35rem 0.7rem;font-size:0.76rem;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;';
+                    const fileInp = document.createElement('input');
+                    fileInp.type = 'file';
+                    if (f.accept) fileInp.accept = f.accept;
+                    fileInp.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;';
+                    fileInp.onchange = (evt) => {
+                        const file = evt.target?.files?.[0];
+                        if (!file || !copilotWs || copilotWs.readyState !== 1) return;
+                        statusSpan.textContent = `Uploading ${file.name}...`;
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                            const result = String(reader.result || '');
+                            const b64 = result.includes(',') ? result.split(',')[1] : result;
+                            copilotWs.send(JSON.stringify({ type: 'upload_file', fieldKey: f.key, name: file.name, data: b64 }));
+                            statusSpan.textContent = `📎 ${file.name}`;
+                            statusSpan.style.color = '#047857';
+                            statusSpan.style.fontWeight = '600';
+                            pickLbl.childNodes[0].nodeValue = 'Replace';
+                        };
+                        reader.readAsDataURL(file);
+                        evt.target.value = '';
+                    };
+                    pickLbl.appendChild(fileInp);
+                    wrap.appendChild(statusSpan);
+                    wrap.appendChild(pickLbl);
+                    row.appendChild(wrap);
+                } else if (f.type === 'checkbox_group' && hasOpts) {
                     const selectedSet = new Set(valStr.split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
                     const wrap = document.createElement('div');
                     wrap.dataset.fieldGroupKey = f.key || '';
@@ -9540,8 +9609,12 @@
                 </div>
             </div>
             <div style="display:flex;gap:0.4rem;padding:0.45rem 0.75rem;border-bottom:1px solid #e4e4e7;background:#fafafa;flex-shrink:0;">
-                <button type="button" id="copilot-tab-live" onclick="switchCopilotTab('live')" style="flex:1;border:none;border-radius:8px;padding:0.45rem;font-size:0.8rem;font-weight:700;cursor:pointer;background:#18181b;color:#fff;">📺 Live Screen</button>
-                <button type="button" id="copilot-tab-edit" onclick="switchCopilotTab('edit')" style="flex:1;border:none;border-radius:8px;padding:0.45rem;font-size:0.8rem;font-weight:700;cursor:pointer;background:#f4f4f5;color:#3f3f46;">📋 Review & Edit (0)</button>
+                <button type="button" id="copilot-tab-live" onclick="switchCopilotTab('live')" style="display:none;flex:1;border:none;border-radius:8px;padding:0.45rem;font-size:0.8rem;font-weight:700;cursor:pointer;background:#18181b;color:#fff;">📺 Live Screen (CAPTCHA)</button>
+                <button type="button" id="copilot-tab-edit" onclick="switchCopilotTab('edit')" style="flex:1;border:none;border-radius:8px;padding:0.45rem;font-size:0.8rem;font-weight:700;cursor:pointer;background:#18181b;color:#fff;">📋 Review & Edit (0)</button>
+            </div>
+            <div id="copilot-otp-banner" style="display:none;align-items:center;gap:0.5rem;padding:0.55rem 0.85rem;background:#eff6ff;border-bottom:1px solid #bfdbfe;color:#1e40af;font-size:0.78rem;font-weight:600;flex-shrink:0;">
+                <span>📬</span>
+                <span>Rover is checking your email for the verification code — no action needed.</span>
             </div>
             <div id="copilot-pane-live" style="flex:1;min-height:0;display:flex;flex-direction:column;background:#ffffff;position:relative;">
                 <div id="copilot-waiting-overlay" style="display:none;position:absolute;inset:0;z-index:2;background:rgba(24,24,27,0.92);color:#e4e4e7;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem;text-align:center;">
@@ -9566,9 +9639,7 @@
                 <div id="copilot-fields-list" style="flex:1;min-height:0;overflow-y:auto;padding:0.75rem 0.85rem;"></div>
             </div>
             <div style="display:flex;gap:0.5rem;padding:0.65rem 0.85rem;border-top:1px solid #e4e4e7;background:#fff;flex-shrink:0;">
-                <button type="button" id="copilot-pause-btn" onclick="sendCopilotCommand('toggle_pause')" style="flex:1;border:1px solid #d4d4d8;background:#fff;border-radius:10px;padding:0.6rem;font-weight:700;cursor:pointer;">⏸ Pause</button>
-                <button type="button" onclick="sendCopilotCommand('cancel')" style="border:1px solid #fecaca;background:#fef2f2;color:#b91c1c;border-radius:10px;padding:0.6rem 0.85rem;font-weight:700;cursor:pointer;">Cancel</button>
-                <button type="button" id="copilot-submit-btn" onclick="sendCopilotCommand('submit')" style="flex:1.4;border:none;background:#059669;color:#fff;border-radius:10px;padding:0.6rem;font-weight:700;cursor:pointer;">✓ Submit Application</button>
+                <button type="button" id="copilot-submit-btn" onclick="sendCopilotCommand('submit')" style="flex:1;border:none;background:#059669;color:#fff;border-radius:10px;padding:0.65rem;font-weight:700;cursor:pointer;">✓ Submit Application</button>
             </div>
         </div>
     </div>
