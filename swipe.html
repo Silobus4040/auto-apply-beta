@@ -8672,11 +8672,15 @@
                             showSavedCopilotPill(row);
                             return;
                         }
+                        if (isCopilotModalOpen() && copilotCurrentSession.id !== row.id) {
+                            showSavedCopilotPill(row);
+                            return;
+                        }
                         if (row.status !== 'saved') hideSavedCopilotPill();
                         openCopilotModal(row);
                     } else {
                         if (copilotMinimizedSessionId === row.id) copilotMinimizedSessionId = null;
-                        hideSavedCopilotPill();
+                        if (copilotSavedSession && copilotSavedSession.id === row.id) hideSavedCopilotPill();
                         if (copilotCurrentSession && copilotCurrentSession.id === row.id) {
                             updateCopilotModalState(row);
                         }
@@ -8723,6 +8727,10 @@
                         showSavedCopilotPill(row);
                         return;
                     }
+                    if (isCopilotModalOpen() && copilotCurrentSession.id !== row.id) {
+                        showSavedCopilotPill(row);
+                        return;
+                    }
                     if (copilotCurrentSession && copilotCurrentSession.id === row.id && copilotCurrentSession.updated_at === row.updated_at) {
                         return;
                     }
@@ -8732,31 +8740,72 @@
             }, 4000);
         }
 
+        function isCopilotModalOpen() {
+            const modal = document.getElementById('copilot-modal');
+            return Boolean(
+                modal &&
+                modal.style.display !== 'none' &&
+                copilotCurrentSession &&
+                !['submitted', 'cancelled', 'failed'].includes(copilotCurrentSession.status)
+            );
+        }
         function showSavedCopilotPill(session) {
             copilotSavedSession = session;
             const pill = document.getElementById('copilot-resume-pill');
             if (pill) {
                 const st = session.status;
                 const name = session.company_name || 'Application';
+                let label = `🧑‍✈️ ${name} — ${st === 'paused' ? 'Paused' : 'Filling...'} (Tap to view)`;
                 if (st === 'ready_to_submit') {
-                    pill.textContent = `🧑‍✈️ ${name} — Ready to Submit!`;
+                    label = `🧑‍✈️ ${name} — Ready to Submit!`;
                     pill.style.background = '#059669';
                     pill.style.color = '#fff';
                 } else if (st === 'saved') {
-                    pill.textContent = `▶ Continue: ${name}`;
+                    label = `▶ Continue: ${name}`;
                     pill.style.background = '#ecfdf5';
                     pill.style.color = '#047857';
                 } else {
-                    pill.textContent = `🧑‍✈️ ${name} — ${st === 'paused' ? 'Paused' : 'Filling...'} (Tap to view)`;
                     pill.style.background = '#18181b';
                     pill.style.color = '#fff';
                 }
-                pill.style.display = 'inline-block';
+                pill.innerHTML = '';
+                const txt = document.createElement('span');
+                txt.textContent = label;
+                const closeBtn = document.createElement('span');
+                closeBtn.textContent = '×';
+                closeBtn.title = 'Dismiss';
+                closeBtn.style.cssText = 'margin-left:0.45rem;padding:0 0.25rem;font-weight:900;opacity:0.8;cursor:pointer;';
+                closeBtn.onclick = (ev) => { ev.stopPropagation(); dismissCopilotPill(); };
+                pill.appendChild(txt);
+                pill.appendChild(closeBtn);
+                pill.style.display = 'inline-flex';
+                pill.style.alignItems = 'center';
             }
         }
         function hideSavedCopilotPill() {
             const pill = document.getElementById('copilot-resume-pill');
             if (pill) pill.style.display = 'none';
+        }
+        async function dismissCopilotPill() {
+            const target = copilotSavedSession;
+            copilotSavedSession = null;
+            if (target && copilotMinimizedSessionId === target.id) copilotMinimizedSessionId = null;
+            hideSavedCopilotPill();
+            if (!target || !target.id) return;
+            try {
+                await supabaseClient
+                    .from('copilot_sessions')
+                    .update({ status: 'cancelled', pending_command: 'cancel', current_step: 'Dismissed by user', updated_at: new Date().toISOString() })
+                    .eq('id', target.id);
+                const { data: nextSaved } = await supabaseClient
+                    .from('copilot_sessions')
+                    .select('*')
+                    .eq('user_id', cachedUserId)
+                    .eq('status', 'saved')
+                    .order('updated_at', { ascending: false })
+                    .limit(1);
+                if (nextSaved && nextSaved[0]) showSavedCopilotPill(nextSaved[0]);
+            } catch {}
         }
         function openLatestSavedCopilot() {
             copilotMinimizedSessionId = null;
