@@ -5040,37 +5040,30 @@
                     }
                 }
 
-                // Drop still-unswiped cards the server no longer returns (e.g. a
-                // rescore now excludes them as a role mismatch) -- already-swiped
-                // history below pooledJobIndex is left alone so it keeps rendering.
-                const freshIds = new Set(jobs.map(j => j.id));
+                // Sync upcoming non-social cards to the server's exact priority order
+                // (preserving already-swiped history below pooledJobIndex and any social leads).
                 const history = pooledJobs.slice(0, pooledJobIndex);
+                const historyIds = new Set(history.map(j => j && j.id).filter(Boolean));
                 const upcoming = pooledJobs.slice(pooledJobIndex);
-                const keptUpcoming = upcoming.filter(j => freshIds.has(j.id));
-                const removedAny = keptUpcoming.length !== upcoming.length;
-                if (removedAny) {
-                    pooledJobs = history.concat(keptUpcoming);
-                }
-
-                const existingIds = new Set(pooledJobs.map(j => j.id));
-                const newOnes = jobs.filter(j => !existingIds.has(j.id));
+                const prevTopId = upcoming[0] && upcoming[0].id;
+                const socialUpcoming = upcoming.filter(j => j && j.is_social);
+                const freshNonSocial = jobs.filter(j => !historyIds.has(j.id));
+                const nextUpcoming = socialUpcoming.concat(freshNonSocial);
                 const wasShowingEmpty = pooledJobIndex >= pooledJobs.length;
-                if (newOnes.length) {
-                    pooledJobs.push(...newOnes);
+                const orderOrContentChanged =
+                    nextUpcoming.length !== upcoming.length ||
+                    nextUpcoming.some((j, i) => !upcoming[i] || upcoming[i].id !== j.id);
+                if (orderOrContentChanged) {
+                    pooledJobs = history.concat(nextUpcoming);
                 }
-                if (newOnes.length || updatedAnyScore || removedAny) {
+                if (orderOrContentChanged || updatedAnyScore) {
                     if (cachedUserId) cacheDeckJobs(cachedUserId, pooledJobs, pooledJobIndex);
                     if (userProfile && userProfile.auto_apply_enabled && cachedUserId) {
                         await autoApplySweepAndFilter(cachedUserId);
                     }
                 }
-                // Newly-scored jobs used to sit unrendered in pooledJobs until
-                // the NEXT swipe (nothing re-rendered the stack here before) --
-                // a user staring at the empty state had no way to ever see them
-                // without manually reloading the page. Re-render whenever the
-                // empty state either needs to appear/refresh or can now clear,
-                // or a removal just changed what's at the top of the stack.
-                if (wasShowingEmpty || removedAny || pooledJobIndex >= pooledJobs.length) {
+                const newTopId = pooledJobs[pooledJobIndex] && pooledJobs[pooledJobIndex].id;
+                if (wasShowingEmpty || newTopId !== prevTopId || pooledJobIndex >= pooledJobs.length) {
                     renderSwipeStack();
                 }
             } catch (err) {
