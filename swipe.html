@@ -9100,6 +9100,8 @@
                 copilotTouchMoved = false;
                 return;
             }
+            const fBtn = document.getElementById('copilot-file-fallback-btn');
+            if (fBtn) fBtn.style.display = 'none';
             if (!copilotWs || copilotWs.readyState !== 1) return;
             const canvas = e.currentTarget;
             const rect = canvas.getBoundingClientRect();
