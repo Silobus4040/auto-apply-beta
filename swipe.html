@@ -9081,15 +9081,16 @@
 
             const isSaved = session.status === 'saved';
             const isReady = session.status === 'ready_to_submit';
+            const isInQueue = ['starting', 'tailoring'].includes(session.status) && String(session.current_step || '').toLowerCase().includes('in queue');
             const needsCaptcha = isCopilotCaptchaNeeded(session);
             const otpChecking = isCopilotOtpChecking(session);
 
             if (titleEl) titleEl.textContent = `${session.company_name || 'Application'} — ${session.job_title || ''}`;
             if (stepEl) stepEl.textContent = isSaved ? 'Browser closed after 10 min idle' : (session.current_step || session.status);
             if (badgeEl) {
-                badgeEl.textContent = isSaved ? 'TIMED OUT' : String(session.status || '').toUpperCase().replace(/_/g, ' ');
-                badgeEl.style.background = isSaved ? '#fef3c7' : '#ecfdf5';
-                badgeEl.style.color = isSaved ? '#92400e' : '#047857';
+                badgeEl.textContent = isSaved ? 'TIMED OUT' : isInQueue ? 'IN QUEUE' : String(session.status || '').toUpperCase().replace(/_/g, ' ');
+                badgeEl.style.background = (isSaved || isInQueue) ? '#fef3c7' : '#ecfdf5';
+                badgeEl.style.color = (isSaved || isInQueue) ? '#92400e' : '#047857';
             }
             if (liveTabBtn) {
                 liveTabBtn.style.display = '';
@@ -9148,11 +9149,17 @@
                 } else if (!copilotHasVideoFrame && ['starting', 'tailoring'].includes(session.status)) {
                     stopCopilotWaitSequence(true);
                     waitEl.style.display = 'flex';
-                    const co = session.company_name || copilotPendingCompany || '';
-                    const openLabel = co ? `Opening ${co} Career Page...` : 'Opening Career Page...';
-                    if (waitIcon) waitIcon.textContent = '✅';
-                    if (waitMsg) waitMsg.textContent = `Tailored Resume and Cover Letter Created — ${openLabel}`;
-                    if (waitSub) waitSub.textContent = 'Live view will appear automatically.';
+                    if (isInQueue) {
+                        if (waitIcon) waitIcon.textContent = '⏳';
+                        if (waitMsg) waitMsg.textContent = 'Tailored Resume and Cover Letter Created — In Queue';
+                        if (waitSub) waitSub.textContent = 'Waiting for your current application to finish...';
+                    } else {
+                        const co = session.company_name || copilotPendingCompany || '';
+                        const openLabel = co ? `Opening ${co} Career Page...` : 'Opening Career Page...';
+                        if (waitIcon) waitIcon.textContent = '✅';
+                        if (waitMsg) waitMsg.textContent = `Tailored Resume and Cover Letter Created — ${openLabel}`;
+                        if (waitSub) waitSub.textContent = 'Live view will appear automatically.';
+                    }
                 } else {
                     stopCopilotWaitSequence(true);
                     waitEl.style.display = 'none';
