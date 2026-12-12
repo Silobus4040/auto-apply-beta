@@ -9044,6 +9044,7 @@
             copilotCurrentSession = session;
             if (!isSameOpenSession) {
                 copilotHasVideoFrame = false;
+                copilotLastFrameSrc = null;
                 copilotLastAutoEditKey = null;
                 const fBtn = document.getElementById('copilot-file-fallback-btn');
                 if (fBtn) fBtn.style.display = 'none';
@@ -9360,7 +9361,21 @@
 
         let copilotReconnectTimer = null;
         let copilotHasVideoFrame = false;
+        let copilotLastFrameSrc = null;
         let copilotLastAutoEditKey = null;
+
+        function drawCopilotFrameSrc(src) {
+            if (!src) return;
+            const canvas = document.getElementById('copilot-canvas');
+            if (!canvas) return;
+            const img = new Image();
+            img.onload = () => {
+                canvas.width = img.width;
+                canvas.height = img.height;
+                canvas.getContext('2d').drawImage(img, 0, 0);
+            };
+            img.src = src;
+        }
 
         function connectCopilotStream(session) {
             if (!session || !session.stream_url || session.status === 'saved' || ['submitted', 'cancelled', 'failed'].includes(session.status)) {
@@ -9402,13 +9417,8 @@
                         const canvas = document.getElementById('copilot-canvas');
                         if (!canvas) return;
                         copilotCanvasDims = { width: msg.width || 480, height: msg.height || 860 };
-                        const img = new Image();
-                        img.onload = () => {
-                            canvas.width = img.width;
-                            canvas.height = img.height;
-                            canvas.getContext('2d').drawImage(img, 0, 0);
-                        };
-                        img.src = 'data:image/jpeg;base64,' + msg.data;
+                        copilotLastFrameSrc = 'data:image/jpeg;base64,' + msg.data;
+                        drawCopilotFrameSrc(copilotLastFrameSrc);
                     } else if (msg.type === 'not_text_field') {
                         const kp = document.getElementById('copilot-kbd-proxy');
                         if (kp) kp.blur();
@@ -9437,6 +9447,11 @@
 
         document.addEventListener('visibilitychange', async () => {
             if (document.visibilityState !== 'visible' || !copilotCurrentSession) return;
+            if (copilotLastFrameSrc) {
+                drawCopilotFrameSrc(copilotLastFrameSrc);
+            } else {
+                copilotHasVideoFrame = false;
+            }
             try {
                 const { data: latest } = await supabaseClient
                     .from('copilot_sessions')
