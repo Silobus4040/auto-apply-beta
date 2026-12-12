@@ -8943,7 +8943,7 @@
                 toast.onclick = () => { toast.style.display = 'none'; };
                 document.body.appendChild(toast);
             }
-            toast.textContent = `${company} is queued. Generating Resume and Cover Letter while it waits.`;
+            toast.textContent = `${company} is in queue. View all queued applications on your Dashboard.`;
             toast.style.display = 'block';
             if (copilotQueuedToastTimer) clearTimeout(copilotQueuedToastTimer);
             copilotQueuedToastTimer = setTimeout(() => {
@@ -9153,7 +9153,7 @@
                     if (isInQueue) {
                         if (waitIcon) waitIcon.textContent = '⏳';
                         if (waitMsg) waitMsg.textContent = 'Tailored Resume and Cover Letter Created — In Queue';
-                        if (waitSub) waitSub.textContent = 'Waiting for your current application to finish...';
+                        if (waitSub) waitSub.innerHTML = 'Waiting for your current application to finish. <a href="dashboard.html" style="color:#34d399;text-decoration:underline;font-weight:700;">View all in Dashboard</a>';
                     } else {
                         const co = session.company_name || copilotPendingCompany || '';
                         const openLabel = co ? `Opening ${co} Career Page...` : 'Opening Career Page...';
