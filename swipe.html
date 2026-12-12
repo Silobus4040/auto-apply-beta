@@ -9146,7 +9146,7 @@
                     if (waitIcon) waitIcon.textContent = '⏱️';
                     if (waitMsg) waitMsg.textContent = 'Browser closed after 10 min idle';
                     if (waitSub) waitSub.textContent = 'Your answers are saved. Reopen to review and submit.';
-                } else if (!copilotHasVideoFrame && ['starting', 'tailoring'].includes(session.status)) {
+                } else if (!copilotHasVideoFrame && ['starting', 'tailoring', 'filling'].includes(session.status)) {
                     stopCopilotWaitSequence(true);
                     waitEl.style.display = 'flex';
                     if (isInQueue) {
