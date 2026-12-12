@@ -8953,6 +8953,7 @@
 
         let copilotWaitTimer = null;
         let copilotWaitStartedAt = 0;
+        let copilotPendingCompany = '';
         function renderCopilotWaitStage() {
             const waitEl = document.getElementById('copilot-waiting-overlay');
             if (!waitEl) return;
@@ -8969,7 +8970,9 @@
                 if (waitSub) waitSub.textContent = '';
             } else {
                 const rem = Math.max(0, 60 - (elapsed - 6));
-                if (waitMsg) waitMsg.textContent = rem > 0 ? `This typically takes a minute (${rem}s)` : 'Tailored Resume and Cover Letter Created — opening browser...';
+                const co = (copilotCurrentSession && copilotCurrentSession.company_name) || copilotPendingCompany || '';
+                const openLabel = co ? `Opening ${co} Career Page...` : 'Opening Career Page...';
+                if (waitMsg) waitMsg.textContent = rem > 0 ? `This typically takes a minute (${rem}s)` : `Tailored Resume and Cover Letter Created — ${openLabel}`;
                 if (waitSub) waitSub.textContent = 'Live view will appear automatically.';
             }
         }
@@ -8992,6 +8995,7 @@
 
         function openCopilotPendingModal(job) {
             copilotCurrentSession = null;
+            copilotPendingCompany = job?.company_name || job?.company || '';
             const modal = document.getElementById('copilot-modal');
             if (modal) modal.style.display = 'flex';
             switchCopilotTab('live');
@@ -9144,8 +9148,10 @@
                 } else if (!copilotHasVideoFrame && ['starting', 'tailoring'].includes(session.status)) {
                     stopCopilotWaitSequence(true);
                     waitEl.style.display = 'flex';
+                    const co = session.company_name || copilotPendingCompany || '';
+                    const openLabel = co ? `Opening ${co} Career Page...` : 'Opening Career Page...';
                     if (waitIcon) waitIcon.textContent = '✅';
-                    if (waitMsg) waitMsg.textContent = 'Tailored Resume and Cover Letter Created — opening browser...';
+                    if (waitMsg) waitMsg.textContent = `Tailored Resume and Cover Letter Created — ${openLabel}`;
                     if (waitSub) waitSub.textContent = 'Live view will appear automatically.';
                 } else {
                     stopCopilotWaitSequence(true);
