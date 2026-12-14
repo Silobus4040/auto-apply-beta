@@ -656,3 +656,132 @@ p.hero-sub, .how-it-works-header .section-sub { color: var(--text-muted); }
   .verify-modal-body { padding: 14px 16px; }
   .verify-modal-foot { padding: 12px 16px; }
 }
+
+/* --- Dozen-tasks narrative bridge above How It Works --- */
+.tasks-bridge {
+  max-width: 820px;
+  margin: 0 auto 3rem;
+  padding: 1.5rem 1.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  text-align: center;
+}
+.tasks-bridge-eyebrow {
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: var(--text-muted);
+  margin-bottom: 0.75rem;
+}
+.tasks-bridge-payoff {
+  font-size: 1.08rem;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+.tasks-bridge-payoff mark {
+  background: var(--success-tint);
+  color: var(--success-ink);
+  padding: 0.1rem 0.45rem;
+  border-radius: 6px;
+}
+
+/* --- Responsive Comparison (Manual vs DIY AI Stack vs RoleRover) --- */
+.cmp-speed-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  max-width: 960px;
+  margin: 0 auto 2rem;
+}
+.cmp-speed-cell {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: 1rem 1.15rem;
+  text-align: center;
+}
+.cmp-speed-cell.is-rover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.cmp-speed-lbl {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-subtle);
+  margin-bottom: 0.25rem;
+}
+.cmp-speed-cell.is-rover .cmp-speed-lbl { color: #a1a1aa; }
+.cmp-speed-val {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.cmp-speed-cell.is-rover .cmp-speed-val { color: var(--accent); }
+
+.cmp-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+.cmp-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) repeat(3, minmax(0, 1fr));
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+.cmp-row-head {
+  background: transparent;
+  border: none;
+  padding: 0 0 0.25rem;
+}
+.cmp-row-head .cmp-cell {
+  border: none;
+  padding: 0.5rem 1rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-subtle);
+}
+.cmp-row-head .cmp-cell.is-rover {
+  background: transparent;
+  color: var(--success-text);
+}
+.cmp-cell {
+  padding: 1.1rem 1.15rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  border-left: 1px solid var(--border);
+}
+.cmp-cell:first-child {
+  border-left: none;
+  font-weight: 600;
+  color: var(--ink);
+}
+.cmp-cell.is-rover {
+  background: var(--success-tint);
+  color: var(--success-ink);
+  font-weight: 600;
+}
+.cmp-cell-kicker {
+  display: none;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-subtle);
+  margin-bottom: 0.2rem;
+}
+.cmp-cell.is-rover .cmp-cell-kicker { color: var(--success-text); }
+
+@media (max-width: 820px) {
+  .cmp-speed-strip { grid-template-columns: minmax(0, 1fr); }
+  .cmp-row-head { display: none; }
+  .cmp-row { grid-template-columns: minmax(0, 1fr); }
+  .cmp-cell { border-left: none; border-top: 1px solid var(--border); padding: 0.9rem 1rem; }
+  .cmp-cell:first-child { border-top: none; background: var(--bg); font-size: 0.95rem; }
+  .cmp-cell-kicker { display: block; }
+}
