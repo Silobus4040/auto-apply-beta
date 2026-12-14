@@ -4793,7 +4793,16 @@
         // clear every stale one, so force a one-time full reload.
         // Version 9 (2026-12-11): discard stale localStorage caches on load
         // so server-pinned priority changes apply immediately when opening the app.
-        const DECK_CACHE_VERSION = 9;
+        // Version 10 (2026-12-14): invalidate cached deck automatically whenever
+        // profile country/location/target_job_titles changes (fixes PWA vs browser split cache).
+        const DECK_CACHE_VERSION = 10;
+
+        function getDeckFilterSig() {
+            if (!userProfile) return '';
+            return [userProfile.country, userProfile.target_location, userProfile.target_job_titles]
+                .map(v => String(v || '').trim().toLowerCase())
+                .join('|');
+        }
 
         function cacheDeckJobs(userId, jobs, index) {
             if (HIRING_MODE) return;
@@ -4805,6 +4814,8 @@
                 localStorage.setItem(`deckJobs_${userId}`, JSON.stringify(jobs));
                 localStorage.setItem(`deckIndex_${userId}`, String(index));
                 localStorage.setItem(`deckCacheVersion_${userId}`, String(DECK_CACHE_VERSION));
+                const sig = getDeckFilterSig();
+                if (sig) localStorage.setItem(`deckFilterSig_${userId}`, sig);
             } catch (e) {}
         }
         function loadCachedDeckJobs(userId) {
@@ -4815,6 +4826,13 @@
             try {
                 const versionRaw = localStorage.getItem(`deckCacheVersion_${userId}`);
                 if (parseInt(versionRaw, 10) !== DECK_CACHE_VERSION) return null;
+                const curSig = getDeckFilterSig();
+                const savedSig = localStorage.getItem(`deckFilterSig_${userId}`) || '';
+                if (curSig && savedSig !== curSig) {
+                    localStorage.removeItem(`deckJobs_${userId}`);
+                    localStorage.removeItem(`deckIndex_${userId}`);
+                    return null;
+                }
                 const raw = localStorage.getItem(`deckJobs_${userId}`);
                 const indexRaw = localStorage.getItem(`deckIndex_${userId}`);
                 if (raw) {
