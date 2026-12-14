@@ -3638,7 +3638,7 @@
 
             let { data: profile, error: profErr } = await supabaseClient
                 .from('profiles')
-                .select('id, onboarding_complete, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, target_job_titles, target_location, country, workplace_type, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, social_free_sends_used, experience_level_bucket, has_seen_gap_caveat, has_seen_social_safety_gate, auto_apply_enabled, auto_apply_min_score, has_seen_inbox_intro, updated_at')
+                .select('id, onboarding_complete, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, target_job_titles, target_location, country, workplace_type, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, social_free_sends_used, experience_level_bucket, has_seen_gap_caveat, has_seen_social_safety_gate, auto_apply_enabled, auto_apply_min_score, has_seen_inbox_intro, founder_chat_last_read_at, updated_at')
                 .eq('id', user.id)
                 .single();
 
@@ -3647,7 +3647,7 @@
                     const { data: ref } = await supabaseClient.auth.refreshSession();
                     if (ref && ref.session) {
                         session = ref.session;
-                        const retry = await supabaseClient.from('profiles').select('id, onboarding_complete, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, target_job_titles, target_location, country, workplace_type, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, social_free_sends_used, experience_level_bucket, has_seen_gap_caveat, has_seen_social_safety_gate, auto_apply_enabled, auto_apply_min_score, has_seen_inbox_intro, updated_at').eq('id', user.id).single();
+                        const retry = await supabaseClient.from('profiles').select('id, onboarding_complete, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, target_job_titles, target_location, country, workplace_type, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, social_free_sends_used, experience_level_bucket, has_seen_gap_caveat, has_seen_social_safety_gate, auto_apply_enabled, auto_apply_min_score, has_seen_inbox_intro, founder_chat_last_read_at, updated_at').eq('id', user.id).single();
                         profile = retry.data;
                         profErr = retry.error;
                     }
@@ -6878,7 +6878,7 @@
                         Hi <strong>${fname}</strong> 👋 I sent you a personal message! Tap here or open <strong>☰ Menu → Message Founder</strong> to read it.
                     </div>
                 </div>
-                <button type="button" onclick="event.stopPropagation(); const t=document.getElementById('founder-signin-toast'); if(t) t.remove();" style="background:none; border:none; color:#71717A; font-size:1.1rem; line-height:1; padding:2px 4px; cursor:pointer;" aria-label="Dismiss">&times;</button>
+                <button type="button" onclick="event.stopPropagation(); markFounderChatRead(typeof cachedUserId !== 'undefined' ? cachedUserId : (userProfile && userProfile.id));" style="background:none; border:none; color:#71717A; font-size:1.1rem; line-height:1; padding:2px 4px; cursor:pointer;" aria-label="Dismiss">&times;</button>
             `;
             document.body.appendChild(toast);
             requestAnimationFrame(() => {
@@ -6892,8 +6892,11 @@
 
         function markFounderChatRead(userId) {
             if (!userId) return;
-            localStorage.setItem('founder_chat_last_read_' + userId, Date.now().toString());
-            localStorage.setItem('founder_welcome_read_v3_' + userId, Date.now().toString());
+            const nowMs = Date.now();
+            localStorage.setItem('founder_chat_last_read_' + userId, String(nowMs));
+            localStorage.setItem('founder_welcome_read_v3_' + userId, String(nowMs));
+            if (typeof userProfile !== 'undefined' && userProfile) userProfile.founder_chat_last_read_at = new Date(nowMs).toISOString();
+            supabaseClient.from('profiles').update({ founder_chat_last_read_at: new Date(nowMs).toISOString() }).eq('id', userId).then(() => {});
             updateFounderUnreadBadge(0);
             window._pendingFounderUnread = 0;
             const toast = document.getElementById('founder-signin-toast');
@@ -6903,7 +6906,11 @@
         async function checkFounderUnreadCount(userId) {
             if (!userId) return;
             try {
-                const lastRead = parseInt(localStorage.getItem('founder_chat_last_read_' + userId) || '0', 10);
+                const localLastRead = parseInt(localStorage.getItem('founder_chat_last_read_' + userId) || '0', 10);
+                const dbLastRead = (typeof userProfile !== 'undefined' && userProfile?.founder_chat_last_read_at)
+                    ? new Date(userProfile.founder_chat_last_read_at).getTime()
+                    : 0;
+                const lastRead = Math.max(localLastRead || 0, dbLastRead || 0);
                 const { data: messages, error } = await supabaseClient
                     .from('feedback')
                     .select('id, created_at, sender')
