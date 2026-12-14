@@ -2921,6 +2921,7 @@
                 const snapRaw = localStorage.getItem(`dashSnap_${user.id}`);
                 if (snapRaw) {
                     const snap = JSON.parse(snapRaw);
+                    if (!snap.savedAt || (Date.now() - snap.savedAt) > 5 * 60 * 1000) throw new Error('stale snap');
                     if (snap.roles) renderPrefChips('pref-roles', snap.roles);
                     if (snap.countries) renderPrefChips('pref-countries', snap.countries);
                     if (snap.workplaces) renderPrefChips('pref-workplaces', snap.workplaces);
@@ -2953,7 +2954,7 @@
 
             const { data: profile } = await supabaseClient
                 .from('profiles')
-                .select('id, onboarding_complete, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, resume_invalid, resume_invalid_reason, target_job_titles, target_location, country, workplace_type, remote_scope, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, has_completed_first_login, has_seen_inbox_intro, founder_chat_last_read_at')
+                .select('id, onboarding_complete, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, resume_invalid, resume_invalid_reason, target_job_titles, target_location, country, workplace_type, remote_scope, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, has_completed_first_login, has_seen_inbox_intro, founder_chat_last_read_at, read_email_ids, has_seen_copilot_mode_info, theme_preference, updated_at')
                 .eq('id', user.id)
                 .single();
 
@@ -3055,6 +3056,7 @@
                 const prev = JSON.parse(localStorage.getItem(`dashSnap_${user.id}`) || '{}');
                 localStorage.setItem(`dashSnap_${user.id}`, JSON.stringify({
                     ...prev,
+                    savedAt: Date.now(),
                     roles: rolesForDisplay,
                     countries: residenceForDisplay,
                     workplaces: workplacesForDisplay,
@@ -3571,6 +3573,7 @@
                 const prev = JSON.parse(localStorage.getItem(`dashSnap_${user.id}`) || '{}');
                 localStorage.setItem(`dashSnap_${user.id}`, JSON.stringify({
                     ...prev,
+                    savedAt: Date.now(),
                     poolCount: poolAvailableCount,
                     hiringCount: hiringAvailableCount,
                     jobs: currentJobs.slice(0, 40),
@@ -4506,6 +4509,10 @@
 
         function setTheme(choice) {
             localStorage.setItem('theme_preference', choice);
+            if (typeof userProfile !== 'undefined' && userProfile && userProfile.id) {
+                userProfile.theme_preference = choice;
+                supabaseClient.from('profiles').update({ theme_preference: choice }).eq('id', userProfile.id).then(() => {});
+            }
             const resolved = choice === 'system' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : choice;
             if (resolved === 'dark') {
                 document.documentElement.setAttribute('data-theme', 'dark');
@@ -5572,7 +5579,9 @@
         function getLocallyReadEmailIds() {
             try {
                 const stored = localStorage.getItem('rover_read_email_ids');
-                return stored ? JSON.parse(stored) : [];
+                const localIds = stored ? JSON.parse(stored) : [];
+                const dbIds = (typeof userProfile !== 'undefined' && Array.isArray(userProfile?.read_email_ids)) ? userProfile.read_email_ids : [];
+                return Array.from(new Set([...localIds, ...dbIds]));
             } catch (e) {
                 return [];
             }
@@ -5584,7 +5593,12 @@
                 const ids = getLocallyReadEmailIds();
                 if (!ids.includes(emailId)) {
                     ids.push(emailId);
-                    localStorage.setItem('rover_read_email_ids', JSON.stringify(ids));
+                    const trimmed = ids.slice(-300);
+                    localStorage.setItem('rover_read_email_ids', JSON.stringify(trimmed));
+                    if (typeof userProfile !== 'undefined' && userProfile) {
+                        userProfile.read_email_ids = trimmed;
+                        supabaseClient.from('profiles').update({ read_email_ids: trimmed }).eq('id', userProfile.id).then(() => {});
+                    }
                 }
             } catch (e) {}
         }

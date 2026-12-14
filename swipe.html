@@ -3638,7 +3638,7 @@
 
             let { data: profile, error: profErr } = await supabaseClient
                 .from('profiles')
-                .select('id, onboarding_complete, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, target_job_titles, target_location, country, workplace_type, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, social_free_sends_used, experience_level_bucket, has_seen_gap_caveat, has_seen_social_safety_gate, auto_apply_enabled, auto_apply_min_score, has_seen_inbox_intro, founder_chat_last_read_at, updated_at')
+                .select('id, onboarding_complete, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, target_job_titles, target_location, country, workplace_type, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, social_free_sends_used, experience_level_bucket, has_seen_gap_caveat, has_seen_social_safety_gate, auto_apply_enabled, auto_apply_min_score, has_seen_inbox_intro, founder_chat_last_read_at, read_email_ids, has_seen_copilot_mode_info, theme_preference, updated_at')
                 .eq('id', user.id)
                 .single();
 
@@ -3647,7 +3647,7 @@
                     const { data: ref } = await supabaseClient.auth.refreshSession();
                     if (ref && ref.session) {
                         session = ref.session;
-                        const retry = await supabaseClient.from('profiles').select('id, onboarding_complete, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, target_job_titles, target_location, country, workplace_type, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, social_free_sends_used, experience_level_bucket, has_seen_gap_caveat, has_seen_social_safety_gate, auto_apply_enabled, auto_apply_min_score, has_seen_inbox_intro, founder_chat_last_read_at, updated_at').eq('id', user.id).single();
+                        const retry = await supabaseClient.from('profiles').select('id, onboarding_complete, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, target_job_titles, target_location, country, workplace_type, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, social_free_sends_used, experience_level_bucket, has_seen_gap_caveat, has_seen_social_safety_gate, auto_apply_enabled, auto_apply_min_score, has_seen_inbox_intro, founder_chat_last_read_at, read_email_ids, has_seen_copilot_mode_info, theme_preference, updated_at').eq('id', user.id).single();
                         profile = retry.data;
                         profErr = retry.error;
                     }
@@ -7768,7 +7768,9 @@
         function getLocallyReadEmailIds() {
             try {
                 const stored = localStorage.getItem('rover_read_email_ids');
-                return stored ? JSON.parse(stored) : [];
+                const localIds = stored ? JSON.parse(stored) : [];
+                const dbIds = (typeof userProfile !== 'undefined' && Array.isArray(userProfile?.read_email_ids)) ? userProfile.read_email_ids : [];
+                return Array.from(new Set([...localIds, ...dbIds]));
             } catch (e) {
                 return [];
             }
@@ -7780,7 +7782,12 @@
                 const ids = getLocallyReadEmailIds();
                 if (!ids.includes(emailId)) {
                     ids.push(emailId);
-                    localStorage.setItem('rover_read_email_ids', JSON.stringify(ids));
+                    const trimmed = ids.slice(-300);
+                    localStorage.setItem('rover_read_email_ids', JSON.stringify(trimmed));
+                    if (typeof userProfile !== 'undefined' && userProfile) {
+                        userProfile.read_email_ids = trimmed;
+                        supabaseClient.from('profiles').update({ read_email_ids: trimmed }).eq('id', userProfile.id).then(() => {});
+                    }
                 }
             } catch (e) {}
         }
