@@ -2772,6 +2772,11 @@
         function getCachedPoolCount() {
             if (!cachedUserId) return null;
             try {
+                const savedAt = parseInt(localStorage.getItem(`poolCountSavedAt_${cachedUserId}`) || '0', 10);
+                if (!savedAt || (Date.now() - savedAt) > 60 * 1000) {
+                    localStorage.removeItem(`poolCount_${cachedUserId}`);
+                    return null;
+                }
                 const raw = localStorage.getItem(`poolCount_${cachedUserId}`);
                 return raw !== null ? Number(raw) : null;
             } catch (e) { return null; }
@@ -3633,7 +3638,10 @@
             const { totalAvailable } = unwrapPoolResponse(data);
             if (totalAvailable !== null) {
                 poolAvailableCount = totalAvailable;
-                try { localStorage.setItem(`poolCount_${userId}`, String(totalAvailable)); } catch (e) {}
+                try {
+                    localStorage.setItem(`poolCount_${userId}`, String(totalAvailable));
+                    localStorage.setItem(`poolCountSavedAt_${userId}`, String(Date.now()));
+                } catch (e) {}
                 applyPoolAvailableToStats();
                 // First time jobs found: mark deck_ready so future logins
                 // skip the compass entirely regardless of scraper_status.
@@ -3693,7 +3701,10 @@
             const bar = document.getElementById('stats-bar');
             if (bar && poolAvailableCount > 0) bar.style.display = 'flex';
             if (cachedUserId) {
-                try { localStorage.setItem(`poolCount_${cachedUserId}`, String(portalCount)); } catch (e) {}
+                try {
+                    localStorage.setItem(`poolCount_${cachedUserId}`, String(portalCount));
+                    localStorage.setItem(`poolCountSavedAt_${cachedUserId}`, String(Date.now()));
+                } catch (e) {}
             }
             // Re-render the job list section when pool count arrives so the
             // scanning state can transition from compass+roving to checkmark.
@@ -4531,12 +4542,7 @@
 
         async function logout() {
             await supabaseClient.auth.signOut();
-            // Preserve user caches (pool count, deck jobs) across logout
-            // so returning users don't see the loading spinner again.
-            const keep = ['poolCount_', 'deckJobs_', 'deckIndex_', 'deckCacheVersion_'];
-            Object.keys(localStorage).forEach(key => {
-                if (!keep.some(p => key.startsWith(p))) localStorage.removeItem(key);
-            });
+            localStorage.clear();
             window.location.href = 'login.html';
         }
 
@@ -5551,7 +5557,7 @@
                 } else {
                     const selectedCategory = mailboxCategoryByTab[tab] || 'inbox';
                     const hasMatchingEmails = currentEmails && currentEmails.some(email => {
-                        const isOutbound = (typeof userProfile !== 'undefined' && email.sender === userProfile.Application_email);
+                        const isOutbound = (typeof userProfile !== 'undefined' && userProfile && email.sender === userProfile.Application_email);
                         if (tab === 'inbox') {
                             if (isOutbound) return false;
                             return (email.category || 'inbox') === 'inbox';
@@ -5608,7 +5614,7 @@
             
             const selectedCategory = mailboxCategoryByTab[currentEmailTab] || 'inbox';
             let filteredEmails = currentEmails.filter(email => {
-                const isOutbound = (typeof userProfile !== 'undefined' && email.sender === userProfile.Application_email);
+                const isOutbound = (typeof userProfile !== 'undefined' && userProfile && email.sender === userProfile.Application_email);
                 if (currentEmailTab === 'inbox') {
                     if (isOutbound) return false;
                     return (email.category || 'inbox') === 'inbox';
