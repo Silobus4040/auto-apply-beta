@@ -282,12 +282,13 @@ p.hero-sub, .how-it-works-header .section-sub { color: var(--text-muted); }
    as oversized next to the hero text and pushed the Apply button below the
    fold on normal desktop viewports (founder feedback, 2026-11-06). */
 .rr-phone {
-  position: relative; width: 100%; max-width: 280px; margin: 0 auto;
-  background: #0a0a0a; border-radius: 40px; padding: 7px;
+  position: relative; width: 100%; max-width: 290px; height: 550px; margin: 0 auto;
+  display: flex; flex-direction: column;
+  background: #0a0a0a; border-radius: 36px; padding: 6px;
   box-shadow: 0 0 0 1.5px #2b2b30, 0 30px 60px -24px rgba(6,10,26,.5), 0 14px 28px -14px rgba(6,10,26,.3);
 }
 .rr-screen {
-  position: relative; overflow: hidden; border-radius: 33px; padding-bottom: 10px;
+  position: relative; flex: 1; display: flex; flex-direction: column; overflow: hidden; border-radius: 29px; padding-bottom: 10px;
   background: linear-gradient(180deg, #ffffff, #f7f7f8);
 }
 .rr-notch { position: absolute; top: 7px; left: 50%; transform: translateX(-50%); width: 72px; height: 20px; background: #0a0a0a; border-radius: 16px; z-index: 200; }
@@ -311,8 +312,8 @@ p.hero-sub, .how-it-works-header .section-sub { color: var(--text-muted); }
 .rr-swiped-toast { position: absolute; top: 54px; left: 50%; transform: translateX(-50%) translateY(-6px); background: #09090b; color: #fff; font-size: .66rem; font-weight: 700; letter-spacing: .02em; padding: 4px 12px; border-radius: 999px; opacity: 0; pointer-events: none; transition: opacity .25s ease, transform .25s ease; z-index: 50; white-space: nowrap; }
 .rr-swiped-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-.rr-screen .rr-deck { padding: 0 9px; }
-.rr-phone .rr-stack { height: 340px; }
+.rr-screen .rr-deck { padding: 0 9px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-height: 0; }
+.rr-phone .rr-stack { flex: 1; min-height: 360px; height: auto; }
 .rr-phone .rr-card { padding: .85rem; }
 .rr-phone .rr-head { margin-bottom: .4rem; }
 .rr-phone .rr-logo { width: 34px; height: 34px; border-radius: 9px; font-size: .75rem; }
@@ -333,8 +334,8 @@ p.hero-sub, .how-it-works-header .section-sub { color: var(--text-muted); }
 .rr-phone .rr-bico { width: 11px; height: 11px; }
 .rr-phone .rr-stamp { font-size: .85rem; top: .85rem; padding: .22rem .6rem; }
 @media (max-width: 480px) {
-  .rr-phone { max-width: 260px; border-radius: 36px; }
-  .rr-phone .rr-stack { height: 320px; }
+  .rr-phone { max-width: 290px; height: 550px; border-radius: 36px; }
+  .rr-phone .rr-stack { min-height: 360px; height: auto; }
   .rr-screen { border-radius: 29px; }
 }
 
