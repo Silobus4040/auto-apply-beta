@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
-    <title>Role Rover</title>
+    <title>RoleRover | Swipe</title>
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
     <link rel="manifest" href="/manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -22,6 +22,8 @@
     <script src="assets/bug-report-modal.js?v=20261118_1"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
+        html, body { overflow-x: hidden; overflow-x: clip; overscroll-behavior-x: none; }
+        @media (max-width: 768px) { input, textarea, select { font-size: 16px !important; } }
         @keyframes rover-spin {
             from { transform: rotate(0deg); }
             to { transform: rotate(360deg); }
@@ -2634,7 +2636,7 @@
     {
       id: 'independent_verify',
       title: '7. The Final Decision Is Yours: Always Verify Before Applying',
-      body: 'RoleRover surfaces open social hiring posts and arms you with the 1-Click Verify tool so you never miss real opportunities.'
+      body: 'RoleRover surfaces open social hiring posts and arms you with the Verify Employer tool so you never miss real opportunities.'
     }
   ];
 
@@ -2892,7 +2894,7 @@
                 <div>
                   <div class="rr-sv-step-pills">${stepDots} <span style="font-size:0.75rem;font-weight:800;color:#18181b;margin-left:4px;">Step 2 of 3</span></div>
                   <h2>How Rover Protects You</h2>
-                  <p>Every social media post in your feed is armed with a 1-Click Verify tool that takes under 1 minute.</p>
+                  <p>Every social media post in your feed is armed with a Verify Employer tool that takes under 1 minute.</p>
                 </div>
                 <button type="button" class="rr-sv-ack-btn" id="rr-sv-close-guide">Close</button>
               </div>
@@ -3183,10 +3185,10 @@
 
       const hasVerifiedFootprint = !gr && (siteHost || dirList.length > 0) && (c1.verified_hq || dirList.length > 0) && c4.status !== 'scam_reports_found';
 
-      const regBadgeClass = (gr && gr.verified) ? 'rr-sv-pill-ok' : (hasVerifiedFootprint ? 'rr-sv-pill-ok' : (siteHost ? 'rr-sv-pill-info' : 'rr-sv-pill-warn'));
+      const regBadgeClass = (gr && gr.verified) ? 'rr-sv-pill-ok' : (siteHost ? 'rr-sv-pill-info' : 'rr-sv-pill-warn');
       const regBadgeText = (gr && gr.verified)
         ? ('✓ Registered in ' + gr.jurisdiction)
-        : (hasVerifiedFootprint ? (dirList.length > 0 ? '✓ Verified Business Directory Listing' : '✓ Verified Business Footprint') : (siteHost ? 'Official Website Found' : 'Registration Unverified'));
+        : 'No Registration Found';
 
       const domPillClass = c3.status === 'corporate_domain_match' || c3.status === 'free_email_verified_on_site'
         ? 'rr-sv-pill-ok'
@@ -3283,6 +3285,7 @@
               ` : ''}
             ` : (hasVerifiedFootprint ? `
               <div class="rr-sv-reg-facts">
+                <div><b>Company Registration:</b> None found</div>
                 <div><b>Operating Brand:</b> ${esc(derivedBrand)}</div>
                 ${c1.verified_hq ? `<div><b>Physical Office / HQ:</b> ${esc(c1.verified_hq)}</div>` : ''}
                 ${c1.official_website ? `<div><b>Official Website:</b> <a href="${esc(c1.official_website)}" target="_blank" rel="noopener noreferrer" style="color:#09090b;font-weight:800;text-decoration:underline;text-decoration-color:#a3e635">${esc(siteHost)} ↗</a></div>` : ''}
@@ -3305,11 +3308,11 @@
               <!-- Educational DBA & Official Government Registry -->
               <div style="margin-top:10px;padding-top:10px;border-top:1px solid #e4e4e7;">
                 <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
-                  <span style="font-weight:750;font-size:0.77rem;color:#09090b;">🏛️ Trade Name / DBA Guidance</span>
-                  <span style="font-size:0.69rem;font-weight:800;color:#15803d;background:#dcfce7;border:1px solid #86efac;padding:1px 7px;border-radius:99px;">✓ Safe to Apply</span>
+                  <span style="font-weight:750;font-size:0.77rem;color:#09090b;">🏛️ Trade Name / DBA Advice</span>
+                  <span style="font-size:0.69rem;font-weight:800;color:#92400e;background:#fef3c7;border:1px solid #fde68a;padding:1px 7px;border-radius:99px;">Advisory</span>
                 </div>
                 <div style="font-size:0.76rem;color:#52525b;line-height:1.45;margin-bottom:6px;">
-                  Operating under trade brand. Safe to apply; verify registered corporate entity before signing contracts or sharing banking info.
+                  Most companies operate under a Trade Name / DBA (Doing Business As) that differs from their registered legal entity name. Verify their registered corporate entity before signing contracts or sharing banking info.
                 </div>
                 ${offReg && offReg.registry_url ? `
                   <div style="margin-top:6px;">
@@ -5671,16 +5674,15 @@
                     stack.innerHTML = !isPrem ? `
                         <div class="swipe-card swipe-empty" style="position: static; display: flex; align-items: center; justify-content: center; text-align: center; padding: 2.2rem 1.5rem; background: #fff; border: 1.5px solid #10b981; border-radius: 16px; box-shadow: 0 10px 30px rgba(16, 185, 129, 0.12);">
                             <div style="max-width: 360px;">
-                                <span style="font-size: 2.2rem; display: block; margin-bottom: 0.6rem;">🔥</span>
                                 <div style="display: inline-block; background: #dcfce7; color: #15803d; font-size: 0.72rem; font-weight: 800; padding: 0.25rem 0.75rem; border-radius: 50px; text-transform: uppercase; margin-bottom: 0.75rem; letter-spacing: 0.5px;">Premium Feed Available</div>
                                 <h4 style="font-size: 1.3rem; font-weight: 800; color: #0f172a; margin-bottom: 0.5rem; line-height: 1.3;">
-                                    40 New Social Posts Found
+                                    More Social Hiring Posts Available
                                 </h4>
                                 <p style="color: #475569; font-size: 0.85rem; line-height: 1.5; margin-bottom: 1.25rem;">
-                                    You've reviewed your 5 free social posts for today. Upgrade to Premium to unlock all 40+ active recruiter posts and auto-generate tailored drafts.
+                                    You've reviewed your 5 free social posts for today. Upgrade to Premium to see more active recruiter posts and auto-generate tailored drafts.
                                 </p>
                                 <button onclick="openUpgradeModal()" style="width: 100%; background: #059669; color: #fff; border: none; padding: 0.85rem 1.2rem; border-radius: 10px; font-weight: 800; font-size: 0.92rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem; box-shadow: 0 4px 14px rgba(5,150,105,0.3); transition: transform 0.15s ease;">
-                                    Unlock 40+ Social Posts with Premium →
+                                    Upgrade to See More Posts →
                                 </button>
                             </div>
                         </div>` : `
