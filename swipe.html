@@ -4814,6 +4814,7 @@
                 localStorage.setItem(`deckJobs_${userId}`, JSON.stringify(jobs));
                 localStorage.setItem(`deckIndex_${userId}`, String(index));
                 localStorage.setItem(`deckCacheVersion_${userId}`, String(DECK_CACHE_VERSION));
+                localStorage.setItem(`deckSavedAt_${userId}`, String(Date.now()));
                 const sig = getDeckFilterSig();
                 if (sig) localStorage.setItem(`deckFilterSig_${userId}`, sig);
             } catch (e) {}
@@ -4826,6 +4827,12 @@
             try {
                 const versionRaw = localStorage.getItem(`deckCacheVersion_${userId}`);
                 if (parseInt(versionRaw, 10) !== DECK_CACHE_VERSION) return null;
+                const savedAt = parseInt(localStorage.getItem(`deckSavedAt_${userId}`) || '0', 10);
+                if (!savedAt || (Date.now() - savedAt) > 60 * 1000) {
+                    localStorage.removeItem(`deckJobs_${userId}`);
+                    localStorage.removeItem(`deckIndex_${userId}`);
+                    return null;
+                }
                 const curSig = getDeckFilterSig();
                 const savedSig = localStorage.getItem(`deckFilterSig_${userId}`) || '';
                 if (curSig && savedSig !== curSig) {
