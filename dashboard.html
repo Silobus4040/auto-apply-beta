@@ -2930,9 +2930,7 @@
                     if (snap.roles) renderPrefChips('pref-roles', snap.roles);
                     if (snap.countries) renderPrefChips('pref-countries', snap.countries);
                     if (snap.workplaces) renderPrefChips('pref-workplaces', snap.workplaces);
-                    if (typeof snap.poolCount === 'number') poolAvailableCount = snap.poolCount;
                     if (typeof snap.hiringCount === 'number') hiringAvailableCount = snap.hiringCount;
-                    if (poolAvailableCount !== null) applyPoolAvailableToStats();
                     if (Array.isArray(snap.jobs)) {
                         currentJobs = snap.jobs;
                         updateStats(currentJobs, user.id);
@@ -3628,6 +3626,28 @@
         }
 
         async function fetchPoolCount(userId, attempt = 1) {
+            try {
+                // Fast 50ms direct count from job_queue_assignments so Dashboard never sits on "—" for 20s
+                const { count, error: cntErr } = await supabaseClient
+                    .from('job_queue_assignments')
+                    .select('id', { count: 'exact', head: true })
+                    .eq('user_id', userId);
+                if (!cntErr && typeof count === 'number' && count > 0) {
+                    poolAvailableCount = count;
+                    try {
+                        localStorage.setItem(`poolCount_${userId}`, String(count));
+                        localStorage.setItem(`poolCountSavedAt_${userId}`, String(Date.now()));
+                    } catch (e) {}
+                    applyPoolAvailableToStats();
+                    if (userProfile && !userProfile.deck_ready) {
+                        await supabaseClient.from('profiles').update({ deck_ready: true, scraper_status: 'idle' }).eq('id', userId);
+                        userProfile.deck_ready = true;
+                        userProfile.scraper_status = 'idle';
+                    }
+                    return;
+                }
+            } catch (e) {}
+            // Brand-new / 0-assignment users only: fall back to match-pool-jobs to trigger initial assignment
             const { data, error } = await supabaseClient.functions.invoke('match-pool-jobs', { body: {} });
             if (error) {
                 if (attempt < 2) {
@@ -3643,8 +3663,6 @@
                     localStorage.setItem(`poolCountSavedAt_${userId}`, String(Date.now()));
                 } catch (e) {}
                 applyPoolAvailableToStats();
-                // First time jobs found: mark deck_ready so future logins
-                // skip the compass entirely regardless of scraper_status.
                 if (totalAvailable > 0 && userProfile && !userProfile.deck_ready) {
                     await supabaseClient.from('profiles').update({ deck_ready: true, scraper_status: 'idle' }).eq('id', userId);
                     userProfile.deck_ready = true;
