@@ -3638,7 +3638,7 @@
 
             let { data: profile, error: profErr } = await supabaseClient
                 .from('profiles')
-                .select('id, onboarding_complete, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, target_job_titles, target_location, country, workplace_type, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, social_free_sends_used, experience_level_bucket, has_seen_gap_caveat, has_seen_social_safety_gate, auto_apply_enabled, auto_apply_min_score, has_seen_inbox_intro')
+                .select('id, onboarding_complete, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, target_job_titles, target_location, country, workplace_type, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, social_free_sends_used, experience_level_bucket, has_seen_gap_caveat, has_seen_social_safety_gate, auto_apply_enabled, auto_apply_min_score, has_seen_inbox_intro, updated_at')
                 .eq('id', user.id)
                 .single();
 
@@ -3647,7 +3647,7 @@
                     const { data: ref } = await supabaseClient.auth.refreshSession();
                     if (ref && ref.session) {
                         session = ref.session;
-                        const retry = await supabaseClient.from('profiles').select('id, onboarding_complete, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, target_job_titles, target_location, country, workplace_type, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, social_free_sends_used, experience_level_bucket, has_seen_gap_caveat, has_seen_social_safety_gate, auto_apply_enabled, auto_apply_min_score, has_seen_inbox_intro').eq('id', user.id).single();
+                        const retry = await supabaseClient.from('profiles').select('id, onboarding_complete, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, target_job_titles, target_location, country, workplace_type, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, social_free_sends_used, experience_level_bucket, has_seen_gap_caveat, has_seen_social_safety_gate, auto_apply_enabled, auto_apply_min_score, has_seen_inbox_intro, updated_at').eq('id', user.id).single();
                         profile = retry.data;
                         profErr = retry.error;
                     }
@@ -4799,7 +4799,7 @@
 
         function getDeckFilterSig() {
             if (!userProfile) return '';
-            return [userProfile.country, userProfile.target_location, userProfile.target_job_titles]
+            return [userProfile.country, userProfile.target_location, userProfile.target_job_titles, userProfile.workplace_type, userProfile.updated_at]
                 .map(v => String(v || '').trim().toLowerCase())
                 .join('|');
         }
