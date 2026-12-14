@@ -3453,7 +3453,7 @@
         function openUpgradeModal() {
             logUpgradeEvent('upgrade_modal_open', {});
             const slider = document.getElementById('upgrade-slider');
-            const isPremium = userProfile && (userProfile.subscription_tier === 'premium' || (userProfile.applications_limit && userProfile.applications_limit > 150));
+            const isPremium = userProfile && ((userProfile.subscription_tier || '').trim().toLowerCase() === 'premium' || (userProfile.applications_limit && userProfile.applications_limit >= 50));
             const titleEl = document.getElementById('upgrade-modal-title');
             if (titleEl) titleEl.textContent = isPremium ? 'Top Up Your Jobs' : 'Upgrade Your Account';
 
@@ -3493,7 +3493,7 @@
             logUpgradeEvent('checkout_start', { jobs: jobs, currency: localCurrency });
 
             try {
-                const isPremium = userProfile && (userProfile.subscription_tier === 'premium' || (userProfile.applications_limit && userProfile.applications_limit > 150));
+                const isPremium = userProfile && ((userProfile.subscription_tier || '').trim().toLowerCase() === 'premium' || (userProfile.applications_limit && userProfile.applications_limit >= 50));
                 
                 const { data: { session } } = await supabaseClient.auth.getSession();
                 if (!session) {
@@ -3725,7 +3725,7 @@
             const badgeEl = document.getElementById('nav-badge');
             const upgradeBtn = document.getElementById('nav-upgrade-btn');
             
-            const isPremium = profile.subscription_tier === 'premium' || (profile.applications_limit && profile.applications_limit > 150);
+            const isPremium = (profile.subscription_tier || '').trim().toLowerCase() === 'premium' || (profile.applications_limit && profile.applications_limit >= 50);
             
             if (isPremium) {
                 badgeEl.innerHTML = '✅ Premium Active';
@@ -4195,7 +4195,7 @@
                         return;
                     }
                     if (HIRING_MODE) {
-                        const isPrem = userProfile && (userProfile.subscription_tier === 'premium' || (userProfile.applications_limit && userProfile.applications_limit > 150) || userProfile.id === 'cbc2ad35-f715-466d-a9e3-e8ee4d60058e');
+                        const isPrem = userProfile && ((userProfile.subscription_tier || '').trim().toLowerCase() === 'premium' || (userProfile.applications_limit && userProfile.applications_limit >= 50) || userProfile.id === 'cbc2ad35-f715-466d-a9e3-e8ee4d60058e');
                         pooledJobs = isPrem ? socialLeadJobs.slice() : socialLeadJobs.slice(0, 5);
                         pooledJobIndex = 0;
                     } else {
@@ -5642,7 +5642,7 @@
                 // recovery from this state at all).
                 const stillScoring = typeof lastPendingAssignedCount === 'number' && lastPendingAssignedCount > 0;
                 if (HIRING_MODE) {
-                    const isPrem = userProfile && (userProfile.subscription_tier === 'premium' || (userProfile.applications_limit && userProfile.applications_limit > 150));
+                    const isPrem = userProfile && ((userProfile.subscription_tier || '').trim().toLowerCase() === 'premium' || (userProfile.applications_limit && userProfile.applications_limit >= 50));
                     stack.innerHTML = !isPrem ? `
                         <div class="swipe-card swipe-empty" style="position: static; display: flex; align-items: center; justify-content: center; text-align: center; padding: 2.2rem 1.5rem; background: #fff; border: 1.5px solid #10b981; border-radius: 16px; box-shadow: 0 10px 30px rgba(16, 185, 129, 0.12);">
                             <div style="max-width: 360px;">
