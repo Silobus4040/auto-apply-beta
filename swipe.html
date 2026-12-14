@@ -9147,13 +9147,17 @@
                     if (waitIcon) waitIcon.textContent = '⏱️';
                     if (waitMsg) waitMsg.textContent = 'Browser closed after 10 min idle';
                     if (waitSub) waitSub.textContent = 'Your answers are saved. Reopen to review and submit.';
-                } else if (!copilotHasVideoFrame && ['starting', 'tailoring', 'filling'].includes(session.status)) {
+                } else if (!copilotHasVideoFrame && ['starting', 'tailoring', 'filling', 'ready_to_submit', 'paused'].includes(session.status)) {
                     stopCopilotWaitSequence(true);
                     waitEl.style.display = 'flex';
                     if (isInQueue) {
                         if (waitIcon) waitIcon.textContent = '⏳';
                         if (waitMsg) waitMsg.textContent = 'Tailored Resume and Cover Letter Created — In Queue';
                         if (waitSub) waitSub.innerHTML = 'Waiting for your current application to finish. <a href="dashboard.html" style="color:#34d399;text-decoration:underline;font-weight:700;">View all in Dashboard</a>';
+                    } else if (session.status === 'ready_to_submit') {
+                        if (waitIcon) waitIcon.textContent = '🖥️';
+                        if (waitMsg) waitMsg.textContent = 'Form ready — loading live view...';
+                        if (waitSub) waitSub.textContent = 'Live view will appear automatically.';
                     } else {
                         const co = session.company_name || copilotPendingCompany || '';
                         const openLabel = co ? `Opening ${co} Career Page...` : 'Opening Career Page...';
@@ -9373,6 +9377,13 @@
                 canvas.width = img.width;
                 canvas.height = img.height;
                 canvas.getContext('2d').drawImage(img, 0, 0);
+                copilotHasVideoFrame = true;
+                stopCopilotWaitSequence(true);
+                const waitEl = document.getElementById('copilot-waiting-overlay');
+                const st = copilotCurrentSession && copilotCurrentSession.status;
+                if (waitEl && !['submitted', 'saved', 'cancelled', 'failed'].includes(st)) {
+                    waitEl.style.display = 'none';
+                }
             };
             img.src = src;
         }
@@ -9410,10 +9421,6 @@
                     let msg;
                     try { msg = JSON.parse(evt.data); } catch { return; }
                     if (msg.type === 'frame' && msg.data) {
-                        copilotHasVideoFrame = true;
-                        stopCopilotWaitSequence(true);
-                        const waitEl = document.getElementById('copilot-waiting-overlay');
-                        if (waitEl) waitEl.style.display = 'none';
                         const canvas = document.getElementById('copilot-canvas');
                         if (!canvas) return;
                         copilotCanvasDims = { width: msg.width || 480, height: msg.height || 860 };
