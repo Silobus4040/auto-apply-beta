@@ -9115,11 +9115,10 @@
                 { icon: '🔍', msg: 'Rover is reading the job requirements...', sub: 'Matching your profile and experience to this role.' },
                 { icon: '📄', msg: 'Rover is tailoring your resume...', sub: 'Highlighting your most relevant wins for this role.' },
                 { icon: '✍️', msg: 'Rover is tailoring your cover letter...', sub: co ? `Crafting a tailored cover letter for ${co}.` : 'Crafting a tailored cover letter for this role.' },
-                { icon: '⏳', msg: 'Usually takes under 1 minute', sub: countdownSub },
                 { icon: '🌐', msg: (copilotCurrentSession && copilotCurrentSession.current_step) || 'Opening browser...', sub: 'Tailored resume & cover letter ready — loading career page...' },
             ];
             let stageIdx = 0;
-            if (copilotCurrentSession && ['starting', 'filling'].includes(copilotCurrentSession.status)) stageIdx = 5;
+            if (copilotCurrentSession && ['starting', 'filling'].includes(copilotCurrentSession.status)) stageIdx = 4;
             else if (elapsed < 4) stageIdx = 0;
             else if (elapsed < 8) stageIdx = 1;
             else if (elapsed < 12) stageIdx = 2;
