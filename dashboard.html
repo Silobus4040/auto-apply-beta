@@ -2184,6 +2184,15 @@
             <div id="social-applications-list"></div>
         </div>
 
+        <!-- Incomplete Applications Nudge (shown only when user has ready/saved/queued Co-Pilot sessions) -->
+        <div id="incomplete-apps-nudge" style="display:none;margin-bottom:0.85rem;padding:0.75rem 1rem;border-radius:14px;background:#ecfdf5;border:1px solid #a7f3d0;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;">
+            <div style="display:flex;align-items:center;gap:0.55rem;min-width:0;">
+                <span style="font-size:1.05rem;">⏳</span>
+                <span id="incomplete-apps-nudge-text" style="font-size:0.85rem;font-weight:700;color:#065f46;">You have incomplete applications waiting for review &amp; submit.</span>
+            </div>
+            <button type="button" onclick="openIncompleteAppsModal()" style="border:none;background:#059669;color:#fff;border-radius:8px;padding:0.45rem 0.85rem;font-size:0.78rem;font-weight:700;cursor:pointer;white-space:nowrap;">View &amp; Submit →</button>
+        </div>
+
         <!-- Stats Bar (Hero Position) -->
         <div class="stats-bar" id="stats-bar" style="display: none; margin-bottom: 0.6rem;">
             <div class="stat" style="flex-direction: column; align-items: flex-start; gap: 0.15rem; padding: 0.7rem 1.1rem;">
@@ -7217,6 +7226,23 @@
             const m = document.getElementById('incomplete-apps-modal');
             if (m) m.classList.remove('active');
         }
+        function syncIncompleteAppsIndicators(n) {
+            const badge = document.getElementById('incomplete-apps-badge');
+            if (badge) {
+                badge.textContent = String(n);
+                badge.style.display = n > 0 ? 'inline-flex' : 'none';
+            }
+            const nudge = document.getElementById('incomplete-apps-nudge');
+            const nudgeTxt = document.getElementById('incomplete-apps-nudge-text');
+            if (nudge) {
+                nudge.style.display = n > 0 ? 'flex' : 'none';
+            }
+            if (nudgeTxt && n > 0) {
+                nudgeTxt.textContent = n === 1
+                    ? 'You have 1 Incomplete Application waiting for review & submit.'
+                    : `You have ${n} Incomplete Applications waiting for review & submit.`;
+            }
+        }
         async function loadIncompleteAppsBadge() {
             const uid = (window.userProfile && window.userProfile.id) || (typeof currentUserId !== 'undefined' && currentUserId);
             if (!uid || !window.supabaseClient) return;
@@ -7226,12 +7252,7 @@
                     .select('id', { count: 'exact', head: true })
                     .eq('user_id', uid)
                     .in('status', ['ready_to_submit', 'saved', 'paused', 'filling', 'starting']);
-                const badge = document.getElementById('incomplete-apps-badge');
-                if (badge) {
-                    const n = count || 0;
-                    badge.textContent = String(n);
-                    badge.style.display = n > 0 ? 'inline-flex' : 'none';
-                }
+                syncIncompleteAppsIndicators(count || 0);
             } catch {}
         }
         async function openIncompleteAppsModal() {
@@ -7249,12 +7270,7 @@
                     .in('status', ['ready_to_submit', 'saved', 'paused', 'filling', 'starting'])
                     .order('updated_at', { ascending: false });
                 if (error) throw error;
-                const badge = document.getElementById('incomplete-apps-badge');
-                if (badge) {
-                    const n = (rows || []).length;
-                    badge.textContent = String(n);
-                    badge.style.display = n > 0 ? 'inline-flex' : 'none';
-                }
+                syncIncompleteAppsIndicators((rows || []).length);
                 if (!rows || !rows.length) {
                     list.innerHTML = '<div style="text-align:center;color:#71717a;font-size:0.88rem;padding:2rem 0;">No incomplete applications right now.</div>';
                     return;

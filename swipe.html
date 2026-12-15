@@ -8676,6 +8676,7 @@
         let copilotCurrentSession = null;
         let copilotSavedSession = null;
         let copilotMinimizedSessionId = null;
+        let copilotIncompleteCount = 0;
         let copilotTouchVelocity = 0;
         let copilotScrollMomentumRaf = null;
         function isCopilotActiveStatus(st) {
@@ -8902,9 +8903,10 @@
                     pill.style.background = '#18181b';
                     pill.style.color = '#fff';
                 }
+                const moreCount = (copilotIncompleteCount > 1) ? ` (+${copilotIncompleteCount - 1} more)` : '';
                 pill.innerHTML = '';
                 const txt = document.createElement('span');
-                txt.textContent = label;
+                txt.textContent = label + moreCount;
                 const closeBtn = document.createElement('span');
                 closeBtn.textContent = '×';
                 closeBtn.title = 'Dismiss';
@@ -9064,10 +9066,15 @@
                 toast = document.createElement('div');
                 toast.id = 'copilot-queued-toast';
                 toast.style.cssText = 'position:fixed;top:max(1rem, env(safe-area-inset-top, 16px));left:50%;transform:translateX(-50%);z-index:10050;max-width:min(360px, calc(100vw - 2rem));background:#18181b;color:#fff;border:1px solid rgba(255,255,255,0.14);border-radius:14px;padding:0.7rem 1rem;font-size:0.8rem;font-weight:600;line-height:1.35;box-shadow:0 12px 30px rgba(0,0,0,0.28);text-align:center;cursor:pointer;';
-                toast.onclick = () => { toast.style.display = 'none'; };
                 document.body.appendChild(toast);
             }
-            toast.textContent = customMsg || `${company} is in queue. View all queued applications on your Dashboard.`;
+            toast.onclick = () => {
+                toast.style.display = 'none';
+                if (typeof openIncompleteAppsModal === 'function') openIncompleteAppsModal();
+            };
+            toast.textContent = customMsg
+                ? `${customMsg} — Tap to view Incomplete Applications`
+                : `${company} added to Incomplete Applications — Tap to view`;
             toast.style.display = 'block';
             if (copilotQueuedToastTimer) clearTimeout(copilotQueuedToastTimer);
             copilotQueuedToastTimer = setTimeout(() => {
@@ -9312,7 +9319,7 @@
                     if (isInQueue) {
                         if (waitIcon) waitIcon.textContent = '⏳';
                         if (waitMsg) waitMsg.textContent = 'Tailored Resume and Cover Letter Created — In Queue';
-                        if (waitSub) waitSub.innerHTML = 'Waiting for your current application to finish. <a href="dashboard.html" style="color:#34d399;text-decoration:underline;font-weight:700;">View all in Dashboard</a>';
+                        if (waitSub) waitSub.innerHTML = 'Waiting for your current application to finish. <button type="button" onclick="openIncompleteAppsModal()" style="background:none;border:none;padding:0;color:#34d399;text-decoration:underline;font-weight:700;cursor:pointer;font-size:inherit;">View Incomplete Applications →</button>';
                     } else if (session.status === 'ready_to_submit') {
                         if (waitIcon) waitIcon.textContent = '🖥️';
                         if (waitMsg) waitMsg.textContent = 'Form ready — loading live view...';
@@ -10064,9 +10071,10 @@
     </div>
     <script>
         function refreshIncompleteAppsBadge(rows) {
+            const n = Array.isArray(rows) ? rows.length : 0;
+            copilotIncompleteCount = n;
             const badge = document.getElementById('incomplete-apps-badge');
             if (!badge) return;
-            const n = Array.isArray(rows) ? rows.length : 0;
             badge.textContent = String(n);
             badge.style.display = n > 0 ? 'inline-flex' : 'none';
         }
