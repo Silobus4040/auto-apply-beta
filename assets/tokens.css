@@ -777,6 +777,8 @@ p.hero-sub, .how-it-works-header .section-sub { color: var(--text-muted); }
   margin-bottom: 0.2rem;
 }
 .cmp-cell.is-rover .cmp-cell-kicker { color: var(--success-text); }
+.cmp-x { color: #DC2626; font-weight: 800; margin-right: 0.25rem; }
+.cmp-x-only { display: inline-flex; align-items: center; justify-content: center; color: #DC2626; font-size: 1.25rem; font-weight: 800; line-height: 1; }
 
 @media (max-width: 820px) {
   .cmp-speed-strip { grid-template-columns: minmax(0, 1fr); }
