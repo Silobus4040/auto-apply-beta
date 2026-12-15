@@ -3639,6 +3639,14 @@
                 return;
             }
 
+            // Start the deck fetch and confirmed-skills fetch IMMEDIATELY in parallel
+            // with the profile fetch so clicking "View Jobs" doesn't wait through a
+            // 5-step sequential waterfall before match-pool-jobs even begins.
+            const earlyPoolPromise = !HIRING_MODE
+                ? supabaseClient.functions.invoke('match-pool-jobs', { body: {} }).catch(err => ({ data: null, error: err }))
+                : null;
+            const earlySkillsPromise = loadConfirmedSkills(user.id);
+
             let { data: profile, error: profErr } = await supabaseClient
                 .from('profiles')
                 .select('id, onboarding_complete, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, target_job_titles, target_location, country, workplace_type, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, social_free_sends_used, experience_level_bucket, has_seen_gap_caveat, has_seen_social_safety_gate, auto_apply_enabled, auto_apply_min_score, has_seen_inbox_intro, founder_chat_last_read_at, read_email_ids, has_seen_copilot_mode_info, theme_preference, updated_at')
@@ -3765,8 +3773,12 @@
                 document.getElementById('deck-empty-state').innerHTML = '<h3>You’re on the waitlist</h3><p>We’ll email you when the next access space opens.</p>';
                 return;
             }
-            await fetchUserJobs();
-            await loadConfirmedSkills(user.id);
+            // Run job_applications fetch and confirmed skills in the background — do NOT
+            // block rendering or fetching the swipe deck on them.
+            fetchUserJobs(user, profile);
+            earlySkillsPromise.then(() => {
+                if (pooledJobs.length > pooledJobIndex) renderSwipeStack();
+            });
             setupRealtime(user.id);
             if (window.initActionRequiredModal) {
                 window.initActionRequiredModal(user, profile, supabaseClient);
@@ -3849,7 +3861,7 @@
             if (!profile.has_seen_gap_caveat) {
                 document.getElementById('gap-caveat-modal').classList.add('active');
             }
-            if (!HIRING_MODE) fetchPooledJobs(user.id);
+            if (!HIRING_MODE) fetchPooledJobs(user.id, earlyPoolPromise);
 
             // Manual Mode Feature Gate (Test Account only)
             checkManualModeAccess(user.id);
@@ -4678,8 +4690,12 @@
             });
         }
 
-        async function fetchUserJobs() {
-            const { data: { user } } = await supabaseClient.auth.getUser();
+        async function fetchUserJobs(passedUser, passedProfile) {
+            let user = passedUser || null;
+            if (!user) {
+                const { data } = await supabaseClient.auth.getUser();
+                user = data && data.user;
+            }
             if (!user) return;
 
             const { data: jobs, error } = await supabaseClient
@@ -4690,11 +4706,15 @@
 
             if (error) return;
 
-            const { data: profile } = await supabaseClient
-                .from('profiles')
-                .select('scraper_status, deck_ready')
-                .eq('id', user.id)
-                .single();
+            let profile = passedProfile || null;
+            if (!profile) {
+                const profRes = await supabaseClient
+                    .from('profiles')
+                    .select('scraper_status, deck_ready')
+                    .eq('id', user.id)
+                    .single();
+                profile = profRes.data;
+            }
 
             const scraperStatus = profile ? profile.scraper_status : 'idle';
             const isReallyScanning = scraperStatus === 'scanning' && !profile.deck_ready;
@@ -4897,7 +4917,7 @@
             }
         }
 
-        async function fetchPooledJobs(userId) {
+        async function fetchPooledJobs(userId, earlyPromise) {
             const section = document.getElementById('swipe-deck-section');
             const emptyState = document.getElementById('deck-empty-state');
             const alreadyHasJobs = pooledJobs.length > 0;
@@ -4907,7 +4927,9 @@
             let lastPendingAssigned = 0;
             for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
                 try {
-                    const { data, error } = await supabaseClient.functions.invoke('match-pool-jobs', { body: {} });
+                    const { data, error } = (attempt === 0 && earlyPromise)
+                        ? await earlyPromise
+                        : await supabaseClient.functions.invoke('match-pool-jobs', { body: {} });
                     const { jobs, totalAvailable, pendingAssignedCount } = unwrapPoolResponse(data);
                     if (!error) {
                         if (totalAvailable !== null) lastTotalAvailable = totalAvailable;
