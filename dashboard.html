@@ -1992,6 +1992,14 @@
                 </a>
                 </div>
 
+                <button class="sidebar-nav-item" id="sidebar-incomplete-apps-btn" onclick="openIncompleteAppsModal(); if(window.innerWidth<=768) toggleSidebar();" style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem;">
+                        <i data-lucide="clock" class="sidebar-nav-icon"></i>
+                        <span>Incomplete Applications</span>
+                    </div>
+                    <span class="sidebar-badge" id="incomplete-apps-badge" style="display:none; font-size:0.68rem; background:#fffbeb; color:#b45309; border:1px solid #fde68a; padding:2px 7px; border-radius:6px; font-weight:800;">0</span>
+                </button>
+
                 <button class="sidebar-nav-item" onclick="openEmailClient(); if(window.innerWidth<=768) toggleSidebar();">
                     <i data-lucide="mail" class="sidebar-nav-icon"></i> Dedicated mailbox
                     <span class="sidebar-badge" id="sidebar-inbox-badge" style="display:none;">0</span>
@@ -7179,15 +7187,150 @@
     }
   };
 
-  window.RoleRoverSocialVerify = {
-    openModal: function(id) {
-      if (window.RR_VERIFY_TOOL) {
-        window.RR_VERIFY_TOOL.openVerifyById(id);
+    window.RoleRoverSocialVerify = {
+      openModal: function(id) {
+        if (window.RR_VERIFY_TOOL) {
+          window.RR_VERIFY_TOOL.openVerifyById(id);
+        }
       }
-    }
-  };
+    };
 })();
 </script>
+
+    <!-- Incomplete Applications Modal -->
+    <div id="incomplete-apps-modal" class="modal-overlay" onclick="if(event.target===this) closeIncompleteAppsModal();" style="z-index:9998;">
+        <div class="modal-content" style="max-width:520px;width:95vw;max-height:85vh;display:flex;flex-direction:column;padding:1.25rem;border-radius:18px;background:#fff;box-shadow:0 20px 50px rgba(0,0,0,0.22);">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:0.85rem;border-bottom:1px solid #e4e4e7;">
+                <div>
+                    <h3 style="margin:0;font-size:1.05rem;font-weight:800;color:#09090b;">Incomplete Applications</h3>
+                    <div style="font-size:0.78rem;color:#71717a;margin-top:2px;">Filled or paused applications waiting for your review &amp; submit.</div>
+                </div>
+                <button type="button" onclick="closeIncompleteAppsModal()" style="border:none;background:#f4f4f5;border-radius:8px;width:32px;height:32px;font-size:1.2rem;line-height:1;color:#52525b;cursor:pointer;">&times;</button>
+            </div>
+            <div id="incomplete-apps-list" style="flex:1;overflow-y:auto;padding:0.85rem 0;display:flex;flex-direction:column;gap:0.65rem;">
+                <div style="text-align:center;color:#71717a;font-size:0.85rem;padding:1.5rem 0;">Loading...</div>
+            </div>
+        </div>
+    </div>
+    <script>
+        function closeIncompleteAppsModal() {
+            const m = document.getElementById('incomplete-apps-modal');
+            if (m) m.classList.remove('active');
+        }
+        async function loadIncompleteAppsBadge() {
+            const uid = (window.userProfile && window.userProfile.id) || (typeof currentUserId !== 'undefined' && currentUserId);
+            if (!uid || !window.supabaseClient) return;
+            try {
+                const { count } = await window.supabaseClient
+                    .from('copilot_sessions')
+                    .select('id', { count: 'exact', head: true })
+                    .eq('user_id', uid)
+                    .in('status', ['ready_to_submit', 'saved', 'paused', 'filling', 'starting']);
+                const badge = document.getElementById('incomplete-apps-badge');
+                if (badge) {
+                    const n = count || 0;
+                    badge.textContent = String(n);
+                    badge.style.display = n > 0 ? 'inline-flex' : 'none';
+                }
+            } catch {}
+        }
+        async function openIncompleteAppsModal() {
+            const m = document.getElementById('incomplete-apps-modal');
+            const list = document.getElementById('incomplete-apps-list');
+            if (m) m.classList.add('active');
+            const uid = (window.userProfile && window.userProfile.id) || (typeof currentUserId !== 'undefined' && currentUserId);
+            if (!list || !uid || !window.supabaseClient) return;
+            list.innerHTML = '<div style="text-align:center;color:#71717a;font-size:0.85rem;padding:1.5rem 0;">Loading incomplete applications...</div>';
+            try {
+                const { data: rows, error } = await window.supabaseClient
+                    .from('copilot_sessions')
+                    .select('*')
+                    .eq('user_id', uid)
+                    .in('status', ['ready_to_submit', 'saved', 'paused', 'filling', 'starting'])
+                    .order('updated_at', { ascending: false });
+                if (error) throw error;
+                const badge = document.getElementById('incomplete-apps-badge');
+                if (badge) {
+                    const n = (rows || []).length;
+                    badge.textContent = String(n);
+                    badge.style.display = n > 0 ? 'inline-flex' : 'none';
+                }
+                if (!rows || !rows.length) {
+                    list.innerHTML = '<div style="text-align:center;color:#71717a;font-size:0.88rem;padding:2rem 0;">No incomplete applications right now.</div>';
+                    return;
+                }
+                list.innerHTML = '';
+                rows.forEach(sess => {
+                    const isReady = sess.status === 'ready_to_submit';
+                    const isSaved = sess.status === 'saved';
+                    const isQueued = ['starting', 'tailoring'].includes(sess.status) && String(sess.current_step || '').toLowerCase().includes('in queue');
+                    const badgeTxt = isReady ? 'Ready to Submit' : (isSaved ? 'Saved — Reopen' : (isQueued ? 'In Queue' : String(sess.status).toUpperCase()));
+                    const badgeStyle = isReady
+                        ? 'background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;'
+                        : 'background:#fffbeb;color:#b45309;border:1px solid #fde68a;';
+                    const card = document.createElement('div');
+                    card.style.cssText = 'border:1px solid #e4e4e7;border-radius:12px;padding:0.85rem;background:#fafafa;display:flex;flex-direction:column;gap:0.55rem;';
+                    const top = document.createElement('div');
+                    top.style.cssText = 'display:flex;align-items:flex-start;justify-content:space-between;gap:0.5rem;';
+                    const info = document.createElement('div');
+                    info.style.cssText = 'min-width:0;';
+                    const co = document.createElement('div');
+                    co.style.cssText = 'font-weight:800;font-size:0.9rem;color:#09090b;';
+                    co.textContent = sess.company_name || 'Company';
+                    const title = document.createElement('div');
+                    title.style.cssText = 'font-size:0.8rem;color:#52525b;';
+                    title.textContent = sess.job_title || 'Role';
+                    info.appendChild(co);
+                    info.appendChild(title);
+                    const pill = document.createElement('span');
+                    pill.style.cssText = `font-size:0.7rem;font-weight:800;padding:0.2rem 0.55rem;border-radius:999px;white-space:nowrap;flex-shrink:0;${badgeStyle}`;
+                    pill.textContent = badgeTxt;
+                    top.appendChild(info);
+                    top.appendChild(pill);
+                    card.appendChild(top);
+
+                    const actions = document.createElement('div');
+                    actions.style.cssText = 'display:flex;gap:0.5rem;';
+                    if (!isQueued) {
+                        const openBtn = document.createElement('button');
+                        openBtn.type = 'button';
+                        openBtn.style.cssText = 'flex:1;border:none;background:#059669;color:#fff;border-radius:8px;padding:0.5rem 0.75rem;font-size:0.8rem;font-weight:700;cursor:pointer;';
+                        openBtn.textContent = isSaved ? '↻ Reopen & Submit' : '▶ Open & Submit';
+                        openBtn.onclick = async () => {
+                            if (isSaved) {
+                                openBtn.disabled = true;
+                                openBtn.textContent = 'Reopening...';
+                                try {
+                                    await fetch('https://apply.leadscompass.ai/copilot/resume', {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ sessionId: sess.id, userId: uid, streamToken: sess.stream_token }),
+                                    });
+                                } catch {}
+                            }
+                            window.location.href = `swipe.html?copilotSession=${encodeURIComponent(sess.id)}`;
+                        };
+                        actions.appendChild(openBtn);
+                    }
+                    const cancelBtn = document.createElement('button');
+                    cancelBtn.type = 'button';
+                    cancelBtn.style.cssText = 'border:1px solid #e4e4e7;background:#fff;color:#dc2626;border-radius:8px;padding:0.5rem 0.75rem;font-size:0.78rem;font-weight:700;cursor:pointer;';
+                    cancelBtn.textContent = 'Cancel';
+                    cancelBtn.onclick = async () => {
+                        await window.supabaseClient.from('copilot_sessions').update({ status: 'cancelled', pending_command: 'cancel', current_step: 'Cancelled by user', updated_at: new Date().toISOString() }).eq('id', sess.id);
+                        openIncompleteAppsModal();
+                    };
+                    actions.appendChild(cancelBtn);
+                    card.appendChild(actions);
+                    list.appendChild(card);
+                });
+            } catch (err) {
+                list.innerHTML = '<div style="text-align:center;color:#dc2626;font-size:0.85rem;padding:1.5rem 0;">Could not load incomplete applications.</div>';
+            }
+        }
+        setTimeout(loadIncompleteAppsBadge, 1200);
+        setInterval(loadIncompleteAppsBadge, 15000);
+    </script>
 </body>
 </html>
 
