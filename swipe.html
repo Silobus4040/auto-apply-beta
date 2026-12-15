@@ -6151,6 +6151,19 @@
         async function finishSwipeInner(card, job, decision) {
             lastSwipeNotSent = false;
             if (job && job.is_social) return finishSocialSwipe(card, job, decision);
+
+            // Use local session user (no slow network auth.getUser() round trip).
+            const { data: { session: swipeSession }, error: swipeSessionErr } = await supabaseClient.auth.getSession();
+            const user = swipeSession && swipeSession.user;
+            if (!user) {
+                lastSwipeNotSent = true;
+                window.rrAuth.explainNoUser(swipeSessionErr);
+                return false;
+            }
+
+            const isCopilotSwipe = decision === 'apply' && user.id === COPILOT_STAGING_USER_ID && copilotCurrentMode === 'copilot';
+            let openedPendingCopilot = false;
+
             if (decision === 'apply') {
                 try {
                     await waitForPendingSkillWrites();
@@ -6159,27 +6172,12 @@
                     return false;
                 }
 
-                // Real usage gate, checked BEFORE the card is touched at all --
-                // moved here from submitApplyForJob, which used to run only
-                // after the card had already animated off-screen and the deck
-                // had already advanced, so a blocked apply still looked like it
-                // succeeded. Fails CLOSED: an unreadable usage fetch blocks too,
-                // same as a confirmed over-limit -- never let a check we
-                // couldn't verify pass silently.
-                const { data: { user: gateUser }, error: gateError } = await supabaseClient.auth.getUser();
-                if (!gateUser) { lastSwipeNotSent = true; window.rrAuth.explainNoUser(gateError); return false; }
-                // apply_slots_left() also counts right swipes still being processed (a credit is only
-                // charged minutes later, when the bot finishes), so a fast swiper cannot get past the
-                // limit. Falls back to the old credit-only check if the function is unavailable.
-                let usage = null;
-                try {
-                    const { data: slots } = await supabaseClient.rpc('apply_slots_left');
-                    if (slots && typeof slots.left === 'number') usage = { used: Number(slots.used) + Number(slots.pending), limit: Number(slots.limit) };
-                } catch (e) {}
-                if (!usage) usage = await fetchFreshApplicationUsage(gateUser.id);
-                if (!usage || usage.used >= usage.limit) {
-                    showLimitReachedModal(usage ? usage.limit : null);
-                    return false;
+                // Fast local credit check first so an obviously out-of-credit user never sees the card fly off.
+                if (userProfile && typeof userProfile.applications_limit === 'number' && typeof userProfile.application_credit_used === 'number') {
+                    if (userProfile.application_credit_used >= userProfile.applications_limit) {
+                        showLimitReachedModal(userProfile.applications_limit);
+                        return false;
+                    }
                 }
             }
 
@@ -6190,26 +6188,52 @@
             card.style.opacity = '0';
 
             pooledJobIndex++;
-            // Run 94 built this cache so returning users see their deck
-            // instantly instead of a spinner, but never wired an update here --
-            // the cached index stayed frozen at 0 forever, so a reload showed
-            // every already-swiped job again even though the server (
-            // user_job_swipes) correctly had them recorded. Keep the cache in
-            // sync with the real position on every swipe.
             if (cachedUserId) cacheDeckJobs(cachedUserId, pooledJobs, pooledJobIndex);
-            setTimeout(renderSwipeStack, 280); // optimistic advance, no wait on the network calls below
+            setTimeout(renderSwipeStack, 280);
 
-            const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
-            if (!user) {
-                lastSwipeNotSent = true;
-                returnCardToDeck(job);
-                window.rrAuth.explainNoUser(userError);
-                return false;
+            // Open Co-Pilot IMMEDIATELY (~0.25s) on the first active swipe instead of waiting 10–20s
+            // for credit RPC + n8n webhook. On a 2nd swipe while a session is already active or
+            // minimized, show a non-blocking queued toast so power users can keep swiping smoothly.
+            if (isCopilotSwipe) {
+                const hasActiveSession = (copilotCurrentSession && isCopilotActiveStatus(copilotCurrentSession.status)) || Boolean(copilotMinimizedSessionId);
+                if (!hasActiveSession) {
+                    openedPendingCopilot = true;
+                    setTimeout(() => {
+                        if (openedPendingCopilot) openCopilotPendingModal(job);
+                    }, 220);
+                } else {
+                    showCopilotQueuedToast(job);
+                }
             }
 
+            const rollbackPendingCopilot = () => {
+                if (!openedPendingCopilot) return;
+                openedPendingCopilot = false;
+                stopCopilotWaitSequence(true);
+                copilotPendingCompany = '';
+                const modal = document.getElementById('copilot-modal');
+                if (modal && !copilotCurrentSession) modal.style.display = 'none';
+                hideSavedCopilotPill();
+            };
+
             if (decision === 'apply') {
-                if (!(await submitApplyForJob(user.id, job))) {
+                // Verify real server-side apply_slots_left() in the background while Co-Pilot is opening.
+                let usage = null;
+                try {
+                    const { data: slots } = await supabaseClient.rpc('apply_slots_left');
+                    if (slots && typeof slots.left === 'number') usage = { used: Number(slots.used) + Number(slots.pending), limit: Number(slots.limit) };
+                } catch (e) {}
+                if (!usage) usage = await fetchFreshApplicationUsage(user.id);
+                if (!usage || usage.used >= usage.limit) {
+                    rollbackPendingCopilot();
+                    returnCardToDeck(job);
+                    showLimitReachedModal(usage ? usage.limit : null);
+                    return false;
+                }
+
+                if (!(await submitApplyForJob(user.id, job, swipeSession))) {
                     lastSwipeNotSent = true;
+                    rollbackPendingCopilot();
                     returnCardToDeck(job);
                     alert('Your application was not sent. The job is back in your deck, so please try again.');
                     return false;
@@ -6221,10 +6245,6 @@
                 );
             }
 
-            // The swipe row is committed by this point, so recount now rather
-            // than waiting on the realtime event from job_applications -- that
-            // only fires once n8n's tailoring pipeline finishes, and never at
-            // all when it fails.
             updateStats(currentJobs, user.id);
 
             refreshDeckSilently();
@@ -6281,15 +6301,15 @@
 
         // Returns true only once the server has accepted the application. The swipe is recorded
         // after that, so a rejected request never leaves a job marked "applied" with nothing sent.
-        async function submitApplyForJob(userId, job) {
-            // The real usage gate now lives in finishSwipe (this function's
-            // only caller), checked BEFORE the card animates away -- see that
-            // function for why it moved. No gate here anymore; by the time
-            // this runs, finishSwipe has already confirmed there's credit.
-            const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
-            if (sessionError || !session?.access_token) {
-                console.error('Cannot trigger swipe-apply without an authenticated session', sessionError);
-                return false;
+        async function submitApplyForJob(userId, job, passedSession) {
+            let session = passedSession || null;
+            if (!session?.access_token) {
+                const { data, error: sessionError } = await supabaseClient.auth.getSession();
+                session = data && data.session;
+                if (sessionError || !session?.access_token) {
+                    console.error('Cannot trigger swipe-apply without an authenticated session', sessionError);
+                    return false;
+                }
             }
 
             try {
@@ -6308,14 +6328,6 @@
                 if (!response.ok) {
                     console.error('swipe-apply was refused', response.status);
                     return false;
-                }
-                if (userId === COPILOT_STAGING_USER_ID && copilotCurrentMode === 'copilot') {
-                    const hasActiveSession = copilotCurrentSession && isCopilotActiveStatus(copilotCurrentSession.status);
-                    if (!hasActiveSession) {
-                        openCopilotPendingModal(job);
-                    } else {
-                        showCopilotQueuedToast(job);
-                    }
                 }
             } catch (err) {
                 console.error('Failed to trigger swipe-apply webhook', err);
@@ -8883,7 +8895,13 @@
         }
         function openLatestSavedCopilot() {
             copilotMinimizedSessionId = null;
-            if (copilotSavedSession) openCopilotModal(copilotSavedSession);
+            if (copilotSavedSession && copilotSavedSession.id) {
+                openCopilotModal(copilotSavedSession);
+            } else if (copilotPendingCompany) {
+                const modal = document.getElementById('copilot-modal');
+                if (modal) modal.style.display = 'flex';
+                hideSavedCopilotPill();
+            }
         }
 
         function requireApplyModeSelected() {
@@ -9021,16 +9039,19 @@
             const elapsed = Math.floor((Date.now() - copilotWaitStartedAt) / 1000);
             if (waitIcon) waitIcon.textContent = '🧑‍✈️';
             if (elapsed < 3) {
-                if (waitMsg) waitMsg.textContent = 'Rover is tailoring your resume...';
-                if (waitSub) waitSub.textContent = '';
+                if (waitMsg) waitMsg.textContent = 'Rover is locking in your application...';
+                if (waitSub) waitSub.textContent = 'You can tap Keep Swiping above to browse more roles while Rover works.';
             } else if (elapsed < 6) {
-                if (waitMsg) waitMsg.textContent = 'Rover is tailoring your cover letter...';
-                if (waitSub) waitSub.textContent = '';
+                if (waitMsg) waitMsg.textContent = 'Rover is reading the job requirements...';
+                if (waitSub) waitSub.textContent = 'Matching your profile and experience to this role.';
+            } else if (elapsed < 10) {
+                if (waitMsg) waitMsg.textContent = 'Rover is tailoring your resume & cover letter...';
+                if (waitSub) waitSub.textContent = 'Usually takes under a minute.';
             } else {
-                const rem = Math.max(0, 60 - (elapsed - 6));
+                const rem = Math.max(0, 60 - (elapsed - 10));
                 const co = (copilotCurrentSession && copilotCurrentSession.company_name) || copilotPendingCompany || '';
                 const openLabel = co ? `Opening ${co} Career Page...` : 'Opening Career Page...';
-                if (waitMsg) waitMsg.textContent = rem > 0 ? `This typically takes a minute (${rem}s)` : `Tailored Resume and Cover Letter Created — ${openLabel}`;
+                if (waitMsg) waitMsg.textContent = rem > 0 ? `Rover is tailoring your resume & cover letter... (${rem}s)` : `Tailored Resume and Cover Letter Created — ${openLabel}`;
                 if (waitSub) waitSub.textContent = 'Live view will appear automatically.';
             }
         }
@@ -9119,6 +9140,9 @@
             if (copilotCurrentSession && isCopilotActiveStatus(copilotCurrentSession.status)) {
                 copilotMinimizedSessionId = copilotCurrentSession.id;
                 showSavedCopilotPill(copilotCurrentSession);
+            } else if (copilotPendingCompany) {
+                copilotMinimizedSessionId = '__pending__';
+                showSavedCopilotPill({ id: null, company_name: copilotPendingCompany, status: 'starting' });
             }
             if (copilotWs) {
                 try { copilotWs.close(); } catch {}
@@ -9897,7 +9921,7 @@
                 </div>
                 <div style="display:flex;align-items:center;gap:0.4rem;flex-shrink:0;">
                     <span id="copilot-status-badge" style="font-size:0.68rem;font-weight:700;padding:0.2rem 0.5rem;border-radius:999px;background:#ecfdf5;color:#047857;">LIVE</span>
-                    <button type="button" onclick="closeCopilotModal()" title="Minimize" style="border:none;background:#f4f4f5;border-radius:8px;padding:0.35rem 0.65rem;cursor:pointer;font-weight:700;">—</button>
+                    <button type="button" onclick="closeCopilotModal()" title="Minimize and keep swiping" style="border:none;background:#f4f4f5;color:#18181b;border-radius:8px;padding:0.35rem 0.65rem;cursor:pointer;font-size:0.74rem;font-weight:700;white-space:nowrap;">Keep Swiping</button>
                 </div>
             </div>
             <div style="display:flex;gap:0.4rem;padding:0.45rem 0.75rem;border-bottom:1px solid #e4e4e7;background:#fafafa;flex-shrink:0;">
