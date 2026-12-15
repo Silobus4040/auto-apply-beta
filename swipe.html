@@ -8697,6 +8697,29 @@
             if (lbl) lbl.textContent = `${Math.round(copilotZoom * 100)}%`;
         }
 
+        function isCopilotQueuedSession(row) {
+            return Boolean(row && ['starting', 'tailoring'].includes(row.status) && String(row.current_step || '').toLowerCase().includes('in queue'));
+        }
+        function pickPrimaryCopilotSession(rows) {
+            if (!Array.isArray(rows) || !rows.length) return null;
+            const rank = (r) => {
+                if (!r) return 99;
+                if (r.status === 'ready_to_submit') return 0;
+                if (r.status === 'paused') return 1;
+                if (r.status === 'filling') return 2;
+                if (r.status === 'starting' && !isCopilotQueuedSession(r)) return 3;
+                if (isCopilotQueuedSession(r)) return 4;
+                if (r.status === 'saved') return 5;
+                return 6;
+            };
+            return [...rows].sort((a, b) => {
+                const diff = rank(a) - rank(b);
+                if (diff !== 0) return diff;
+                return new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
+            })[0];
+        }
+        let copilotQueuedToastShownIds = new Set();
+
         async function setupCopilotStaging(userId) {
             if (userId !== COPILOT_STAGING_USER_ID) return;
             const modeTrigger = document.getElementById('apply-mode-dropdown-btn');
@@ -8733,13 +8756,14 @@
                     .select('*')
                     .eq('user_id', userId)
                     .in('status', ['starting', 'filling', 'paused', 'ready_to_submit', 'saved'])
-                    .order('updated_at', { ascending: false })
-                    .limit(1);
-                if (activeRows && activeRows[0]) {
-                    if (activeRows[0].status === 'saved') {
-                        showSavedCopilotPill(activeRows[0]);
+                    .order('created_at', { ascending: true })
+                    .limit(10);
+                const primary = pickPrimaryCopilotSession(activeRows);
+                if (primary) {
+                    if (primary.status === 'saved') {
+                        showSavedCopilotPill(primary);
                     } else {
-                        openCopilotModal(activeRows[0]);
+                        openCopilotModal(primary);
                     }
                 }
             } catch {}
@@ -8754,12 +8778,26 @@
                     const row = payload.new;
                     if (!row) return;
                     if (isCopilotActiveStatus(row.status)) {
+                        const hasOtherActive = Boolean(
+                            (copilotCurrentSession && copilotCurrentSession.id !== row.id && isCopilotActiveStatus(copilotCurrentSession.status) && !isCopilotQueuedSession(copilotCurrentSession)) ||
+                            (copilotSavedSession && copilotSavedSession.id !== row.id && isCopilotActiveStatus(copilotSavedSession.status) && !isCopilotQueuedSession(copilotSavedSession))
+                        );
+                        // Queued jobs ("Tailored Resume & Cover Letter Created — In Queue") must NEVER
+                        // hijack an active or minimized live application (e.g. ready_to_submit).
+                        if (isCopilotQueuedSession(row) && hasOtherActive) {
+                            if (!copilotQueuedToastShownIds.has(row.id)) {
+                                copilotQueuedToastShownIds.add(row.id);
+                                const activeCo = (copilotCurrentSession && copilotCurrentSession.company_name) || (copilotSavedSession && copilotSavedSession.company_name) || 'current application';
+                                showCopilotQueuedToast({ company_name: row.company_name }, `${row.company_name || 'Application'}: Tailored resume & cover letter created — queued behind ${activeCo}`);
+                            }
+                            return;
+                        }
                         if (copilotMinimizedSessionId === row.id) {
                             showSavedCopilotPill(row);
                             return;
                         }
                         if (isCopilotModalOpen() && copilotCurrentSession.id !== row.id) {
-                            showSavedCopilotPill(row);
+                            if (!isCopilotQueuedSession(row)) showSavedCopilotPill(row);
                             return;
                         }
                         if (row.status !== 'saved') hideSavedCopilotPill();
@@ -8784,9 +8822,9 @@
                         .select('*')
                         .eq('user_id', userId)
                         .in('status', ['starting', 'filling', 'paused', 'ready_to_submit'])
-                        .order('updated_at', { ascending: false })
-                        .limit(1);
-                    const row = rows && rows[0];
+                        .order('created_at', { ascending: true })
+                        .limit(10);
+                    const row = pickPrimaryCopilotSession(rows);
                     if (!row) {
                         if (isSessionLive) {
                             const { data: latest } = await supabaseClient
@@ -8814,7 +8852,7 @@
                         return;
                     }
                     if (isCopilotModalOpen() && copilotCurrentSession.id !== row.id) {
-                        showSavedCopilotPill(row);
+                        if (!isCopilotQueuedSession(row)) showSavedCopilotPill(row);
                         return;
                     }
                     if (copilotCurrentSession && copilotCurrentSession.id === row.id && copilotCurrentSession.updated_at === row.updated_at) {
@@ -9009,7 +9047,7 @@
         }
 
         let copilotQueuedToastTimer = null;
-        function showCopilotQueuedToast(job) {
+        function showCopilotQueuedToast(job, customMsg) {
             const company = job?.company_name || job?.company || 'Application';
             let toast = document.getElementById('copilot-queued-toast');
             if (!toast) {
@@ -9019,7 +9057,7 @@
                 toast.onclick = () => { toast.style.display = 'none'; };
                 document.body.appendChild(toast);
             }
-            toast.textContent = `${company} is in queue. View all queued applications on your Dashboard.`;
+            toast.textContent = customMsg || `${company} is in queue. View all queued applications on your Dashboard.`;
             toast.style.display = 'block';
             if (copilotQueuedToastTimer) clearTimeout(copilotQueuedToastTimer);
             copilotQueuedToastTimer = setTimeout(() => {
