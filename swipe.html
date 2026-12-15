@@ -6199,7 +6199,8 @@
             // for credit RPC + n8n webhook. On a 2nd swipe while a session is already active or
             // minimized, show a non-blocking queued toast so power users can keep swiping smoothly.
             if (isCopilotSwipe) {
-                const hasActiveSession = (copilotCurrentSession && isCopilotActiveStatus(copilotCurrentSession.status)) || Boolean(copilotMinimizedSessionId);
+                const hasActiveSession = (copilotCurrentSession && isCopilotLiveBrowserStatus(copilotCurrentSession.status))
+                    || (Boolean(copilotMinimizedSessionId) && (!copilotCurrentSession || isCopilotLiveBrowserStatus(copilotCurrentSession.status)));
                 if (!hasActiveSession) {
                     openedPendingCopilot = true;
                     setTimeout(() => {
@@ -8675,8 +8676,14 @@
         let copilotIncompleteCount = 0;
         let copilotTouchVelocity = 0;
         let copilotScrollMomentumRaf = null;
+        function isCopilotSavedStatus(st) {
+            return st === 'saved' || st === 'saved-idle';
+        }
+        function isCopilotLiveBrowserStatus(st) {
+            return ['starting', 'filling', 'paused', 'ready_to_submit'].includes(st);
+        }
         function isCopilotActiveStatus(st) {
-            return ['starting', 'filling', 'paused', 'ready_to_submit', 'saved'].includes(st);
+            return isCopilotLiveBrowserStatus(st) || isCopilotSavedStatus(st);
         }
         let copilotWs = null;
         let copilotWsUrl = null;
@@ -8713,7 +8720,7 @@
                 if (r.status === 'filling') return 2;
                 if (r.status === 'starting' && !isCopilotQueuedSession(r)) return 3;
                 if (isCopilotQueuedSession(r)) return 4;
-                if (r.status === 'saved') return 5;
+                if (isCopilotSavedStatus(r.status)) return 5;
                 return 6;
             };
             return [...rows].sort((a, b) => {
@@ -8759,7 +8766,7 @@
                     .from('copilot_sessions')
                     .select('*')
                     .eq('user_id', userId)
-                    .in('status', ['starting', 'filling', 'paused', 'ready_to_submit', 'saved'])
+                    .in('status', ['starting', 'filling', 'paused', 'ready_to_submit', 'saved', 'saved-idle'])
                     .order('created_at', { ascending: true })
                     .limit(20);
                 refreshIncompleteAppsBadge(activeRows || []);
@@ -8767,7 +8774,7 @@
                 const requested = requestedSid && (activeRows || []).find(r => r.id === requestedSid);
                 const primary = requested || pickPrimaryCopilotSession(activeRows);
                 if (primary) {
-                    if (primary.status === 'saved' && !requested) {
+                    if (isCopilotSavedStatus(primary.status) && !requested) {
                         showSavedCopilotPill(primary);
                     } else {
                         openCopilotModal(primary);
@@ -8807,7 +8814,8 @@
                             if (!isCopilotQueuedSession(row)) showSavedCopilotPill(row);
                             return;
                         }
-                        if (row.status !== 'saved') hideSavedCopilotPill();
+                        if (!isCopilotSavedStatus(row.status)) hideSavedCopilotPill();
+                        if (isCopilotSavedStatus(row.status) && copilotMinimizedSessionId === row.id) copilotMinimizedSessionId = null;
                         openCopilotModal(row);
                     } else {
                         if (copilotMinimizedSessionId === row.id) copilotMinimizedSessionId = null;
@@ -8844,10 +8852,13 @@
                                     if (copilotMinimizedSessionId === latest.id) copilotMinimizedSessionId = null;
                                     hideSavedCopilotPill();
                                     updateCopilotModalState(latest);
-                                } else if (latest.status === 'saved') {
+                                } else if (isCopilotSavedStatus(latest.status)) {
                                     if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
                                     copilotWsUrl = null;
-                                    if (copilotMinimizedSessionId === latest.id) showSavedCopilotPill(latest);
+                                    if (copilotMinimizedSessionId === latest.id) {
+                                        copilotMinimizedSessionId = null;
+                                        showSavedCopilotPill(latest);
+                                    }
                                     updateCopilotModalState(latest);
                                 }
                             }
@@ -8891,7 +8902,7 @@
                     label = `🧑‍✈️ ${name} — Ready to Submit!`;
                     pill.style.background = '#059669';
                     pill.style.color = '#fff';
-                } else if (st === 'saved') {
+                } else if (isCopilotSavedStatus(st)) {
                     label = `▶ Continue: ${name}`;
                     pill.style.background = '#ecfdf5';
                     pill.style.color = '#047857';
@@ -8933,7 +8944,7 @@
                     .from('copilot_sessions')
                     .select('*')
                     .eq('user_id', cachedUserId)
-                    .eq('status', 'saved')
+                    .in('status', ['saved', 'saved-idle'])
                     .order('updated_at', { ascending: false })
                     .limit(1);
                 if (nextSaved && nextSaved[0]) showSavedCopilotPill(nextSaved[0]);
@@ -9024,7 +9035,7 @@
         function syncCopilotFooterVisibility() {
             const footer = document.getElementById('copilot-footer');
             if (!footer) return;
-            const isSaved = copilotCurrentSession && copilotCurrentSession.status === 'saved';
+            const isSaved = copilotCurrentSession && isCopilotSavedStatus(copilotCurrentSession.status);
             footer.style.display = (copilotActiveTab === 'edit' || isSaved) ? 'flex' : 'none';
         }
 
@@ -9051,7 +9062,7 @@
             if (tab === 'live' && copilotCurrentSession) {
                 await applyCopilotEdits();
             }
-            if (copilotCurrentSession && copilotCurrentSession.status === 'saved') {
+            if (copilotCurrentSession && isCopilotSavedStatus(copilotCurrentSession.status)) {
                 const waitEl = document.getElementById('copilot-waiting-overlay');
                 if (waitEl) waitEl.style.display = tab === 'live' ? 'flex' : 'none';
             }
@@ -9242,7 +9253,7 @@
             const liveTabBtn = document.getElementById('copilot-tab-live');
             const otpBanner = document.getElementById('copilot-otp-banner');
 
-            const isSaved = session.status === 'saved';
+            const isSaved = isCopilotSavedStatus(session.status);
             const isReady = session.status === 'ready_to_submit';
             const isInQueue = ['starting', 'tailoring'].includes(session.status) && String(session.current_step || '').toLowerCase().includes('in queue');
             const needsCaptcha = isCopilotCaptchaNeeded(session);
@@ -9543,7 +9554,7 @@
                 stopCopilotWaitSequence(true);
                 const waitEl = document.getElementById('copilot-waiting-overlay');
                 const st = copilotCurrentSession && copilotCurrentSession.status;
-                if (waitEl && !['submitted', 'saved', 'cancelled', 'failed'].includes(st)) {
+                if (waitEl && !['submitted', 'saved', 'saved-idle', 'cancelled', 'failed'].includes(st)) {
                     waitEl.style.display = 'none';
                 }
             };
@@ -9551,7 +9562,7 @@
         }
 
         function connectCopilotStream(session) {
-            if (!session || !session.stream_url || session.status === 'saved' || ['submitted', 'cancelled', 'failed'].includes(session.status)) {
+            if (!session || !session.stream_url || isCopilotSavedStatus(session.status) || ['submitted', 'cancelled', 'failed'].includes(session.status)) {
                 if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
                 copilotWsUrl = null;
                 copilotHasVideoFrame = false;
@@ -9775,7 +9786,7 @@
                     await applyCopilotEdits();
                 }
             }
-            if (cmd === 'submit' && copilotCurrentSession.status === 'saved') {
+            if (cmd === 'submit' && isCopilotSavedStatus(copilotCurrentSession.status)) {
                 cmd = 'resume_saved';
             }
             if (cmd === 'resume_saved') {
@@ -9824,7 +9835,7 @@
                 }
                 return;
             }
-            if (cmd === 'cancel' && copilotCurrentSession.status === 'saved') {
+            if (cmd === 'cancel' && isCopilotSavedStatus(copilotCurrentSession.status)) {
                 const sid = copilotCurrentSession.id;
                 if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
                 copilotWsUrl = null;
@@ -9948,7 +9959,7 @@
                     edited_fields_json: allEdited.length ? allEdited : edits,
                     updated_at: new Date().toISOString(),
                 };
-                if (copilotCurrentSession.status !== 'saved') {
+                if (!isCopilotSavedStatus(copilotCurrentSession.status)) {
                     patchPayload.pending_command = 'update_fields';
                 }
                 copilotSavePromise = supabaseClient
@@ -10106,7 +10117,7 @@
                     .from('copilot_sessions')
                     .select('*')
                     .eq('user_id', cachedUserId)
-                    .in('status', ['ready_to_submit', 'saved', 'paused', 'filling', 'starting'])
+                    .in('status', ['ready_to_submit', 'saved', 'saved-idle', 'paused', 'filling', 'starting'])
                     .order('updated_at', { ascending: false });
                 if (error) throw error;
                 refreshIncompleteAppsBadge(rows || []);
@@ -10117,7 +10128,7 @@
                 list.innerHTML = '';
                 rows.forEach(sess => {
                     const isReady = sess.status === 'ready_to_submit';
-                    const isSaved = sess.status === 'saved';
+                    const isSaved = isCopilotSavedStatus(sess.status);
                     const isQueued = isCopilotQueuedSession(sess);
                     const badgeTxt = isReady ? 'Ready to Submit' : (isSaved ? 'Saved — Reopen' : (isQueued ? 'In Queue' : String(sess.status).toUpperCase()));
                     const badgeStyle = isReady

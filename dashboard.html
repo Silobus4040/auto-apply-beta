@@ -7246,7 +7246,7 @@
                     .from('copilot_sessions')
                     .select('id', { count: 'exact', head: true })
                     .eq('user_id', uid)
-                    .in('status', ['ready_to_submit', 'saved', 'paused', 'filling', 'starting']);
+                    .in('status', ['ready_to_submit', 'saved', 'saved-idle', 'paused', 'filling', 'starting']);
                 syncIncompleteAppsIndicators(count || 0);
             } catch {}
         }
@@ -7262,7 +7262,7 @@
                     .from('copilot_sessions')
                     .select('*')
                     .eq('user_id', uid)
-                    .in('status', ['ready_to_submit', 'saved', 'paused', 'filling', 'starting'])
+                    .in('status', ['ready_to_submit', 'saved', 'saved-idle', 'paused', 'filling', 'starting'])
                     .order('updated_at', { ascending: false });
                 if (error) throw error;
                 syncIncompleteAppsIndicators((rows || []).length);
@@ -7273,7 +7273,7 @@
                 list.innerHTML = '';
                 rows.forEach(sess => {
                     const isReady = sess.status === 'ready_to_submit';
-                    const isSaved = sess.status === 'saved';
+                    const isSaved = sess.status === 'saved' || sess.status === 'saved-idle';
                     const isQueued = ['starting', 'tailoring'].includes(sess.status) && String(sess.current_step || '').toLowerCase().includes('in queue');
                     const badgeTxt = isReady ? 'Ready to Submit' : (isSaved ? 'Saved — Reopen' : (isQueued ? 'In Queue' : String(sess.status).toUpperCase()));
                     const badgeStyle = isReady
