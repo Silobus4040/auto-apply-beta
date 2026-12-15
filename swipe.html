@@ -9105,11 +9105,15 @@
             const waitSub = waitEl.querySelector('div:nth-child(3)');
             const elapsed = Math.floor((Date.now() - copilotWaitStartedAt) / 1000);
             const co = (copilotCurrentSession && copilotCurrentSession.company_name) || copilotPendingCompany || '';
+            const remaining = Math.max(0, 60 - elapsed);
+            const countdownSub = remaining > 0
+                ? `Estimated wait: ~${remaining}s remaining (usually under 1 minute).`
+                : 'Taking slightly longer than usual — still working on your tailored documents...';
             const stages = [
                 { icon: '🔒', msg: 'Rover is locking in your application...', sub: 'Tap Keep Swiping above to browse more roles while Rover works.' },
                 { icon: '🔍', msg: 'Rover is reading the job requirements...', sub: 'Matching your profile and experience to this role.' },
-                { icon: '📄', msg: 'Rover is tailoring your resume...', sub: 'Highlighting your most relevant wins for this role.' },
-                { icon: '✍️', msg: 'Rover is tailoring your cover letter...', sub: co ? `Crafting a tailored cover letter for ${co}.` : 'Crafting a tailored cover letter for this role.' },
+                { icon: '📄', msg: 'Rover is tailoring your resume...', sub: countdownSub },
+                { icon: '✍️', msg: 'Rover is tailoring your cover letter...', sub: countdownSub },
             ];
             let stageIdx = 0;
             if (elapsed < 4) stageIdx = 0;
@@ -9117,9 +9121,9 @@
             else if (elapsed < 28) stageIdx = 2;
             else stageIdx = 3;
 
+            const st = stages[stageIdx];
             if (stageIdx !== copilotLastWaitStage) {
                 copilotLastWaitStage = stageIdx;
-                const st = stages[stageIdx];
                 if (waitIcon) {
                     waitIcon.textContent = st.icon;
                     waitIcon.classList.remove('copilot-stage-slide');
@@ -9138,6 +9142,8 @@
                     void waitSub.offsetWidth;
                     waitSub.classList.add('copilot-stage-slide');
                 }
+            } else if (stageIdx >= 2 && waitSub) {
+                waitSub.textContent = st.sub;
             }
         }
         function startCopilotWaitSequence(reset = false) {
