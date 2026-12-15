@@ -2198,35 +2198,6 @@
                 <span class="stat-number" id="stat-offer" style="font-size: 1.6rem;">0</span>
             </div>
         </div>
-        <div id="effort-saved-strip" style="display: none; margin-bottom: 1.25rem; padding: 0.55rem 0.9rem; border-radius: 10px; background: var(--success-tint); border: 1px solid rgba(15,118,110,0.2); color: var(--success-ink); font-size: 0.82rem; font-weight: 600; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
-            <span id="effort-saved-text">Tailored résumés &amp; cover letters built with zero invented skills</span>
-            <span id="effort-saved-hours" style="font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700;"></span>
-        </div>
-        <script>
-            (function() {
-                var bar = document.getElementById('stats-bar');
-                var appliedEl = document.getElementById('stat-applied');
-                var strip = document.getElementById('effort-saved-strip');
-                var hoursEl = document.getElementById('effort-saved-hours');
-                if (!bar || !appliedEl || !strip || !hoursEl) return;
-                function syncEffort() {
-                    var visible = bar.style.display !== 'none';
-                    var applied = parseInt((appliedEl.textContent || '').replace(/\D/g, ''), 10) || 0;
-                    if (!visible || applied <= 0) {
-                        strip.style.display = 'none';
-                        return;
-                    }
-                    var mins = applied * 25;
-                    var hrsText = mins >= 60 ? ('~' + (mins / 60).toFixed(1) + ' hrs saved') : ('~' + mins + ' mins saved');
-                    hoursEl.textContent = applied + ' tailored applications · ' + hrsText;
-                    strip.style.display = 'flex';
-                }
-                var obs = new MutationObserver(syncEffort);
-                obs.observe(bar, { attributes: true, attributeFilter: ['style'] });
-                obs.observe(appliedEl, { childList: true, characterData: true, subtree: true });
-                syncEffort();
-            })();
-        </script>
 
 
         <!-- Market Intelligence / Skill Gap Analyzer -->
