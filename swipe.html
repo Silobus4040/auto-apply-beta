@@ -9249,7 +9249,7 @@
             const otpChecking = isCopilotOtpChecking(session);
 
             if (titleEl) titleEl.textContent = `${session.company_name || 'Application'} — ${session.job_title || ''}`;
-            if (stepEl) stepEl.textContent = isSaved ? 'Browser closed after 10 min idle' : (session.current_step || session.status);
+            if (stepEl) stepEl.textContent = isSaved ? 'Browser closed after 5 min idle' : (session.current_step || session.status);
             if (badgeEl) {
                 badgeEl.textContent = isSaved ? 'TIMED OUT' : isInQueue ? 'IN QUEUE' : String(session.status || '').toUpperCase().replace(/_/g, ' ');
                 badgeEl.style.background = (isSaved || isInQueue) ? '#fef3c7' : '#ecfdf5';
