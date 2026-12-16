@@ -8822,7 +8822,10 @@
                         if (copilotMinimizedSessionId === row.id) copilotMinimizedSessionId = null;
                         if (copilotSavedSession && copilotSavedSession.id === row.id) hideSavedCopilotPill();
                         if (copilotCurrentSession && copilotCurrentSession.id === row.id) {
+                            if (isCopilotSavedStatus(row.status) && Date.now() < copilotResumePendingUntil) return;
+                            if (!isCopilotSavedStatus(row.status)) copilotResumePendingUntil = 0;
                             updateCopilotModalState(row);
+                            connectCopilotStream(row);
                         }
                     }
                 })
@@ -8842,7 +8845,7 @@
                         .limit(10);
                     const row = pickPrimaryCopilotSession(rows);
                     if (!row) {
-                        if (isSessionLive) {
+                        if (isSessionLive && Date.now() >= copilotResumePendingUntil) {
                             const { data: latest } = await supabaseClient
                                 .from('copilot_sessions')
                                 .select('*')
@@ -9564,6 +9567,7 @@
         let copilotHasVideoFrame = false;
         let copilotLastFrameSrc = null;
         let copilotLastAutoEditKey = null;
+        let copilotResumePendingUntil = 0;
 
         function drawCopilotFrameSrc(src) {
             if (!src) return;
@@ -9618,6 +9622,7 @@
                     let msg;
                     try { msg = JSON.parse(evt.data); } catch { return; }
                     if (msg.type === 'frame' && msg.data) {
+                        copilotResumePendingUntil = 0;
                         const canvas = document.getElementById('copilot-canvas');
                         if (!canvas) return;
                         copilotCanvasDims = { width: msg.width || 480, height: msg.height || 860 };
@@ -9841,6 +9846,7 @@
                     if (waitSub) waitSub.textContent = 'Live video will appear automatically in a few seconds.';
                     waitEl.style.display = 'flex';
                 }
+                copilotResumePendingUntil = Date.now() + 25000;
                 try {
                     const res = await fetch('https://n8n.leadscompass.ai/copilot-resume', {
                         method: 'POST',
@@ -9851,10 +9857,20 @@
                             streamToken: copilotCurrentSession.stream_token,
                         }),
                     });
-                    if (!res.ok) {
+                    if (res.ok) {
+                        copilotCurrentSession = {
+                            ...copilotCurrentSession,
+                            status: 'starting',
+                            current_step: 'Opening browser...',
+                        };
+                        updateCopilotModalState(copilotCurrentSession);
+                        connectCopilotStream(copilotCurrentSession);
+                    } else {
+                        copilotResumePendingUntil = 0;
                         updateCopilotModalState(copilotCurrentSession);
                     }
                 } catch {
+                    copilotResumePendingUntil = 0;
                     updateCopilotModalState(copilotCurrentSession);
                 }
                 return;
