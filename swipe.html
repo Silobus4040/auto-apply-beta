@@ -9112,17 +9112,29 @@
                 : 'Taking slightly longer than usual — still working on your tailored documents...';
             const stages = [
                 { icon: '🔒', msg: 'Rover is locking in your application...', sub: 'Tap Keep Swiping above to browse more roles while Rover works.' },
-                { icon: '🔍', msg: 'Rover is reading the job requirements...', sub: 'Matching your profile and experience to this role.' },
+                { icon: '🔍', msg: 'Rover is reading the job description...', sub: 'Matching your profile and experience to this role.' },
                 { icon: '📄', msg: 'Rover is tailoring your resume...', sub: 'Highlighting your most relevant wins for this role.' },
-                { icon: '✍️', msg: 'Rover is tailoring your cover letter...', sub: co ? `Crafting a tailored cover letter for ${co}.` : 'Still tailoring your cover letter — almost ready.' },
-                { icon: '🌐', msg: (copilotCurrentSession && copilotCurrentSession.current_step) || 'Tailored resume & cover letter created — Opening browser...', sub: 'Loading the career page...' },
+                { icon: '✍️', msg: 'Rover is tailoring your cover letter...', sub: co ? `Crafting a tailored cover letter for ${co}.` : 'Crafting a tailored cover letter for this role.' },
+                { icon: '✅', msg: 'Tailored resume created', sub: 'Your customized resume is ready.' },
+                { icon: '✅', msg: 'Tailored cover letter created', sub: co ? `Tailored cover letter for ${co} is ready.` : 'Your customized cover letter is ready.' },
+                { icon: '🌐', msg: 'Opening browser...', sub: 'Launching a live browser session for your application.' },
+                { icon: '📋', msg: (copilotCurrentSession && copilotCurrentSession.current_step) || 'Opening application form...', sub: 'Loading the career page and application form...' },
             ];
             let stageIdx = 0;
-            if (copilotCurrentSession && ['starting', 'filling'].includes(copilotCurrentSession.status)) stageIdx = 4;
-            else if (elapsed < 4) stageIdx = 0;
-            else if (elapsed < 8) stageIdx = 1;
-            else if (elapsed < 12) stageIdx = 2;
-            else stageIdx = 3;
+            if (copilotCurrentSession && ['starting', 'filling'].includes(copilotCurrentSession.status)) {
+                if (!copilotSessionReadyAt) copilotSessionReadyAt = Date.now();
+                const readyElapsed = (Date.now() - copilotSessionReadyAt) / 1000;
+                if (readyElapsed < 1.5) stageIdx = 4;
+                else if (readyElapsed < 3.0) stageIdx = 5;
+                else if (readyElapsed < 5.0) stageIdx = 6;
+                else stageIdx = 7;
+            } else {
+                copilotSessionReadyAt = 0;
+                if (elapsed < 4) stageIdx = 0;
+                else if (elapsed < 8) stageIdx = 1;
+                else if (elapsed < 12) stageIdx = 2;
+                else stageIdx = 3;
+            }
 
             const st = stages[stageIdx];
             if (stageIdx !== copilotLastWaitStage) {
@@ -9152,6 +9164,7 @@
         function startCopilotWaitSequence(reset = false) {
             if (reset || !copilotWaitStartedAt) {
                 copilotWaitStartedAt = Date.now();
+                copilotSessionReadyAt = 0;
                 copilotLastWaitStage = -1;
             }
             renderCopilotWaitStage();
