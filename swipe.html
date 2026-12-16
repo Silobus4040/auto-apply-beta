@@ -10125,6 +10125,18 @@
             const badge = document.getElementById('incomplete-apps-badge');
             if (badge) badge.textContent = String(n);
         }
+        async function syncIncompleteAppsBadgeFromDb(uid) {
+            const targetUid = uid || cachedUserId;
+            if (!targetUid) return;
+            try {
+                const { data: rows } = await supabaseClient
+                    .from('copilot_sessions')
+                    .select('id, status')
+                    .eq('user_id', targetUid)
+                    .in('status', ['ready_to_submit', 'saved', 'saved-idle', 'paused', 'filling', 'starting']);
+                refreshIncompleteAppsBadge(rows || []);
+            } catch {}
+        }
         function closeIncompleteAppsModal() {
             const m = document.getElementById('incomplete-apps-modal');
             if (m) m.classList.remove('active');
