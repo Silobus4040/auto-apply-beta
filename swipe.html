@@ -6200,7 +6200,7 @@
             // minimized, show a non-blocking queued toast so power users can keep swiping smoothly.
             if (isCopilotSwipe) {
                 const hasActiveSession = (copilotCurrentSession && isCopilotLiveBrowserStatus(copilotCurrentSession.status))
-                    || (Boolean(copilotMinimizedSessionId) && (!copilotCurrentSession || isCopilotLiveBrowserStatus(copilotCurrentSession.status)));
+                    || (Boolean(copilotMinimizedSessionId) && copilotSavedSession && isCopilotLiveBrowserStatus(copilotSavedSession.status));
                 if (!hasActiveSession) {
                     openedPendingCopilot = true;
                     setTimeout(() => {
