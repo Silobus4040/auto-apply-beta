@@ -9665,9 +9665,13 @@
             img.src = src;
         }
 
+        let copilotLastWsMsgAt = 0;
+        let copilotWsWatchdog = null;
+
         function connectCopilotStream(session) {
             if (!session || !session.stream_url || isCopilotSavedStatus(session.status) || ['submitted', 'cancelled', 'failed'].includes(session.status)) {
                 if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
+                if (copilotWsWatchdog) { clearInterval(copilotWsWatchdog); copilotWsWatchdog = null; }
                 copilotWsUrl = null;
                 copilotHasVideoFrame = false;
                 return;
@@ -9680,7 +9684,22 @@
             }
             try {
                 copilotWsUrl = session.stream_url;
+                copilotLastWsMsgAt = Date.now();
                 copilotWs = new WebSocket(session.stream_url);
+                copilotWs.onopen = () => {
+                    copilotLastWsMsgAt = Date.now();
+                    try { copilotWs.send(JSON.stringify({ type: 'request_frame' })); } catch {}
+                };
+                if (copilotWsWatchdog) clearInterval(copilotWsWatchdog);
+                copilotWsWatchdog = setInterval(() => {
+                    const modal = document.getElementById('copilot-modal');
+                    const isOpen = modal && modal.style.display !== 'none';
+                    const isLive = copilotCurrentSession && ['starting', 'filling', 'paused', 'ready_to_submit'].includes(copilotCurrentSession.status);
+                    if (!isOpen || !isLive || !copilotWs) return;
+                    if ((Date.now() - copilotLastWsMsgAt) > 20000) {
+                        try { copilotWs.close(); } catch {}
+                    }
+                }, 5000);
                 copilotWs.onclose = async () => {
                     copilotWs = null;
                     copilotWsUrl = null;
@@ -9707,8 +9726,10 @@
                     }
                 };
                 copilotWs.onmessage = (evt) => {
+                    copilotLastWsMsgAt = Date.now();
                     let msg;
                     try { msg = JSON.parse(evt.data); } catch { return; }
+                    if (msg.type === 'ping') return;
                     if (msg.type === 'frame' && msg.data) {
                         copilotResumePendingUntil = 0;
                         copilotHideTailoredTextOnReopen = false;
@@ -9743,26 +9764,41 @@
             }
         }
 
-        document.addEventListener('visibilitychange', async () => {
-            if (document.visibilityState !== 'visible' || !copilotCurrentSession) return;
+        async function resyncCopilotState() {
+            if (!copilotCurrentSession) return;
             if (copilotLastFrameSrc) {
                 drawCopilotFrameSrc(copilotLastFrameSrc);
             } else {
                 copilotHasVideoFrame = false;
             }
             try {
-                const { data: latest } = await supabaseClient
+                let latest = null;
+                const { data } = await supabaseClient
                     .from('copilot_sessions')
                     .select('*')
                     .eq('id', copilotCurrentSession.id)
-                    .single();
+                    .maybeSingle();
+                latest = data;
+                if (!latest && cachedUserId) {
+                    const { data: recent } = await supabaseClient
+                        .from('copilot_sessions')
+                        .select('*')
+                        .eq('user_id', cachedUserId)
+                        .order('updated_at', { ascending: false })
+                        .limit(1);
+                    if (recent && recent[0]) latest = recent[0];
+                }
                 if (latest) {
-                    if (latest.status !== copilotCurrentSession.status || latest.updated_at !== copilotCurrentSession.updated_at || latest.stream_url !== copilotCurrentSession.stream_url) {
+                    if (latest.id !== copilotCurrentSession.id || latest.status !== copilotCurrentSession.status || latest.updated_at !== copilotCurrentSession.updated_at || latest.stream_url !== copilotCurrentSession.stream_url) {
                         updateCopilotModalState(latest);
                     }
                     const isLive = ['starting', 'filling', 'paused', 'ready_to_submit'].includes(latest.status);
-                    if (isLive && (!copilotWs || copilotWs.readyState > 1 || copilotWsUrl !== latest.stream_url)) {
-                        connectCopilotStream(latest);
+                    if (isLive) {
+                        if (!copilotWs || copilotWs.readyState > 1 || copilotWsUrl !== latest.stream_url) {
+                            connectCopilotStream(latest);
+                        } else if (copilotWs.readyState === 1) {
+                            try { copilotWs.send(JSON.stringify({ type: 'request_frame' })); } catch {}
+                        }
                     }
                     return;
                 }
@@ -9771,7 +9807,14 @@
                 const isLive = ['starting', 'filling', 'paused', 'ready_to_submit'].includes(copilotCurrentSession.status);
                 if (isLive) connectCopilotStream(copilotCurrentSession);
             }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') resyncCopilotState();
         });
+        window.addEventListener('pageshow', () => { resyncCopilotState(); });
+        window.addEventListener('online', () => { resyncCopilotState(); });
+        window.addEventListener('focus', () => { resyncCopilotState(); });
 
         function syncCopilotViewportForKeyboard(focusRatioY) {
             const modal = document.getElementById('copilot-modal');
