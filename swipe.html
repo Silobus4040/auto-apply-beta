@@ -9504,6 +9504,22 @@
 
                 const hasOpts = Array.isArray(f.options) && f.options.length > 0;
 
+                if (f.type === 'add_section') {
+                    const addBtn = document.createElement('button');
+                    addBtn.type = 'button';
+                    addBtn.textContent = `+ Add ${f.label || 'Section'}`;
+                    addBtn.style.cssText = 'align-self:flex-start;border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:8px;padding:0.42rem 0.85rem;font-size:0.8rem;font-weight:700;cursor:pointer;';
+                    addBtn.onclick = () => {
+                        if (!copilotWs || copilotWs.readyState !== 1) return;
+                        addBtn.disabled = true;
+                        addBtn.textContent = `Opening ${f.label || 'section'}...`;
+                        copilotWs.send(JSON.stringify({ type: 'click_add_section', key: f.key }));
+                    };
+                    row.appendChild(addBtn);
+                    list.appendChild(row);
+                    return;
+                }
+
                 if (f.type === 'file') {
                     const wrap = document.createElement('div');
                     wrap.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding:0.45rem 0.6rem;border:1px dashed #d4d4d8;border-radius:8px;background:#fafafa;';
