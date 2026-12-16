@@ -9514,6 +9514,12 @@
                         addBtn.disabled = true;
                         addBtn.textContent = `Opening ${f.label || 'section'}...`;
                         copilotWs.send(JSON.stringify({ type: 'click_add_section', key: f.key }));
+                        setTimeout(() => {
+                            if (addBtn.isConnected && addBtn.disabled) {
+                                addBtn.disabled = false;
+                                addBtn.textContent = `+ Add ${f.label || 'Section'}`;
+                            }
+                        }, 4500);
                     };
                     row.appendChild(addBtn);
                     list.appendChild(row);
