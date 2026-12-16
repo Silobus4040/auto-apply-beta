@@ -8732,6 +8732,7 @@
         let copilotQueuedToastShownIds = new Set();
 
         async function setupCopilotStaging(userId) {
+            if (userId) syncIncompleteAppsBadgeFromDb(userId);
             if (userId !== COPILOT_STAGING_USER_ID) return;
             const modeTrigger = document.getElementById('apply-mode-dropdown-btn');
             const applyMainBtn = document.getElementById('apply-main-btn');

@@ -7238,9 +7238,25 @@
                     : `You have ${n} Incomplete Applications waiting for review & submit.`;
             }
         }
+        let incompleteAppsRtBound = false;
         async function loadIncompleteAppsBadge() {
-            const uid = (window.userProfile && window.userProfile.id) || (typeof currentUserId !== 'undefined' && currentUserId);
-            if (!uid || !window.supabaseClient) return;
+            if (!window.supabaseClient) return;
+            let uid = (window.userProfile && window.userProfile.id) || (typeof currentUserId !== 'undefined' && currentUserId);
+            if (!uid) {
+                try {
+                    const { data } = await window.supabaseClient.auth.getSession();
+                    uid = data && data.session && data.session.user && data.session.user.id;
+                } catch {}
+            }
+            if (!uid) return;
+            if (!incompleteAppsRtBound) {
+                incompleteAppsRtBound = true;
+                try {
+                    window.supabaseClient.channel('dashboard-incomplete-apps')
+                        .on('postgres_changes', { event: '*', schema: 'public', table: 'copilot_sessions', filter: `user_id=eq.${uid}` }, () => loadIncompleteAppsBadge())
+                        .subscribe();
+                } catch {}
+            }
             try {
                 const { count } = await window.supabaseClient
                     .from('copilot_sessions')
@@ -7340,6 +7356,8 @@
                 list.innerHTML = '<div style="text-align:center;color:#dc2626;font-size:0.85rem;padding:1.5rem 0;">Could not load incomplete applications.</div>';
             }
         }
+        loadIncompleteAppsBadge();
+        setTimeout(loadIncompleteAppsBadge, 300);
         setTimeout(loadIncompleteAppsBadge, 1200);
         setInterval(loadIncompleteAppsBadge, 15000);
     </script>
