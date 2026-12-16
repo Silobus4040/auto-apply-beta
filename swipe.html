@@ -8793,6 +8793,20 @@
                     const row = payload.new;
                     if (!row) return;
                     if (isCopilotActiveStatus(row.status)) {
+                        const isReopenTarget = Boolean(
+                            copilotReopenPending &&
+                            row.id !== copilotReopenSourceId &&
+                            ['starting', 'filling', 'paused', 'ready_to_submit'].includes(row.status)
+                        );
+                        if (isReopenTarget) {
+                            copilotReopenPending = false;
+                            copilotReopenSourceId = null;
+                            copilotResumePendingUntil = 0;
+                            copilotMinimizedSessionId = null;
+                            hideSavedCopilotPill();
+                            openCopilotModal(row);
+                            return;
+                        }
                         const hasOtherActive = Boolean(
                             (copilotCurrentSession && copilotCurrentSession.id !== row.id && isCopilotActiveStatus(copilotCurrentSession.status) && !isCopilotQueuedSession(copilotCurrentSession)) ||
                             (copilotSavedSession && copilotSavedSession.id !== row.id && isCopilotActiveStatus(copilotSavedSession.status) && !isCopilotQueuedSession(copilotSavedSession))
@@ -8807,7 +8821,16 @@
                             }
                             return;
                         }
-                        if (copilotMinimizedSessionId === row.id) {
+                        if (copilotReopenPending && row.id !== copilotReopenSourceId && ['starting', 'filling', 'paused', 'ready_to_submit'].includes(row.status)) {
+                        copilotReopenPending = false;
+                        copilotReopenSourceId = null;
+                        copilotResumePendingUntil = 0;
+                        copilotMinimizedSessionId = null;
+                        hideSavedCopilotPill();
+                        openCopilotModal(row);
+                        return;
+                    }
+                    if (copilotMinimizedSessionId === row.id) {
                             showSavedCopilotPill(row);
                             return;
                         }
@@ -8845,7 +8868,7 @@
                         .limit(10);
                     const row = pickPrimaryCopilotSession(rows);
                     if (!row) {
-                        if (isSessionLive && Date.now() >= copilotResumePendingUntil) {
+                        if (isSessionLive && Date.now() >= copilotResumePendingUntil && !copilotReopenPending) {
                             const { data: latest } = await supabaseClient
                                 .from('copilot_sessions')
                                 .select('*')
@@ -8867,6 +8890,15 @@
                                 }
                             }
                         }
+                        return;
+                    }
+                    if (copilotReopenPending && row.id !== copilotReopenSourceId && ['starting', 'filling', 'paused', 'ready_to_submit'].includes(row.status)) {
+                        copilotReopenPending = false;
+                        copilotReopenSourceId = null;
+                        copilotResumePendingUntil = 0;
+                        copilotMinimizedSessionId = null;
+                        hideSavedCopilotPill();
+                        openCopilotModal(row);
                         return;
                     }
                     if (copilotMinimizedSessionId === row.id) {
@@ -9253,6 +9285,9 @@
         }
 
         function closeCopilotModal() {
+            copilotReopenPending = false;
+            copilotReopenSourceId = null;
+            copilotHideTailoredTextOnReopen = false;
             const modal = document.getElementById('copilot-modal');
             if (modal) modal.style.display = 'none';
             if (copilotCurrentSession && isCopilotActiveStatus(copilotCurrentSession.status)) {
@@ -9360,10 +9395,16 @@
                         if (waitSub) waitSub.textContent = 'Live view will appear automatically.';
                     } else {
                         const co = session.company_name || copilotPendingCompany || '';
-                        const openLabel = co ? `Opening ${co} Career Page...` : 'Opening Career Page...';
-                        if (waitIcon) waitIcon.textContent = '✅';
-                        if (waitMsg) waitMsg.textContent = `Tailored Resume and Cover Letter Created — ${openLabel}`;
-                        if (waitSub) waitSub.textContent = 'Live view will appear automatically.';
+                        if (copilotHideTailoredTextOnReopen) {
+                            if (waitIcon) waitIcon.textContent = '🔄';
+                            if (waitMsg) waitMsg.textContent = co ? `Reopening ${co} Career Page...` : 'Reopening browser with your saved answers...';
+                            if (waitSub) waitSub.textContent = 'Live video will appear automatically in a few seconds.';
+                        } else {
+                            const openLabel = co ? `Opening ${co} Career Page...` : 'Opening Career Page...';
+                            if (waitIcon) waitIcon.textContent = '✅';
+                            if (waitMsg) waitMsg.textContent = `Tailored Resume and Cover Letter Created — ${openLabel}`;
+                            if (waitSub) waitSub.textContent = 'Live view will appear automatically.';
+                        }
                     }
                 } else {
                     stopCopilotWaitSequence(true);
@@ -9568,6 +9609,9 @@
         let copilotLastFrameSrc = null;
         let copilotLastAutoEditKey = null;
         let copilotResumePendingUntil = 0;
+        let copilotReopenPending = false;
+        let copilotReopenSourceId = null;
+        let copilotHideTailoredTextOnReopen = false;
 
         function drawCopilotFrameSrc(src) {
             if (!src) return;
@@ -9623,6 +9667,7 @@
                     try { msg = JSON.parse(evt.data); } catch { return; }
                     if (msg.type === 'frame' && msg.data) {
                         copilotResumePendingUntil = 0;
+                        copilotHideTailoredTextOnReopen = false;
                         const canvas = document.getElementById('copilot-canvas');
                         if (!canvas) return;
                         copilotCanvasDims = { width: msg.width || 480, height: msg.height || 860 };
@@ -9847,6 +9892,9 @@
                     waitEl.style.display = 'flex';
                 }
                 copilotResumePendingUntil = Date.now() + 25000;
+                copilotReopenPending = true;
+                copilotReopenSourceId = copilotCurrentSession.id;
+                copilotHideTailoredTextOnReopen = true;
                 try {
                     const res = await fetch('https://n8n.leadscompass.ai/copilot-resume', {
                         method: 'POST',
@@ -9858,18 +9906,39 @@
                         }),
                     });
                     if (res.ok) {
-                        copilotCurrentSession = {
-                            ...copilotCurrentSession,
-                            status: 'starting',
-                            current_step: 'Opening browser...',
-                        };
-                        updateCopilotModalState(copilotCurrentSession);
-                        connectCopilotStream(copilotCurrentSession);
+                        for (let attempt = 0; attempt < 15 && copilotReopenPending && isCopilotModalOpen(); attempt++) {
+                            await new Promise(r => setTimeout(r, 1000));
+                            if (!copilotReopenPending || !isCopilotModalOpen()) break;
+                            try {
+                                const { data: freshRows } = await supabaseClient
+                                    .from('copilot_sessions')
+                                    .select('*')
+                                    .eq('user_id', cachedUserId)
+                                    .in('status', ['starting', 'filling', 'paused', 'ready_to_submit'])
+                                    .neq('id', copilotReopenSourceId)
+                                    .order('created_at', { ascending: false })
+                                    .limit(1);
+                                const fresh = freshRows && freshRows[0];
+                                if (fresh) {
+                                    copilotReopenPending = false;
+                                    copilotReopenSourceId = null;
+                                    copilotResumePendingUntil = 0;
+                                    copilotMinimizedSessionId = null;
+                                    hideSavedCopilotPill();
+                                    openCopilotModal(fresh);
+                                    break;
+                                }
+                            } catch {}
+                        }
                     } else {
+                        copilotReopenPending = false;
+                        copilotReopenSourceId = null;
                         copilotResumePendingUntil = 0;
                         updateCopilotModalState(copilotCurrentSession);
                     }
                 } catch {
+                    copilotReopenPending = false;
+                    copilotReopenSourceId = null;
                     copilotResumePendingUntil = 0;
                     updateCopilotModalState(copilotCurrentSession);
                 }
