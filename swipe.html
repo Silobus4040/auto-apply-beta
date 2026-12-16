@@ -10142,6 +10142,12 @@
             const m = document.getElementById('incomplete-apps-modal');
             if (m) m.classList.remove('active');
         }
+        async function resumeSavedCopilotSession(sess) {
+            if (!sess) return;
+            closeIncompleteAppsModal();
+            openCopilotModal(sess);
+            await sendCopilotCommand('resume_saved');
+        }
         async function openIncompleteAppsModal() {
             const m = document.getElementById('incomplete-apps-modal');
             const list = document.getElementById('incomplete-apps-list');

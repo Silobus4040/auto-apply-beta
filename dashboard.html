@@ -7312,11 +7312,12 @@
                                 openBtn.disabled = true;
                                 openBtn.textContent = 'Reopening...';
                                 try {
-                                    await fetch('https://apply.leadscompass.ai/copilot/resume', {
+                                    await fetch('https://n8n.leadscompass.ai/copilot-resume', {
                                         method: 'POST',
                                         headers: { 'Content-Type': 'application/json' },
                                         body: JSON.stringify({ sessionId: sess.id, userId: uid, streamToken: sess.stream_token }),
                                     });
+                                    window.location.href = 'swipe.html';
                                 } catch {}
                             }
                             window.location.href = `swipe.html?copilotSession=${encodeURIComponent(sess.id)}`;
