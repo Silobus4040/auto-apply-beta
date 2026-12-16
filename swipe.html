@@ -8789,6 +8789,7 @@
                     table: 'copilot_sessions',
                     filter: `user_id=eq.${userId}`,
                 }, (payload) => {
+                    syncIncompleteAppsBadgeFromDb(userId);
                     const row = payload.new;
                     if (!row) return;
                     if (isCopilotActiveStatus(row.status)) {
