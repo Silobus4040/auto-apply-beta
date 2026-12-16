@@ -8869,12 +8869,27 @@
                     const row = pickPrimaryCopilotSession(rows);
                     if (!row) {
                         if (isSessionLive && Date.now() >= copilotResumePendingUntil && !copilotReopenPending) {
-                            const { data: latest } = await supabaseClient
-                                .from('copilot_sessions')
-                                .select('*')
-                                .eq('id', copilotCurrentSession.id)
-                                .single();
-                            if (latest && (latest.status !== copilotCurrentSession.status || latest.updated_at !== copilotCurrentSession.updated_at)) {
+                            let latest = null;
+                            try {
+                                const { data } = await supabaseClient
+                                    .from('copilot_sessions')
+                                    .select('*')
+                                    .eq('id', copilotCurrentSession.id)
+                                    .maybeSingle();
+                                latest = data;
+                            } catch {}
+                            if (!latest) {
+                                try {
+                                    const { data: recent } = await supabaseClient
+                                        .from('copilot_sessions')
+                                        .select('*')
+                                        .eq('user_id', userId)
+                                        .order('updated_at', { ascending: false })
+                                        .limit(1);
+                                    if (recent && recent[0]) latest = recent[0];
+                                } catch {}
+                            }
+                            if (latest && (latest.id !== copilotCurrentSession.id || latest.status !== copilotCurrentSession.status || latest.updated_at !== copilotCurrentSession.updated_at)) {
                                 if (!isCopilotActiveStatus(latest.status)) {
                                     if (copilotMinimizedSessionId === latest.id) copilotMinimizedSessionId = null;
                                     hideSavedCopilotPill();
@@ -9649,11 +9664,23 @@
             try {
                 copilotWsUrl = session.stream_url;
                 copilotWs = new WebSocket(session.stream_url);
-                copilotWs.onclose = () => {
+                copilotWs.onclose = async () => {
                     copilotWs = null;
                     copilotWsUrl = null;
                     const modal = document.getElementById('copilot-modal');
                     const isOpen = modal && modal.style.display !== 'none';
+                    if (isOpen && copilotCurrentSession && isCopilotLiveBrowserStatus(copilotCurrentSession.status) && !copilotReopenPending && Date.now() >= copilotResumePendingUntil) {
+                        try {
+                            const { data: latest } = await supabaseClient
+                                .from('copilot_sessions')
+                                .select('*')
+                                .eq('id', copilotCurrentSession.id)
+                                .maybeSingle();
+                            if (latest && (latest.status !== copilotCurrentSession.status || latest.updated_at !== copilotCurrentSession.updated_at)) {
+                                updateCopilotModalState(latest);
+                            }
+                        } catch {}
+                    }
                     const isLive = copilotCurrentSession && ['starting', 'filling', 'paused', 'ready_to_submit'].includes(copilotCurrentSession.status);
                     if (isOpen && isLive && !copilotReconnectTimer) {
                         copilotReconnectTimer = setTimeout(() => {
