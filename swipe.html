@@ -9157,6 +9157,29 @@
         let copilotPendingJobTitle = '';
         let copilotLastWaitStage = -1;
 
+        function cleanDocHtmlToText(raw) {
+            const s = String(raw || '');
+            if (!/<[a-z][\s\S]*>/i.test(s)) return s.trim();
+            return s
+                .replace(/<style[\s\S]*?<\/style>/gi, '')
+                .replace(/<script[\s\S]*?<\/script>/gi, '')
+                .replace(/<li[^>]*>/gi, '\n• ')
+                .replace(/<\/(h[1-6]|p|div|li|tr|section|article|header)>/gi, '\n')
+                .replace(/<br\s*\/?>/gi, '\n')
+                .replace(/<[^>]+>/g, ' ')
+                .replace(/&nbsp;/gi, ' ')
+                .replace(/&amp;/gi, '&')
+                .replace(/&lt;/gi, '<')
+                .replace(/&gt;/gi, '>')
+                .replace(/&quot;/gi, '"')
+                .replace(/&#39;/gi, "'")
+                .replace(/[ \t]+\n/g, '\n')
+                .replace(/\n[ \t]+/g, '\n')
+                .replace(/[ \t]{2,}/g, ' ')
+                .replace(/\n{3,}/g, '\n\n')
+                .trim();
+        }
+
         function updateCopilotDocScannerCard(stageIdx, co) {
             const card = document.getElementById('copilot-doc-scanner-card');
             const badge = document.getElementById('copilot-doc-scan-badge');
@@ -9191,10 +9214,10 @@
             if (isResumeStage) {
                 head.textContent = fullName.toUpperCase();
                 sub.textContent = `${roleTitle}${co ? ` • Tailored for ${co}` : ''}`;
-                const rawResume = (copilotDocsCache && copilotDocsCache.resumeText)
+                const rawResume = cleanDocHtmlToText((copilotDocsCache && copilotDocsCache.resumeText)
                     || userProfile?.master_resume
                     || userProfile?.resume_text
-                    || '';
+                    || '');
                 const lines = String(rawResume || '')
                     .replace(/\r\n/g, '\n')
                     .split('\n')
@@ -9207,7 +9230,7 @@
             } else {
                 head.textContent = co ? `TO: ${co.toUpperCase()} HIRING TEAM` : 'COVER LETTER';
                 sub.textContent = `RE: ${roleTitle} • From ${fullName}`;
-                const rawCover = (copilotDocsCache && copilotDocsCache.coverLetterText) || '';
+                const rawCover = cleanDocHtmlToText((copilotDocsCache && copilotDocsCache.coverLetterText) || '');
                 const coverLines = String(rawCover || '')
                     .replace(/\r\n/g, '\n')
                     .split('\n')
@@ -10406,7 +10429,7 @@
                 <button type="button" onclick="closeCopilotDocModal()" style="border:1px solid #e4e4e7;background:#fff;color:#3f3f46;border-radius:8px;padding:0.3rem 0.65rem;font-size:0.78rem;font-weight:700;cursor:pointer;">Close</button>
             </div>
             <div id="copilot-doc-view-wrap" style="display:none;flex:1;min-height:0;flex-direction:column;gap:0.5rem;padding-top:0.65rem;">
-                <iframe id="copilot-doc-iframe" style="flex:1;width:100%;border:1px solid #e4e4e7;border-radius:10px;background:#f4f4f5;"></iframe>
+                <div id="copilot-doc-preview" style="flex:1;width:100%;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;border:1px solid #e4e4e7;border-radius:10px;background:#ffffff;padding:1rem;font-size:0.84rem;line-height:1.5;color:#111827;word-wrap:break-word;overflow-wrap:anywhere;"></div>
                 <a id="copilot-doc-open-link" href="#" target="_blank" rel="noopener" style="align-self:flex-end;font-size:0.78rem;font-weight:700;color:#059669;text-decoration:none;">Open PDF in new tab ↗</a>
             </div>
             <div id="copilot-doc-edit-wrap" style="display:none;flex:1;min-height:0;flex-direction:column;gap:0.6rem;padding-top:0.65rem;">
@@ -10553,25 +10576,57 @@
         function openCopilotDocViewer(docType) {
             if (!copilotDocsCache) return;
             const url = docType === 'cover_letter' ? copilotDocsCache.coverLetterUrl : copilotDocsCache.resumeUrl;
-            if (!url) return;
+            const rawText = cleanDocHtmlToText(docType === 'cover_letter' ? (copilotDocsCache.coverLetterText || '') : (copilotDocsCache.resumeText || ''));
+            if (!url && !rawText) return;
             const m = document.getElementById('copilot-doc-modal');
             const title = document.getElementById('copilot-doc-modal-title');
             const viewWrap = document.getElementById('copilot-doc-view-wrap');
             const editWrap = document.getElementById('copilot-doc-edit-wrap');
-            const iframe = document.getElementById('copilot-doc-iframe');
+            const preview = document.getElementById('copilot-doc-preview');
             const openLink = document.getElementById('copilot-doc-open-link');
-            if (title) title.textContent = docType === 'cover_letter' ? 'Tailored Cover Letter (PDF)' : 'Tailored Resume (PDF)';
+            if (title) title.textContent = docType === 'cover_letter' ? 'Tailored Cover Letter' : 'Tailored Resume';
             if (editWrap) editWrap.style.display = 'none';
             if (viewWrap) viewWrap.style.display = 'flex';
-            if (iframe) iframe.src = url;
-            if (openLink) openLink.href = url;
+            if (preview) {
+                preview.innerHTML = '';
+                const lines = rawText.replace(/\r\n/g, '\n').split('\n');
+                lines.forEach((rawLine, idx) => {
+                    const line = rawLine.trim();
+                    if (!line) {
+                        const sp = document.createElement('div');
+                        sp.style.height = '6px';
+                        preview.appendChild(sp);
+                        return;
+                    }
+                    if (idx === 0) {
+                        const h1 = document.createElement('div');
+                        h1.textContent = line;
+                        h1.style.cssText = 'font-size:1rem;font-weight:800;color:#09090b;margin-bottom:2px;';
+                        preview.appendChild(h1);
+                    } else if (line.length <= 48 && line === line.toUpperCase() && /[A-Z]/.test(line)) {
+                        const h2 = document.createElement('div');
+                        h2.textContent = line;
+                        h2.style.cssText = 'font-size:0.78rem;font-weight:800;letter-spacing:0.04em;color:#0f172a;border-bottom:1px solid #e4e4e7;padding-bottom:2px;margin:10px 0 5px;';
+                        preview.appendChild(h2);
+                    } else {
+                        const p = document.createElement('div');
+                        p.textContent = line;
+                        p.style.cssText = /^[-•*]/.test(line) ? 'margin:0 0 3px 6px;' : 'margin:0 0 4px;';
+                        preview.appendChild(p);
+                    }
+                });
+            }
+            if (openLink) {
+                openLink.style.display = url ? 'inline' : 'none';
+                if (url) openLink.href = url;
+            }
             if (m) m.classList.add('active');
         }
 
         function openCopilotDocEditor(docType) {
             if (!copilotDocsCache) return;
             copilotActiveEditDocType = docType;
-            const txt = docType === 'cover_letter' ? (copilotDocsCache.coverLetterText || '') : (copilotDocsCache.resumeText || '');
+            const txt = cleanDocHtmlToText(docType === 'cover_letter' ? (copilotDocsCache.coverLetterText || '') : (copilotDocsCache.resumeText || ''));
             const m = document.getElementById('copilot-doc-modal');
             const title = document.getElementById('copilot-doc-modal-title');
             const viewWrap = document.getElementById('copilot-doc-view-wrap');
