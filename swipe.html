@@ -4855,7 +4855,9 @@
                 const versionRaw = localStorage.getItem(`deckCacheVersion_${userId}`);
                 if (parseInt(versionRaw, 10) !== DECK_CACHE_VERSION) return null;
                 const savedAt = parseInt(localStorage.getItem(`deckSavedAt_${userId}`) || '0', 10);
-                if (!savedAt || (Date.now() - savedAt) > 60 * 1000) {
+                // Keep cached deck for 24h (profile edits invalidate immediately via deckFilterSig,
+                // and match-pool-jobs still refreshes silently in the background on every visit).
+                if (!savedAt || (Date.now() - savedAt) > 24 * 60 * 60 * 1000) {
                     localStorage.removeItem(`deckJobs_${userId}`);
                     localStorage.removeItem(`deckIndex_${userId}`);
                     return null;
@@ -9088,7 +9090,7 @@
             const footer = document.getElementById('copilot-footer');
             if (!footer) return;
             const isSaved = copilotCurrentSession && isCopilotSavedStatus(copilotCurrentSession.status);
-            footer.style.display = (copilotActiveTab === 'edit' || isSaved) ? 'flex' : 'none';
+            footer.style.display = isSaved ? 'flex' : 'none';
         }
 
         async function switchCopilotTab(tab) {
