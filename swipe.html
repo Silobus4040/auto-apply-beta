@@ -9113,6 +9113,9 @@
                 editBtn.style.background = tab === 'edit' ? '#18181b' : '#f4f4f5';
                 editBtn.style.color = tab === 'edit' ? '#fff' : '#3f3f46';
             }
+            if (tab === 'edit' && copilotCurrentSession) {
+                loadCopilotDocs(copilotCurrentSession);
+            }
             if (tab === 'live' && copilotCurrentSession) {
                 await applyCopilotEdits();
             }
@@ -9290,6 +9293,10 @@
             copilotMinimizedSessionId = null;
             copilotCurrentSession = session;
             if (!isSameOpenSession) {
+                copilotDocsCache = null;
+                copilotDocsSessionId = null;
+                const dBar = document.getElementById('copilot-docs-bar');
+                if (dBar) { dBar.style.display = 'none'; dBar.innerHTML = ''; }
                 copilotHasVideoFrame = false;
                 copilotLastFrameSrc = null;
                 copilotLastAutoEditKey = null;
@@ -9549,7 +9556,7 @@
                         reader.onload = () => {
                             const result = String(reader.result || '');
                             const b64 = result.includes(',') ? result.split(',')[1] : result;
-                            copilotWs.send(JSON.stringify({ type: 'upload_file', fieldKey: f.key, name: file.name, data: b64 }));
+                            copilotWs.send(JSON.stringify({ type: 'upload_file', targetKey: f.key, fieldKey: f.key, name: file.name, data: b64 }));
                             statusSpan.textContent = `📎 ${file.name}`;
                             statusSpan.style.color = '#047857';
                             statusSpan.style.fontWeight = '600';
@@ -10274,11 +10281,32 @@
                     <span style="font-size:0.78rem;color:#52525b;">Edits save automatically</span>
                     <span id="copilot-edit-save-status" style="font-size:0.76rem;font-weight:700;color:#047857;"></span>
                 </div>
+                <div id="copilot-docs-bar" style="display:none;padding:0.65rem 0.85rem;border-bottom:1px solid #e4e4e7;background:#fafafa;flex-shrink:0;flex-direction:column;gap:0.5rem;"></div>
                 <div id="copilot-fields-list" style="flex:1;min-height:0;overflow-y:auto;padding:0.75rem 0.85rem;"></div>
             </div>
             </div>
             <div id="copilot-footer" style="display:none;gap:0.5rem;padding:0.65rem 0.85rem;border-top:1px solid #e4e4e7;background:#fff;flex-shrink:0;">
                 <button type="button" id="copilot-submit-btn" onclick="sendCopilotCommand('submit')" style="flex:1;border:none;background:#059669;color:#fff;border-radius:10px;padding:0.65rem;font-weight:700;cursor:pointer;">✓ Submit Application</button>
+            </div>
+        </div>
+    </div>
+    <!-- Tailored Document View / Inline Edit Modal -->
+    <div id="copilot-doc-modal" class="modal-overlay" onclick="if(event.target===this) closeCopilotDocModal();" style="z-index:10020;">
+        <div class="modal-content" style="max-width:640px;width:96vw;height:88dvh;display:flex;flex-direction:column;padding:1rem;border-radius:16px;background:#fff;box-shadow:0 20px 50px rgba(0,0,0,0.28);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding-bottom:0.65rem;border-bottom:1px solid #e4e4e7;flex-shrink:0;">
+                <h3 id="copilot-doc-modal-title" style="margin:0;font-size:0.98rem;font-weight:800;color:#09090b;">Tailored Document</h3>
+                <button type="button" onclick="closeCopilotDocModal()" style="border:1px solid #e4e4e7;background:#fff;color:#3f3f46;border-radius:8px;padding:0.3rem 0.65rem;font-size:0.78rem;font-weight:700;cursor:pointer;">Close</button>
+            </div>
+            <div id="copilot-doc-view-wrap" style="display:none;flex:1;min-height:0;flex-direction:column;gap:0.5rem;padding-top:0.65rem;">
+                <iframe id="copilot-doc-iframe" style="flex:1;width:100%;border:1px solid #e4e4e7;border-radius:10px;background:#f4f4f5;"></iframe>
+                <a id="copilot-doc-open-link" href="#" target="_blank" rel="noopener" style="align-self:flex-end;font-size:0.78rem;font-weight:700;color:#059669;text-decoration:none;">Open PDF in new tab ↗</a>
+            </div>
+            <div id="copilot-doc-edit-wrap" style="display:none;flex:1;min-height:0;flex-direction:column;gap:0.6rem;padding-top:0.65rem;">
+                <textarea id="copilot-doc-textarea" style="flex:1;width:100%;box-sizing:border-box;border:1px solid #d4d4d8;border-radius:10px;padding:0.75rem;font-size:0.84rem;line-height:1.45;font-family:inherit;resize:none;"></textarea>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;flex-shrink:0;">
+                    <span id="copilot-doc-edit-status" style="font-size:0.76rem;color:#52525b;"></span>
+                    <button type="button" id="copilot-doc-save-btn" onclick="saveAndRegenerateCopilotDoc()" style="border:none;background:#059669;color:#fff;border-radius:10px;padding:0.55rem 1rem;font-size:0.82rem;font-weight:700;cursor:pointer;">Save &amp; Update PDF</button>
+                </div>
             </div>
         </div>
     </div>
@@ -10318,6 +10346,172 @@
                 refreshIncompleteAppsBadge(rows || []);
             } catch {}
         }
+        let copilotDocsCache = null;
+        let copilotDocsSessionId = null;
+        let copilotActiveEditDocType = null;
+
+        function closeCopilotDocModal() {
+            const m = document.getElementById('copilot-doc-modal');
+            if (m) m.classList.remove('active');
+        }
+
+        function renderCopilotDocsBar() {
+            const bar = document.getElementById('copilot-docs-bar');
+            if (!bar || !copilotDocsCache) return;
+            const fList = Array.isArray(copilotCurrentSession && copilotCurrentSession.fields_json) ? copilotCurrentSession.fields_json : [];
+            const hasCoverLetterTextarea = fList.some(f => f && f.type === 'textarea' && /cover\s*letter/i.test(String(f.label || '')));
+            const showResume = Boolean(copilotDocsCache.resumeUrl || copilotDocsCache.resumeText);
+            const showCoverPdf = !hasCoverLetterTextarea && Boolean(copilotDocsCache.coverLetterUrl);
+            if (!showResume && !showCoverPdf) {
+                bar.style.display = 'none';
+                bar.innerHTML = '';
+                return;
+            }
+            const makeRow = (title, docType, hasUrl, hasText) => {
+                const row = document.createElement('div');
+                row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding:0.45rem 0.65rem;border:1px solid #e4e4e7;border-radius:10px;background:#fff;';
+                const left = document.createElement('div');
+                left.style.cssText = 'font-size:0.8rem;font-weight:700;color:#18181b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+                left.textContent = title;
+                const btns = document.createElement('div');
+                btns.style.cssText = 'display:flex;gap:0.4rem;flex-shrink:0;';
+                if (hasUrl) {
+                    const vBtn = document.createElement('button');
+                    vBtn.type = 'button';
+                    vBtn.textContent = '👁 View';
+                    vBtn.style.cssText = 'border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:7px;padding:0.28rem 0.58rem;font-size:0.74rem;font-weight:700;cursor:pointer;';
+                    vBtn.onclick = () => openCopilotDocViewer(docType);
+                    btns.appendChild(vBtn);
+                }
+                if (hasText) {
+                    const eBtn = document.createElement('button');
+                    eBtn.type = 'button';
+                    eBtn.textContent = '✏️ Edit';
+                    eBtn.style.cssText = 'border:none;background:#18181b;color:#fff;border-radius:7px;padding:0.28rem 0.62rem;font-size:0.74rem;font-weight:700;cursor:pointer;';
+                    eBtn.onclick = () => openCopilotDocEditor(docType);
+                    btns.appendChild(eBtn);
+                }
+                row.appendChild(left);
+                row.appendChild(btns);
+                return row;
+            };
+            bar.innerHTML = '<div style="font-size:0.7rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:#71717a;">Tailored Documents</div>';
+            if (showResume) bar.appendChild(makeRow('📄 Tailored Resume', 'resume', Boolean(copilotDocsCache.resumeUrl), Boolean(copilotDocsCache.resumeText)));
+            if (showCoverPdf) bar.appendChild(makeRow('📄 Tailored Cover Letter', 'cover_letter', Boolean(copilotDocsCache.coverLetterUrl), Boolean(copilotDocsCache.coverLetterText)));
+            bar.style.display = 'flex';
+        }
+
+        async function loadCopilotDocs(session) {
+            if (!session || !session.id || !cachedUserId || !session.stream_token) return;
+            if (copilotDocsSessionId === session.id && copilotDocsCache) {
+                renderCopilotDocsBar();
+                return;
+            }
+            try {
+                const res = await fetch('https://n8n.leadscompass.ai/copilot-doc-info', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        sessionId: session.id,
+                        userId: cachedUserId,
+                        streamToken: session.stream_token,
+                    }),
+                });
+                if (!res.ok) return;
+                copilotDocsCache = await res.json();
+                copilotDocsSessionId = session.id;
+                renderCopilotDocsBar();
+            } catch {}
+        }
+
+        function openCopilotDocViewer(docType) {
+            if (!copilotDocsCache) return;
+            const url = docType === 'cover_letter' ? copilotDocsCache.coverLetterUrl : copilotDocsCache.resumeUrl;
+            if (!url) return;
+            const m = document.getElementById('copilot-doc-modal');
+            const title = document.getElementById('copilot-doc-modal-title');
+            const viewWrap = document.getElementById('copilot-doc-view-wrap');
+            const editWrap = document.getElementById('copilot-doc-edit-wrap');
+            const iframe = document.getElementById('copilot-doc-iframe');
+            const openLink = document.getElementById('copilot-doc-open-link');
+            if (title) title.textContent = docType === 'cover_letter' ? 'Tailored Cover Letter (PDF)' : 'Tailored Resume (PDF)';
+            if (editWrap) editWrap.style.display = 'none';
+            if (viewWrap) viewWrap.style.display = 'flex';
+            if (iframe) iframe.src = url;
+            if (openLink) openLink.href = url;
+            if (m) m.classList.add('active');
+        }
+
+        function openCopilotDocEditor(docType) {
+            if (!copilotDocsCache) return;
+            copilotActiveEditDocType = docType;
+            const txt = docType === 'cover_letter' ? (copilotDocsCache.coverLetterText || '') : (copilotDocsCache.resumeText || '');
+            const m = document.getElementById('copilot-doc-modal');
+            const title = document.getElementById('copilot-doc-modal-title');
+            const viewWrap = document.getElementById('copilot-doc-view-wrap');
+            const editWrap = document.getElementById('copilot-doc-edit-wrap');
+            const ta = document.getElementById('copilot-doc-textarea');
+            const st = document.getElementById('copilot-doc-edit-status');
+            if (title) title.textContent = docType === 'cover_letter' ? 'Edit Tailored Cover Letter' : 'Edit Tailored Resume';
+            if (viewWrap) viewWrap.style.display = 'none';
+            if (editWrap) editWrap.style.display = 'flex';
+            if (ta) ta.value = txt;
+            if (st) st.textContent = 'Edits will regenerate the PDF and update the live form.';
+            if (m) m.classList.add('active');
+        }
+
+        async function saveAndRegenerateCopilotDoc() {
+            if (!copilotCurrentSession || !copilotActiveEditDocType) return;
+            const ta = document.getElementById('copilot-doc-textarea');
+            const btn = document.getElementById('copilot-doc-save-btn');
+            const st = document.getElementById('copilot-doc-edit-status');
+            const contentText = String(ta ? ta.value : '').trim();
+            if (!contentText) return;
+            if (btn) { btn.disabled = true; btn.textContent = 'Regenerating PDF...'; }
+            if (st) st.textContent = 'Building updated PDF...';
+            try {
+                const res = await fetch('https://n8n.leadscompass.ai/copilot-regenerate-doc', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        sessionId: copilotCurrentSession.id,
+                        userId: cachedUserId,
+                        streamToken: copilotCurrentSession.stream_token,
+                        docType: copilotActiveEditDocType,
+                        contentText,
+                    }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.pdfBase64) throw new Error(data.error || 'Failed to regenerate PDF');
+
+                const bytes = Uint8Array.from(atob(data.pdfBase64), c => c.charCodeAt(0));
+                const blobUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+                if (copilotActiveEditDocType === 'cover_letter') {
+                    copilotDocsCache.coverLetterText = contentText;
+                    copilotDocsCache.coverLetterUrl = blobUrl;
+                } else {
+                    copilotDocsCache.resumeText = contentText;
+                    copilotDocsCache.resumeUrl = blobUrl;
+                }
+
+                if (copilotWs && copilotWs.readyState === 1) {
+                    copilotWs.send(JSON.stringify({
+                        type: 'upload_file',
+                        targetDoc: copilotActiveEditDocType,
+                        name: data.fileName || 'Updated_Document.pdf',
+                        data: data.pdfBase64,
+                    }));
+                }
+                if (st) st.textContent = '✓ PDF updated & uploaded to live form!';
+                renderCopilotDocsBar();
+                setTimeout(() => closeCopilotDocModal(), 900);
+            } catch (e) {
+                if (st) st.textContent = `Error: ${e.message}`;
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = 'Save & Update PDF'; }
+            }
+        }
+
         function closeIncompleteAppsModal() {
             const m = document.getElementById('incomplete-apps-modal');
             if (m) m.classList.remove('active');
