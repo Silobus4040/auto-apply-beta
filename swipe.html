@@ -9181,6 +9181,10 @@
         }
 
         function updateCopilotDocScannerCard(stageIdx, co) {
+            const waitEl = document.getElementById('copilot-waiting-overlay');
+            const waitIcon = waitEl && waitEl.querySelector('div:nth-child(1)');
+            const waitMsg = waitEl && waitEl.querySelector('div:nth-child(2)');
+            const waitSub = waitEl && waitEl.querySelector('div:nth-child(3)');
             const card = document.getElementById('copilot-doc-scanner-card');
             const badge = document.getElementById('copilot-doc-scan-badge');
             const head = document.getElementById('copilot-doc-scan-head');
@@ -9193,8 +9197,22 @@
             const isCoverStage = stageIdx === 3 || stageIdx === 5;
             if (!isResumeStage && !isCoverStage) {
                 card.style.display = 'none';
+                if (waitEl) {
+                    waitEl.style.padding = '1.25rem';
+                    waitEl.style.background = 'rgba(24,24,27,0.96)';
+                }
+                if (waitIcon) waitIcon.style.display = '';
+                if (waitMsg) waitMsg.style.display = '';
+                if (waitSub) waitSub.style.display = '';
                 return;
             }
+            if (waitEl) {
+                waitEl.style.padding = '0';
+                waitEl.style.background = '#ffffff';
+            }
+            if (waitIcon) waitIcon.style.display = 'none';
+            if (waitMsg) waitMsg.style.display = 'none';
+            if (waitSub) waitSub.style.display = 'none';
             const isDone = stageIdx === 4 || stageIdx === 5;
             const fullName = [userProfile?.first_name, userProfile?.last_name].filter(Boolean).join(' ')
                 || userProfile?.full_name || 'Candidate';
@@ -10406,7 +10424,7 @@
                 <div style="font-size:1.35rem;margin-bottom:0.25rem;flex-shrink:0;">🧑‍✈️</div>
                 <div style="font-weight:700;font-size:0.92rem;flex-shrink:0;">Rover is tailoring your resume & cover letter...</div>
                 <div style="font-size:0.74rem;color:#a1a1aa;margin-top:0.2rem;flex-shrink:0;">Usually takes under 1 minute. Your answers will appear automatically.</div>
-                <div id="copilot-doc-scanner-card" style="display:none;position:relative;overflow:hidden;width:100%;flex:1;min-height:0;margin-top:0.75rem;background:#ffffff;color:#0f172a;border-radius:12px;padding:1rem 1.05rem;text-align:left;box-sizing:border-box;box-shadow:0 14px 34px rgba(0,0,0,0.42);border:1px solid rgba(59,130,246,0.35);">
+                <div id="copilot-doc-scanner-card" style="display:none;position:relative;overflow:hidden;width:100%;height:100%;flex:1;min-height:0;margin:0;background:#ffffff;color:#0f172a;border-radius:0;padding:1rem 1.05rem;text-align:left;box-sizing:border-box;border:none;">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;margin-bottom:0.35rem;">
                         <span id="copilot-doc-scan-head" style="font-size:0.82rem;font-weight:800;letter-spacing:0.04em;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">RESUME</span>
                         <span id="copilot-doc-scan-badge" style="font-size:0.64rem;font-weight:800;padding:0.16rem 0.5rem;border-radius:999px;background:#dbeafe;color:#1d4ed8;white-space:nowrap;flex-shrink:0;">TAILORING</span>
@@ -10544,14 +10562,16 @@
                 const btns = document.createElement('div');
                 btns.style.cssText = 'display:flex;gap:0.4rem;flex-shrink:0;';
                 if (hasUrl) {
-                    const vBtn = document.createElement('button');
-                    vBtn.type = 'button';
-                    vBtn.textContent = '👁 View';
-                    vBtn.style.cssText = 'border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:7px;padding:0.28rem 0.58rem;font-size:0.74rem;font-weight:700;cursor:pointer;';
-                    vBtn.onclick = () => openCopilotDocViewer(docType);
-                    btns.appendChild(vBtn);
+                    const vLink = document.createElement('a');
+                    const docUrl = docType === 'cover_letter' ? copilotDocsCache.coverLetterUrl : copilotDocsCache.resumeUrl;
+                    vLink.href = docUrl;
+                    vLink.target = '_blank';
+                    vLink.rel = 'noopener';
+                    vLink.textContent = '👁 View PDF';
+                    vLink.style.cssText = 'border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:7px;padding:0.28rem 0.62rem;font-size:0.74rem;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;';
+                    btns.appendChild(vLink);
                 }
-                if (hasText) {
+                if (hasText && docType !== 'resume') {
                     const eBtn = document.createElement('button');
                     eBtn.type = 'button';
                     eBtn.textContent = '✏️ Edit';
@@ -10564,8 +10584,8 @@
                 return row;
             };
             bar.innerHTML = '<div style="font-size:0.7rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:#71717a;">Tailored Documents</div>';
-            if (showResume) bar.appendChild(makeRow('📄 Tailored Resume', 'resume', Boolean(copilotDocsCache.resumeUrl), Boolean(copilotDocsCache.resumeText)));
-            if (showCoverPdf) bar.appendChild(makeRow('📄 Tailored Cover Letter', 'cover_letter', Boolean(copilotDocsCache.coverLetterUrl), Boolean(copilotDocsCache.coverLetterText)));
+            if (showResume) bar.appendChild(makeRow('📄 Tailored Resume (PDF)', 'resume', Boolean(copilotDocsCache.resumeUrl), false));
+            if (showCoverPdf) bar.appendChild(makeRow('📄 Tailored Cover Letter (PDF)', 'cover_letter', Boolean(copilotDocsCache.coverLetterUrl), false));
             bar.style.display = 'flex';
         }
 
