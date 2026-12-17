@@ -9307,6 +9307,7 @@
             }
             updateCopilotModalState(session);
             connectCopilotStream(session);
+            loadCopilotDocs(session);
         }
 
         function closeCopilotModal() {
@@ -9551,6 +9552,20 @@
                     fileInp.onchange = (evt) => {
                         const file = evt.target?.files?.[0];
                         if (!file || !copilotWs || copilotWs.readyState !== 1) return;
+                        const isImage = (file.type && file.type.startsWith('image/')) || /\.(jpe?g|png|gif|webp)$/i.test(file.name || '') || /photo|avatar/i.test(f.label || '');
+                        if (isImage) {
+                            openCopilotPhotoCropper(file, (croppedBase64, croppedName) => {
+                                if (!copilotWs || copilotWs.readyState !== 1) return;
+                                statusSpan.textContent = `Uploading ${croppedName}...`;
+                                copilotWs.send(JSON.stringify({ type: 'upload_file', targetKey: f.key, fieldKey: f.key, isPhoto: true, name: croppedName, data: croppedBase64 }));
+                                statusSpan.textContent = `📎 ${croppedName}`;
+                                statusSpan.style.color = '#047857';
+                                statusSpan.style.fontWeight = '600';
+                                pickLbl.childNodes[0].nodeValue = 'Replace';
+                            });
+                            evt.target.value = '';
+                            return;
+                        }
                         statusSpan.textContent = `Uploading ${file.name}...`;
                         const reader = new FileReader();
                         reader.onload = () => {
@@ -10310,6 +10325,24 @@
             </div>
         </div>
     </div>
+    <!-- Photo Cropper Modal (Review & Edit) -->
+    <div id="copilot-crop-modal" class="modal-overlay" onclick="if(event.target===this) closeCopilotPhotoCropper();" style="z-index:10030;">
+        <div class="modal-content" style="max-width:380px;width:94vw;display:flex;flex-direction:column;gap:0.75rem;padding:1.1rem;border-radius:16px;background:#fff;box-shadow:0 20px 50px rgba(0,0,0,0.3);">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+                <h3 style="margin:0;font-size:0.96rem;font-weight:800;color:#09090b;">Fit &amp; Crop Photo</h3>
+                <button type="button" onclick="closeCopilotPhotoCropper()" style="border:1px solid #e4e4e7;background:#fff;color:#3f3f46;border-radius:8px;padding:0.25rem 0.6rem;font-size:0.76rem;font-weight:700;cursor:pointer;">Cancel</button>
+            </div>
+            <div style="font-size:0.76rem;color:#71717a;">Drag to position your face inside the circle, then zoom to fit.</div>
+            <div style="position:relative;width:260px;height:260px;margin:0 auto;border-radius:14px;overflow:hidden;background:#18181b;touch-action:none;">
+                <canvas id="copilot-crop-canvas" width="260" height="260" style="width:260px;height:260px;display:block;cursor:grab;touch-action:none;"></canvas>
+            </div>
+            <div style="display:flex;align-items:center;gap:0.6rem;">
+                <span style="font-size:0.74rem;font-weight:700;color:#52525b;">Zoom</span>
+                <input id="copilot-crop-zoom" type="range" min="1" max="3" step="0.05" value="1" style="flex:1;accent-color:#059669;">
+            </div>
+            <button type="button" id="copilot-crop-confirm-btn" onclick="confirmCopilotPhotoCrop()" style="width:100%;border:none;background:#059669;color:#fff;border-radius:10px;padding:0.65rem;font-size:0.85rem;font-weight:700;cursor:pointer;">Upload Photo</button>
+        </div>
+    </div>
     <!-- Incomplete Applications Modal -->
     <div id="incomplete-apps-modal" class="modal-overlay" onclick="if(event.target===this) closeIncompleteAppsModal();" style="z-index:9998;">
         <div class="modal-content" style="max-width:520px;width:95vw;max-height:85vh;display:flex;flex-direction:column;padding:1.25rem;border-radius:18px;background:#fff;box-shadow:0 20px 50px rgba(0,0,0,0.22);">
@@ -10510,6 +10543,120 @@
             } finally {
                 if (btn) { btn.disabled = false; btn.textContent = 'Save & Update PDF'; }
             }
+        }
+
+        let copilotCropState = null;
+
+        function closeCopilotPhotoCropper() {
+            const m = document.getElementById('copilot-crop-modal');
+            if (m) m.classList.remove('active');
+            copilotCropState = null;
+        }
+
+        function drawCopilotCropCanvas() {
+            if (!copilotCropState) return;
+            const canvas = document.getElementById('copilot-crop-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const { img, scale, baseScale, ox, oy } = copilotCropState;
+            const s = baseScale * scale;
+            const dw = img.width * s;
+            const dh = img.height * s;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#18181b';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, (canvas.width - dw) / 2 + ox, (canvas.height - dh) / 2 + oy, dw, dh);
+            // Dark overlay outside circle guide
+            ctx.save();
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            ctx.beginPath();
+            ctx.rect(0, 0, canvas.width, canvas.height);
+            ctx.arc(canvas.width / 2, canvas.height / 2, 112, 0, Math.PI * 2, true);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(canvas.width / 2, canvas.height / 2, 112, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function openCopilotPhotoCropper(file, onDone) {
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    const size = 260;
+                    const baseScale = Math.max(size / img.width, size / img.height);
+                    copilotCropState = {
+                        img,
+                        baseScale,
+                        scale: 1,
+                        ox: 0,
+                        oy: 0,
+                        fileName: (file.name || 'photo.jpg').replace(/\.[^.]+$/, '') + '_cropped.jpg',
+                        onDone,
+                        dragging: false,
+                        lx: 0,
+                        ly: 0,
+                    };
+                    const zoomEl = document.getElementById('copilot-crop-zoom');
+                    if (zoomEl) {
+                        zoomEl.value = '1';
+                        zoomEl.oninput = () => {
+                            if (!copilotCropState) return;
+                            copilotCropState.scale = parseFloat(zoomEl.value) || 1;
+                            drawCopilotCropCanvas();
+                        };
+                    }
+                    const canvas = document.getElementById('copilot-crop-canvas');
+                    if (canvas && !canvas.dataset.boundCrop) {
+                        canvas.dataset.boundCrop = '1';
+                        const start = (x, y) => { if (!copilotCropState) return; copilotCropState.dragging = true; copilotCropState.lx = x; copilotCropState.ly = y; };
+                        const move = (x, y) => {
+                            if (!copilotCropState || !copilotCropState.dragging) return;
+                            copilotCropState.ox += (x - copilotCropState.lx);
+                            copilotCropState.oy += (y - copilotCropState.ly);
+                            copilotCropState.lx = x;
+                            copilotCropState.ly = y;
+                            drawCopilotCropCanvas();
+                        };
+                        const end = () => { if (copilotCropState) copilotCropState.dragging = false; };
+                        canvas.addEventListener('mousedown', (e) => start(e.clientX, e.clientY));
+                        window.addEventListener('mousemove', (e) => move(e.clientX, e.clientY));
+                        window.addEventListener('mouseup', end);
+                        canvas.addEventListener('touchstart', (e) => { if (e.touches[0]) { e.preventDefault(); start(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
+                        canvas.addEventListener('touchmove', (e) => { if (e.touches[0]) { e.preventDefault(); move(e.touches[0].clientX, e.touches[0].clientY); } }, { passive: false });
+                        canvas.addEventListener('touchend', end);
+                    }
+                    drawCopilotCropCanvas();
+                    const m = document.getElementById('copilot-crop-modal');
+                    if (m) m.classList.add('active');
+                };
+                img.src = String(reader.result || '');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function confirmCopilotPhotoCrop() {
+            if (!copilotCropState) return;
+            const { img, baseScale, scale, ox, oy, fileName, onDone } = copilotCropState;
+            const outSize = 600;
+            const ratio = outSize / 260;
+            const out = document.createElement('canvas');
+            out.width = outSize;
+            out.height = outSize;
+            const ctx = out.getContext('2d');
+            const s = baseScale * scale * ratio;
+            const dw = img.width * s;
+            const dh = img.height * s;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, outSize, outSize);
+            ctx.drawImage(img, (outSize - dw) / 2 + ox * ratio, (outSize - dh) / 2 + oy * ratio, dw, dh);
+            const dataUrl = out.toDataURL('image/jpeg', 0.88);
+            const b64 = dataUrl.split(',')[1];
+            closeCopilotPhotoCropper();
+            if (typeof onDone === 'function') onDone(b64, fileName);
         }
 
         function closeIncompleteAppsModal() {
