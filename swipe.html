@@ -9382,6 +9382,10 @@
 
         function openCopilotPendingModal(job) {
             copilotCurrentSession = null;
+            copilotDocsCache = null;
+            copilotDocsSessionId = null;
+            const dBar = document.getElementById('copilot-docs-bar');
+            if (dBar) { dBar.style.display = 'none'; dBar.innerHTML = ''; }
             copilotPendingCompany = job?.company_name || job?.company || '';
             copilotPendingJobTitle = job?.title || job?.job_title || '';
             const modal = document.getElementById('copilot-modal');
