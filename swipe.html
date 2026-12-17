@@ -9154,7 +9154,71 @@
         let copilotWaitStartedAt = 0;
         let copilotSessionReadyAt = 0;
         let copilotPendingCompany = '';
+        let copilotPendingJobTitle = '';
         let copilotLastWaitStage = -1;
+
+        function updateCopilotDocScannerCard(stageIdx, co) {
+            const card = document.getElementById('copilot-doc-scanner-card');
+            const badge = document.getElementById('copilot-doc-scan-badge');
+            const head = document.getElementById('copilot-doc-scan-head');
+            const sub = document.getElementById('copilot-doc-scan-sub');
+            const body = document.getElementById('copilot-doc-scan-body');
+            const beam = document.getElementById('copilot-doc-scan-beam');
+            if (!card || !badge || !head || !sub || !body || !beam) return;
+
+            const isResumeStage = stageIdx === 2 || stageIdx === 4;
+            const isCoverStage = stageIdx === 3 || stageIdx === 5;
+            if (!isResumeStage && !isCoverStage) {
+                card.style.display = 'none';
+                return;
+            }
+            const isDone = stageIdx === 4 || stageIdx === 5;
+            const fullName = [userProfile?.first_name, userProfile?.last_name].filter(Boolean).join(' ')
+                || userProfile?.full_name || 'Candidate';
+            const roleTitle = (copilotCurrentSession && copilotCurrentSession.job_title)
+                || copilotPendingJobTitle
+                || userProfile?.target_job_titles
+                || 'Target Role';
+
+            card.style.display = 'block';
+            beam.style.display = isDone ? 'none' : 'block';
+            badge.textContent = isDone
+                ? (isResumeStage ? '✓ RESUME READY' : '✓ COVER LETTER READY')
+                : (isResumeStage ? 'TAILORING RESUME' : 'TAILORING COVER LETTER');
+            badge.style.background = isDone ? '#dcfce7' : '#dbeafe';
+            badge.style.color = isDone ? '#166534' : '#1d4ed8';
+
+            if (isResumeStage) {
+                head.textContent = fullName.toUpperCase();
+                sub.textContent = `${roleTitle}${co ? ` • Tailored for ${co}` : ''}`;
+                const rawResume = (copilotDocsCache && copilotDocsCache.resumeText)
+                    || userProfile?.master_resume
+                    || userProfile?.resume_text
+                    || '';
+                const lines = String(rawResume || '')
+                    .replace(/\r\n/g, '\n')
+                    .split('\n')
+                    .map(l => l.trim())
+                    .filter(Boolean)
+                    .slice(0, 8);
+                body.textContent = lines.length
+                    ? lines.join('\n')
+                    : `SUMMARY\nAligning key achievements, tools, and domain experience for ${roleTitle}${co ? ` at ${co}` : ''}.\n\nCORE SKILLS & IMPACT\n• Quantifiable outcomes matched to job requirements\n• ATS-optimized keywords & role alignment`;
+            } else {
+                head.textContent = co ? `TO: ${co.toUpperCase()} HIRING TEAM` : 'COVER LETTER';
+                sub.textContent = `RE: ${roleTitle} • From ${fullName}`;
+                const rawCover = (copilotDocsCache && copilotDocsCache.coverLetterText) || '';
+                const coverLines = String(rawCover || '')
+                    .replace(/\r\n/g, '\n')
+                    .split('\n')
+                    .map(l => l.trim())
+                    .filter(Boolean)
+                    .slice(0, 7);
+                body.textContent = coverLines.length
+                    ? coverLines.join('\n')
+                    : `Dear ${co || 'Hiring'} Team,\n\nI am excited to apply for the ${roleTitle} position${co ? ` at ${co}` : ''}. Drawing on my relevant experience and measurable results, I am confident in my ability to add immediate value to your team.\n\nSincerely,\n${fullName}`;
+            }
+        }
         function renderCopilotWaitStage() {
             const waitEl = document.getElementById('copilot-waiting-overlay');
             if (!waitEl) return;
@@ -9218,6 +9282,7 @@
             } else if (stageIdx === 4 && waitSub) {
                 waitSub.textContent = st.sub;
             }
+            updateCopilotDocScannerCard(stageIdx, co);
         }
         function startCopilotWaitSequence(reset = false) {
             if (reset || !copilotWaitStartedAt) {
@@ -9237,6 +9302,8 @@
                 clearInterval(copilotWaitTimer);
                 copilotWaitTimer = null;
             }
+            const scanCard = document.getElementById('copilot-doc-scanner-card');
+            if (scanCard) scanCard.style.display = 'none';
             if (resetStart) {
                 copilotWaitStartedAt = 0;
                 copilotLastWaitStage = -1;
@@ -9246,6 +9313,7 @@
         function openCopilotPendingModal(job) {
             copilotCurrentSession = null;
             copilotPendingCompany = job?.company_name || job?.company || '';
+            copilotPendingJobTitle = job?.title || job?.job_title || '';
             const modal = document.getElementById('copilot-modal');
             if (modal) modal.style.display = 'flex';
             switchCopilotTab('live');
@@ -10275,11 +10343,36 @@
                 .copilot-stage-slide {
                     animation: copilotStageSlideIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
                 }
+                @keyframes copilotBlueScan {
+                    0% { top: 0%; opacity: 0.92; }
+                    50% { top: calc(100% - 28px); opacity: 1; }
+                    100% { top: 0%; opacity: 0.92; }
+                }
+                #copilot-doc-scan-beam {
+                    position: absolute;
+                    left: 0;
+                    right: 0;
+                    height: 28px;
+                    pointer-events: none;
+                    background: linear-gradient(180deg, rgba(59,130,246,0) 0%, rgba(59,130,246,0.22) 70%, rgba(37,99,235,0.85) 95%, rgba(96,165,250,0.95) 100%);
+                    box-shadow: 0 4px 16px rgba(59,130,246,0.45);
+                    border-bottom: 2px solid #3b82f6;
+                    animation: copilotBlueScan 2.2s ease-in-out infinite;
+                }
             </style>
             <div id="copilot-waiting-overlay" style="display:none;position:absolute;inset:0;z-index:25;background:rgba(24,24,27,0.94);color:#e4e4e7;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem;text-align:center;">
                 <div style="font-size:1.5rem;margin-bottom:0.5rem;">🧑‍✈️</div>
                 <div style="font-weight:700;font-size:0.95rem;">Rover is tailoring your resume & cover letter...</div>
                 <div style="font-size:0.78rem;color:#a1a1aa;margin-top:0.25rem;">Usually takes under 1 minute. Your answers will appear automatically.</div>
+                <div id="copilot-doc-scanner-card" style="display:none;position:relative;overflow:hidden;width:100%;max-width:300px;margin-top:1rem;background:#ffffff;color:#0f172a;border-radius:12px;padding:0.85rem 0.95rem;text-align:left;box-shadow:0 14px 34px rgba(0,0,0,0.42);border:1px solid rgba(59,130,246,0.35);">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;margin-bottom:0.35rem;">
+                        <span id="copilot-doc-scan-head" style="font-size:0.72rem;font-weight:800;letter-spacing:0.04em;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">RESUME</span>
+                        <span id="copilot-doc-scan-badge" style="font-size:0.62rem;font-weight:800;padding:0.15rem 0.45rem;border-radius:999px;background:#dbeafe;color:#1d4ed8;white-space:nowrap;flex-shrink:0;">TAILORING</span>
+                    </div>
+                    <div id="copilot-doc-scan-sub" style="font-size:0.66rem;font-weight:600;color:#64748b;padding-bottom:0.4rem;margin-bottom:0.45rem;border-bottom:1px solid #e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
+                    <div id="copilot-doc-scan-body" style="font-size:0.66rem;line-height:1.45;color:#334155;white-space:pre-line;max-height:132px;overflow:hidden;"></div>
+                    <div id="copilot-doc-scan-beam"></div>
+                </div>
             </div>
             <div id="copilot-pane-live" style="flex:1;min-height:0;display:flex;flex-direction:column;background:#ffffff;position:relative;">
                 <div id="copilot-canvas-wrap" style="flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;align-items:flex-start;justify-content:center;background:#ffffff;">
