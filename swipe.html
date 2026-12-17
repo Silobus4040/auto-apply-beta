@@ -9236,10 +9236,16 @@
             if (isResumeStage) {
                 head.textContent = fullName.toUpperCase();
                 sub.textContent = `${roleTitle}${co ? ` • Tailored for ${co}` : ''}`;
-                const rawResume = cleanDocHtmlToText((copilotDocsCache && copilotDocsCache.resumeText)
+                const proxyEmail = userProfile?.Application_email || userProfile?.application_email || '';
+                const regEmail = userProfile?.email || '';
+                let rawResume = cleanDocHtmlToText((copilotDocsCache && copilotDocsCache.resumeText)
                     || userProfile?.master_resume
                     || userProfile?.resume_text
                     || '');
+                if (proxyEmail && regEmail && proxyEmail.toLowerCase() !== regEmail.toLowerCase()) {
+                    const escapedReg = regEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                    rawResume = rawResume.replace(new RegExp(escapedReg, 'gi'), proxyEmail);
+                }
                 const rawLines = String(rawResume || '')
                     .replace(/\r\n/g, '\n')
                     .split('\n')
