@@ -9284,6 +9284,9 @@
             let stageIdx = 0;
             if (copilotCurrentSession && ['starting', 'filling'].includes(copilotCurrentSession.status)) {
                 if (!copilotSessionReadyAt) copilotSessionReadyAt = Date.now();
+                if (!copilotDocsCache && copilotDocsSessionId !== copilotCurrentSession.id) {
+                    loadCopilotDocs(copilotCurrentSession);
+                }
                 const readyElapsed = (Date.now() - copilotSessionReadyAt) / 1000;
                 if (readyElapsed < 1.5) stageIdx = 4;
                 else if (readyElapsed < 3.0) stageIdx = 5;
@@ -10586,6 +10589,10 @@
                 copilotDocsCache = await res.json();
                 copilotDocsSessionId = session.id;
                 renderCopilotDocsBar();
+                if (copilotLastWaitStage >= 2 && copilotLastWaitStage <= 5) {
+                    const co = (copilotCurrentSession && copilotCurrentSession.company_name) || copilotPendingCompany || '';
+                    updateCopilotDocScannerCard(copilotLastWaitStage, co);
+                }
             } catch {}
         }
 
