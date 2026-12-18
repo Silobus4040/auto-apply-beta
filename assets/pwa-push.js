@@ -568,12 +568,15 @@
         }
 
         let sub = await reg.pushManager.getSubscription();
-        if (sub && sub.options && sub.options.applicationServerKey) {
+        const storedVapid = localStorage.getItem('rr_vapid_pub');
+        let needResub = Boolean(sub && storedVapid !== VAPID_PUBLIC_KEY);
+        if (sub && !needResub && sub.options && sub.options.applicationServerKey) {
             const curB64 = btoa(String.fromCharCode(...new Uint8Array(sub.options.applicationServerKey))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-            if (curB64 !== VAPID_PUBLIC_KEY) {
-                await sub.unsubscribe().catch(() => {});
-                sub = null;
-            }
+            if (curB64 !== VAPID_PUBLIC_KEY) needResub = true;
+        }
+        if (needResub && sub) {
+            await sub.unsubscribe().catch(() => {});
+            sub = null;
         }
         if (!sub) {
             sub = await reg.pushManager.subscribe({
@@ -586,6 +589,7 @@
         if (!saved) {
             throw new Error('Could not save notification subscription.');
         }
+        try { localStorage.setItem('rr_vapid_pub', VAPID_PUBLIC_KEY); } catch {}
 
         updateSidebarAlertButton();
 
