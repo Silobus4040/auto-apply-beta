@@ -9701,6 +9701,21 @@
                     const statusSpan = document.createElement('span');
                     statusSpan.textContent = valStr ? `📎 ${valStr}` : 'No file attached';
                     statusSpan.style.cssText = `font-size:0.8rem;color:${valStr ? '#047857' : '#71717a'};font-weight:${valStr ? '600' : '400'};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;`;
+                    const btnGroup = document.createElement('div');
+                    btnGroup.style.cssText = 'display:flex;align-items:center;gap:0.35rem;flex-shrink:0;';
+                    const removeBtn = document.createElement('button');
+                    removeBtn.type = 'button';
+                    removeBtn.textContent = 'Remove';
+                    removeBtn.style.cssText = `display:${valStr ? 'inline-flex' : 'none'};align-items:center;border:1px solid #fca5a5;background:#fef2f2;color:#b91c1c;border-radius:7px;padding:0.35rem 0.6rem;font-size:0.74rem;font-weight:700;cursor:pointer;white-space:nowrap;`;
+                    removeBtn.onclick = () => {
+                        if (!copilotWs || copilotWs.readyState !== 1) return;
+                        copilotWs.send(JSON.stringify({ type: 'clear_file', targetKey: f.key, fieldKey: f.key }));
+                        statusSpan.textContent = 'No file attached';
+                        statusSpan.style.color = '#71717a';
+                        statusSpan.style.fontWeight = '400';
+                        pickLbl.childNodes[0].nodeValue = '📷 Upload';
+                        removeBtn.style.display = 'none';
+                    };
                     const pickLbl = document.createElement('label');
                     pickLbl.textContent = valStr ? 'Replace' : '📷 Upload';
                     pickLbl.style.cssText = 'position:relative;overflow:hidden;background:#18181b;color:#fff;border-radius:7px;padding:0.35rem 0.7rem;font-size:0.76rem;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0;';
@@ -9721,6 +9736,7 @@
                                 statusSpan.style.color = '#047857';
                                 statusSpan.style.fontWeight = '600';
                                 pickLbl.childNodes[0].nodeValue = 'Replace';
+                                removeBtn.style.display = 'inline-flex';
                             });
                             evt.target.value = '';
                             return;
@@ -9735,13 +9751,16 @@
                             statusSpan.style.color = '#047857';
                             statusSpan.style.fontWeight = '600';
                             pickLbl.childNodes[0].nodeValue = 'Replace';
+                            removeBtn.style.display = 'inline-flex';
                         };
                         reader.readAsDataURL(file);
                         evt.target.value = '';
                     };
                     pickLbl.appendChild(fileInp);
+                    btnGroup.appendChild(removeBtn);
+                    btnGroup.appendChild(pickLbl);
                     wrap.appendChild(statusSpan);
-                    wrap.appendChild(pickLbl);
+                    wrap.appendChild(btnGroup);
                     row.appendChild(wrap);
                 } else if (f.type === 'checkbox_group' && hasOpts) {
                     const valLower = valStr.toLowerCase();
@@ -10601,7 +10620,7 @@
                     vLink.style.cssText = 'border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:7px;padding:0.28rem 0.62rem;font-size:0.74rem;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;';
                     btns.appendChild(vLink);
                 }
-                if (hasText && docType !== 'resume') {
+                if (hasText) {
                     const eBtn = document.createElement('button');
                     eBtn.type = 'button';
                     eBtn.textContent = '✏️ Edit';
@@ -10614,8 +10633,8 @@
                 return row;
             };
             bar.innerHTML = '<div style="font-size:0.7rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:#71717a;">Tailored Documents</div>';
-            if (showResume) bar.appendChild(makeRow('📄 Tailored Resume (PDF)', 'resume', Boolean(copilotDocsCache.resumeUrl), false));
-            if (showCoverPdf) bar.appendChild(makeRow('📄 Tailored Cover Letter (PDF)', 'cover_letter', Boolean(copilotDocsCache.coverLetterUrl), false));
+            if (showResume) bar.appendChild(makeRow('📄 Tailored Resume (PDF)', 'resume', Boolean(copilotDocsCache.resumeUrl), Boolean(copilotDocsCache.resumeText)));
+            if (showCoverPdf) bar.appendChild(makeRow('📄 Tailored Cover Letter (PDF)', 'cover_letter', Boolean(copilotDocsCache.coverLetterUrl), Boolean(copilotDocsCache.coverLetterText)));
             bar.style.display = 'flex';
         }
 
