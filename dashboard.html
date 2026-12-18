@@ -5837,6 +5837,22 @@
             `;
         }
     
+        function formatDraftHtmlForEditor(raw) {
+            const str = String(raw || '').trim();
+            const hasHtml = /<(?:br|p|div|strong|b|a|ul|ol|li)\b/i.test(str);
+            let html = hasHtml
+                ? str
+                : escapeHtml(str).replace(/\r?\n/g, '<br>');
+            html = html.replace(/(?<!href=["'])(https?:\/\/(?:www\.)?linkedin\.com\/[^\s<"']+)/gi, (url) => {
+                const cleanUrl = url.replace(/[.,;!?]+$/, '');
+                const trailing = url.slice(cleanUrl.length);
+                return `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer" style="color:#0a66c2;font-weight:600;text-decoration:underline;">LinkedIn</a>${trailing}`;
+            });
+            html = html.replace(/(^|<br\s*\/?>|<p[^>]*>)\s*(Best regards,|Kind regards,|Warm regards,|Regards,|Sincerely,)/gi,
+                '$1<strong style="color:#09090b;font-weight:700;">$2</strong>');
+            return html;
+        }
+
         function renderDraftDetailView(email, index) {
             const pane = document.getElementById('email-content-pane');
             if (!pane) return;
@@ -5916,7 +5932,7 @@
                         </div>
                     </div>
 
-                    <textarea id="draft-textarea-${index}" aria-label="Email body" style="width: 100%; flex: 1; min-height: 320px; padding: 1rem 1.1rem; font-family: 'Inter', -apple-system, sans-serif; font-size: 0.95rem; line-height: 1.7; color: #18181b; border: none; outline: none; box-sizing: border-box; resize: none; background: #fff;">${escapeHtml(cleanBody)}</textarea>
+                    <div id="draft-textarea-${index}" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Email body" style="width: 100%; flex: 1; min-height: 320px; padding: 1rem 1.1rem; font-family: 'Inter', -apple-system, sans-serif; font-size: 0.95rem; line-height: 1.7; color: #18181b; border: none; outline: none; box-sizing: border-box; background: #fff; overflow-y: auto; word-break: break-word;">${formatDraftHtmlForEditor(cleanBody)}</div>
                 </div>
             `;
             if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -6022,14 +6038,19 @@
             const subjInput = document.getElementById(`draft-subject-${index}`);
             const bodyTextarea = document.getElementById(`draft-textarea-${index}`);
             const liveSubject = subjInput ? subjInput.value.trim() : (email.subject || '');
-            const liveBody = bodyTextarea ? bodyTextarea.value.trim() : (email.full_html || email.body_preview || '');
-            if (!liveBody) {
+            const liveBodyText = bodyTextarea
+                ? ('value' in bodyTextarea ? bodyTextarea.value : bodyTextarea.innerText).trim()
+                : (email.full_html || email.body_preview || '');
+            const liveBody = bodyTextarea
+                ? ('value' in bodyTextarea ? bodyTextarea.value.trim() : bodyTextarea.innerHTML.trim())
+                : (email.full_html || email.body_preview || '');
+            if (!liveBodyText) {
                 alert('Email body cannot be empty.');
                 return;
             }
             email.subject = liveSubject || email.subject;
             email.full_html = liveBody;
-            email.body_preview = liveBody.substring(0, 150);
+            email.body_preview = liveBodyText.substring(0, 150);
 
             const sendBtn = document.getElementById(`send-draft-btn-${index}`);
             if (sendBtn) {
