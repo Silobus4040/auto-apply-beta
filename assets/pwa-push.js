@@ -10,8 +10,8 @@
         window.location.replace('https://' + window.location.host + window.location.pathname + window.location.search + window.location.hash);
         return;
     }
-    const VAPID_PUBLIC_KEY = 'BNWJQJNlr0AV0Nmznfo3kwRuwZm-idpeyEnTgHylL0OFKDDk_BiP_Mr819dPACAY4WTdJDQ5B_CwFuV2g5bPeCY';
-    const PUSH_NOTIFY_FN_URL = 'https://core-ffnrirrrrnwoo3837q2b9x.myrolerover.com/functions/v1/push-notify';
+    const VAPID_PUBLIC_KEY = 'BHfCVqfSTsSNuzpVjpHZuyoS60DK206pNJH0CAjAsd3YrqbyO63XYuH1RPWGEwe32h2EP0QFo1h3AiKO9hFPPGw';
+    const PUSH_NOTIFY_FN_URL = 'https://apply.myrolerover.com/copilot/push-test';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzkzNjM1MjQxLCJleHAiOjE5NTEzMTUyNDF9.fBMO3bKfgpe2o-Y87baP1PHbgN14BBosx75QdAAQL0k';
     const DISMISS_KEY = 'rr_push_prompt_dismissed_until';
 
@@ -568,6 +568,13 @@
         }
 
         let sub = await reg.pushManager.getSubscription();
+        if (sub && sub.options && sub.options.applicationServerKey) {
+            const curB64 = btoa(String.fromCharCode(...new Uint8Array(sub.options.applicationServerKey))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            if (curB64 !== VAPID_PUBLIC_KEY) {
+                await sub.unsubscribe().catch(() => {});
+                sub = null;
+            }
+        }
         if (!sub) {
             sub = await reg.pushManager.subscribe({
                 userVisibleOnly: true,
