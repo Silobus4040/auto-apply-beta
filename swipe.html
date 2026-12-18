@@ -8089,7 +8089,7 @@
                                     <div style="font-size:0.7rem;color:#71717a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(atsResumeFilename)}</div>
                                 </div>
                                 <div style="display:flex;gap:0.4rem;flex-shrink:0;">
-                                    <a id="draft-resume-view-${index}" href="${resumeUrl}" target="_blank" rel="noopener noreferrer" onclick="handleDraftResumeClick(event, this.href, '${baseResumeUrl}', ${index})" style="border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:7px;padding:0.28rem 0.62rem;font-size:0.74rem;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;" title="View attached resume PDF">View PDF</a>
+                                    <button type="button" id="draft-resume-view-${index}" onclick="openDraftResumeViewer(${index}, '${resumeUrl}', '${baseResumeUrl}')" style="border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:7px;padding:0.28rem 0.62rem;font-size:0.74rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;" title="View attached resume PDF">View PDF</button>
                                     <button type="button" id="draft-resume-edit-${index}" onclick="openDraftResumeEditor(${index}, '${resumeUrl}', '${baseResumeUrl}')" style="border:none;background:#059669;color:#fff;border-radius:7px;padding:0.28rem 0.62rem;font-size:0.74rem;font-weight:700;cursor:pointer;">Edit</button>
                                 </div>
                             </div>
@@ -10975,31 +10975,49 @@
             if (m) m.classList.add('active');
         }
 
+        async function loadDraftDocInfo(index, resumeUrl, baseResumeUrl) {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            const jwt = session ? session.access_token : '';
+            if (!jwt) throw new Error('Please sign in again to access your resume.');
+            const res = await window.rrAuth.fetch('https://n8n.leadscompass.ai/copilot-doc-info', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${jwt}`,
+                },
+                body: JSON.stringify({
+                    draftResumeUrl: resumeUrl,
+                    fallbackResumeUrl: baseResumeUrl || '',
+                }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || 'Could not load resume');
+            draftResumeEditContext = { index, resumeUrl: data.resumeUrl || resumeUrl, baseResumeUrl };
+            copilotDocsCache = {
+                resumeUrl: data.resumeUrl || resumeUrl,
+                resumeText: data.resumeText || '',
+            };
+            return copilotDocsCache;
+        }
+
+        async function openDraftResumeViewer(index, resumeUrl, baseResumeUrl) {
+            const btn = document.getElementById(`draft-resume-view-${index}`);
+            if (btn) { btn.disabled = true; btn.textContent = 'Loading...'; }
+            try {
+                await loadDraftDocInfo(index, resumeUrl, baseResumeUrl);
+                openCopilotDocViewer('resume');
+            } catch (e) {
+                alert(e.message || 'Could not open resume preview.');
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = 'View PDF'; }
+            }
+        }
+
         async function openDraftResumeEditor(index, resumeUrl, baseResumeUrl) {
             const btn = document.getElementById(`draft-resume-edit-${index}`);
             if (btn) { btn.disabled = true; btn.textContent = 'Loading...'; }
             try {
-                const { data: { session } } = await supabaseClient.auth.getSession();
-                const jwt = session ? session.access_token : '';
-                if (!jwt) throw new Error('Please sign in again to edit your resume.');
-                const res = await window.rrAuth.fetch('https://n8n.leadscompass.ai/copilot-doc-info', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${jwt}`,
-                    },
-                    body: JSON.stringify({
-                        draftResumeUrl: resumeUrl,
-                        fallbackResumeUrl: baseResumeUrl || '',
-                    }),
-                });
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok) throw new Error(data.error || 'Could not load resume text');
-                draftResumeEditContext = { index, resumeUrl, baseResumeUrl };
-                copilotDocsCache = {
-                    resumeUrl: data.resumeUrl || resumeUrl,
-                    resumeText: data.resumeText || '',
-                };
+                await loadDraftDocInfo(index, resumeUrl, baseResumeUrl);
                 openCopilotDocEditor('resume');
                 const st = document.getElementById('copilot-doc-edit-status');
                 if (st) st.textContent = 'Edits will regenerate the PDF attached to this draft.';
@@ -11460,7 +11478,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '20261218_1910';
+            const RR_APP_BUILD = '20261218_1932';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();

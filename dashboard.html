@@ -2963,7 +2963,7 @@
             const [{ data: profile }, prefetchedRoles] = await Promise.all([
                 supabaseClient
                     .from('profiles')
-                    .select('id, onboarding_complete, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, resume_invalid, resume_invalid_reason, target_job_titles, target_location, country, workplace_type, remote_scope, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, has_completed_first_login, has_seen_inbox_intro, founder_chat_last_read_at, read_email_ids, has_seen_copilot_mode_info, theme_preference, updated_at')
+                    .select('id, onboarding_complete, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, resume_url, resume_invalid, resume_invalid_reason, target_job_titles, target_location, country, workplace_type, remote_scope, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, has_completed_first_login, has_seen_inbox_intro, founder_chat_last_read_at, read_email_ids, has_seen_copilot_mode_info, theme_preference, updated_at')
                     .eq('id', user.id)
                     .single(),
                 rolesPromise,
@@ -5987,7 +5987,7 @@
                                     <div style="font-size:0.7rem;color:#71717a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(atsResumeFilename)}</div>
                                 </div>
                                 <div style="display:flex;gap:0.4rem;flex-shrink:0;">
-                                    <a id="draft-resume-view-${index}" href="${resumeUrl}" target="_blank" rel="noopener noreferrer" onclick="handleDraftResumeClick(event, this.href, '${baseResumeUrl}', ${index})" style="border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:7px;padding:0.28rem 0.62rem;font-size:0.74rem;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;" title="View attached resume PDF">View PDF</a>
+                                    <button type="button" id="draft-resume-view-${index}" onclick="openDraftResumeViewer(${index}, '${resumeUrl}', '${baseResumeUrl}')" style="border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:7px;padding:0.28rem 0.62rem;font-size:0.74rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;" title="View attached resume PDF">View PDF</button>
                                     <button type="button" id="draft-resume-edit-${index}" onclick="openDraftResumeEditor(${index}, '${resumeUrl}', '${baseResumeUrl}')" style="border:none;background:#059669;color:#fff;border-radius:7px;padding:0.28rem 0.62rem;font-size:0.74rem;font-weight:700;cursor:pointer;">Edit</button>
                                 </div>
                             </div>
@@ -7628,24 +7628,88 @@
             return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
         }
 
+        function renderDraftResumePreviewModal(rawText, url) {
+            const m = document.getElementById('copilot-doc-modal');
+            const title = document.getElementById('copilot-doc-modal-title');
+            const viewWrap = document.getElementById('copilot-doc-view-wrap');
+            const editWrap = document.getElementById('copilot-doc-edit-wrap');
+            const preview = document.getElementById('copilot-doc-preview');
+            const openLink = document.getElementById('copilot-doc-open-link');
+            if (title) title.textContent = 'Tailored Resume';
+            if (editWrap) editWrap.style.display = 'none';
+            if (viewWrap) viewWrap.style.display = 'flex';
+            if (preview) {
+                preview.innerHTML = '';
+                const lines = cleanDocHtmlToText(rawText || '').replace(/\r\n/g, '\n').split('\n');
+                lines.forEach((rawLine, idx) => {
+                    const line = rawLine.trim();
+                    if (!line) {
+                        const sp = document.createElement('div');
+                        sp.style.height = '6px';
+                        preview.appendChild(sp);
+                        return;
+                    }
+                    if (idx === 0) {
+                        const h1 = document.createElement('div');
+                        h1.textContent = line;
+                        h1.style.cssText = 'font-size:1rem;font-weight:800;color:#09090b;margin-bottom:2px;';
+                        preview.appendChild(h1);
+                    } else if (line.length <= 48 && line === line.toUpperCase() && /[A-Z]/.test(line)) {
+                        const h2 = document.createElement('div');
+                        h2.textContent = line;
+                        h2.style.cssText = 'font-size:0.78rem;font-weight:800;letter-spacing:0.04em;color:#0f172a;border-bottom:1px solid #e4e4e7;padding-bottom:2px;margin:10px 0 5px;';
+                        preview.appendChild(h2);
+                    } else {
+                        const p = document.createElement('div');
+                        p.textContent = line;
+                        p.style.cssText = /^[-•*]/.test(line) ? 'margin:0 0 3px 6px;' : 'margin:0 0 4px;';
+                        preview.appendChild(p);
+                    }
+                });
+            }
+            if (openLink) {
+                openLink.style.display = url ? 'inline' : 'none';
+                if (url) openLink.href = url;
+            }
+            if (m) m.classList.add('active');
+        }
+
+        async function loadDraftDocInfo(index, resumeUrl, baseResumeUrl) {
+            const client = window.supabaseClient || supabaseClient;
+            const { data: { session } } = await client.auth.getSession();
+            const jwt = session ? session.access_token : '';
+            if (!jwt) throw new Error('Please sign in again to access your resume.');
+            const res = await window.rrAuth.fetch('https://n8n.leadscompass.ai/copilot-doc-info', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${jwt}` },
+                body: JSON.stringify({ draftResumeUrl: resumeUrl, fallbackResumeUrl: baseResumeUrl || '' }),
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || 'Could not load resume');
+            draftResumeEditContext = { index, resumeUrl: data.resumeUrl || resumeUrl, baseResumeUrl };
+            copilotDocsCache = { resumeUrl: data.resumeUrl || resumeUrl, resumeText: data.resumeText || '' };
+            return copilotDocsCache;
+        }
+
+        async function openDraftResumeViewer(index, resumeUrl, baseResumeUrl) {
+            const btn = document.getElementById(`draft-resume-view-${index}`);
+            if (btn) { btn.disabled = true; btn.textContent = 'Loading...'; }
+            try {
+                const doc = await loadDraftDocInfo(index, resumeUrl, baseResumeUrl);
+                renderDraftResumePreviewModal(doc.resumeText, doc.resumeUrl);
+            } catch (e) {
+                alert(e.message || 'Could not open resume preview.');
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = 'View PDF'; }
+            }
+        }
+
         async function openDraftResumeEditor(index, resumeUrl, baseResumeUrl) {
             const btn = document.getElementById(`draft-resume-edit-${index}`);
             if (btn) { btn.disabled = true; btn.textContent = 'Loading...'; }
             try {
-                const client = window.supabaseClient || supabaseClient;
-                const { data: { session } } = await client.auth.getSession();
-                const jwt = session ? session.access_token : '';
-                if (!jwt) throw new Error('Please sign in again to edit your resume.');
-                const res = await window.rrAuth.fetch('https://n8n.leadscompass.ai/copilot-doc-info', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${jwt}` },
-                    body: JSON.stringify({ draftResumeUrl: resumeUrl, fallbackResumeUrl: baseResumeUrl || '' }),
-                });
-                const data = await res.json().catch(() => ({}));
-                if (!res.ok) throw new Error(data.error || 'Could not load resume text');
-                draftResumeEditContext = { index, resumeUrl, baseResumeUrl };
-                copilotDocsCache = { resumeUrl: data.resumeUrl || resumeUrl, resumeText: data.resumeText || '' };
-                const txt = cleanDocHtmlToText(copilotDocsCache.resumeText || '');
+                const doc = await loadDraftDocInfo(index, resumeUrl, baseResumeUrl);
+                const txt = cleanDocHtmlToText(doc.resumeText || '');
                 const m = document.getElementById('copilot-doc-modal');
                 const title = document.getElementById('copilot-doc-modal-title');
                 const viewWrap = document.getElementById('copilot-doc-view-wrap');
@@ -7708,7 +7772,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '20261218_1910';
+            const RR_APP_BUILD = '20261218_1932';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
