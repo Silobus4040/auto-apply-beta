@@ -5359,7 +5359,7 @@
 
                 const category = mailboxCategoryByTab[currentEmailTab] || 'inbox';
                 query = category === 'inbox'
-                    ? query.or('category.eq.inbox,category.is.null')
+                    ? query.or('category.is.null,and(category.neq.draft,category.neq.sent)')
                     : query.eq('category', category);
 
                 const { data, error } = await query;
@@ -6106,22 +6106,9 @@
                     throw new Error(errBody.error || errBody.message || `Send failed (${response.status})`);
                 }
 
-                // Update category to sent
-                await supabaseClient.from('emails').update({
-                    subject: email.subject,
-                    body_preview: email.body_preview,
-                    full_html: liveBody,
-                    category: 'sent',
-                    type: 'outbound',
-                    created_at: new Date().toISOString()
-                }).eq('id', email.id);
-
-                if (email.matched_job_id) {
-                    await supabaseClient.from('social_hiring_lead_matches').update({
-                        decision: 'send',
-                        sent_at: new Date().toISOString()
-                    }).eq('lead_id', email.matched_job_id).eq('profile_id', uid);
-                }
+                // Server workflow marks emails row as 'sent' and social_hiring_lead_matches as 'send'
+                email.category = 'sent';
+                email.type = 'outbound';
 
                 alert(`✅ Application sent successfully to ${email.recipient}!`);
                 await switchEmailTab('sent');
@@ -7800,7 +7787,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '20261218_2010';
+            const RR_APP_BUILD = '20261218_2050';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();

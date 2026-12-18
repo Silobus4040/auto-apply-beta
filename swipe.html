@@ -7498,16 +7498,17 @@
                 }
                 updateDraftsBadgeVisibility(session);
 
-                let query = supabaseClient
-                    .from('emails')
-                    .select('*')
-                    .eq('user_id', session.user.id)
-                    .order('created_at', { ascending: false });
-
                 const category = mailboxCategoryByTab[currentEmailTab] || 'inbox';
-                query = category === 'inbox'
-                    ? query.or('category.eq.inbox,category.is.null')
-                    : query.eq('category', category);
+                const applyEmailFolderFilter = q => category === 'inbox'
+                    ? q.or('category.is.null,and(category.neq.draft,category.neq.sent)')
+                    : q.eq('category', category);
+                let query = applyEmailFolderFilter(
+                    supabaseClient
+                        .from('emails')
+                        .select('*')
+                        .eq('user_id', session.user.id)
+                        .order('created_at', { ascending: false })
+                );
 
                 let { data, error } = await query;
                 if (error && (error.message && (error.message.includes('JWT') || error.message.includes('expired')) || error.status === 401)) {
@@ -7515,11 +7516,13 @@
                         const { data: ref } = await supabaseClient.auth.refreshSession();
                         if (ref && ref.session) {
                             session = ref.session;
-                            const retry = await supabaseClient
-                                .from('emails')
-                                .select('*')
-                                .eq('user_id', session.user.id)
-                                .order('created_at', { ascending: false });
+                            const retry = await applyEmailFolderFilter(
+                                supabaseClient
+                                    .from('emails')
+                                    .select('*')
+                                    .eq('user_id', session.user.id)
+                                    .order('created_at', { ascending: false })
+                            );
                             data = retry.data;
                             error = retry.error;
                         }
@@ -8226,22 +8229,9 @@
                     throw new Error(errBody.error || errBody.message || `Send failed (${response.status})`);
                 }
 
-                // Update category to sent
-                await supabaseClient.from('emails').update({
-                    subject: email.subject,
-                    body_preview: email.body_preview,
-                    full_html: liveBody,
-                    category: 'sent',
-                    type: 'outbound',
-                    created_at: new Date().toISOString()
-                }).eq('id', email.id);
-
-                if (email.matched_job_id) {
-                    await supabaseClient.from('social_hiring_lead_matches').update({
-                        decision: 'send',
-                        sent_at: new Date().toISOString()
-                    }).eq('lead_id', email.matched_job_id).eq('profile_id', uid);
-                }
+                // Server workflow marks emails row as 'sent' and social_hiring_lead_matches as 'send'
+                email.category = 'sent';
+                email.type = 'outbound';
 
                 alert(`✅ Application sent successfully to ${email.recipient}!`);
                 await switchEmailTab('sent');
@@ -11477,7 +11467,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '20261218_2010';
+            const RR_APP_BUILD = '20261218_2050';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
