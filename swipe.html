@@ -7993,11 +7993,11 @@
             const hasHtml = /<(?:br|p|div|strong|b|a|ul|ol|li)\b/i.test(str);
             let html = hasHtml
                 ? str
-                : escapeHtml(str).replace(/\r?\n/g, '<br>');
-            html = html.replace(/(?<!href=["'])(https?:\/\/(?:www\.)?linkedin\.com\/[^\s<"']+)/gi, (url) => {
-                const cleanUrl = url.replace(/[.,;!?]+$/, '');
-                const trailing = url.slice(cleanUrl.length);
-                return `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer" style="color:#0a66c2;font-weight:600;text-decoration:underline;">LinkedIn</a>${trailing}`;
+                : escapeHtml(str.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n')).replace(/\r?\n/g, '<br>');
+            html = html.replace(/(?<!href=["'])(?:https?:\/\/)?(?:www\.)?(linkedin\.com\/[^\s<"']+)/gi, (match, pathPart) => {
+                const cleanPath = pathPart.replace(/[.,;!?]+$/, '');
+                const trailing = pathPart.slice(cleanPath.length);
+                return `<a href="https://${cleanPath}" target="_blank" rel="noopener noreferrer" style="color:#0284c7;text-decoration:underline;">${cleanPath}</a>${trailing}`;
             });
             html = html.replace(/(^|<br\s*\/?>|<p[^>]*>)\s*(Best regards,|Kind regards,|Warm regards,|Regards,|Sincerely,)/gi,
                 '$1<strong style="color:#09090b;font-weight:700;">$2</strong>');
@@ -8487,9 +8487,11 @@
             // cross-origin document access.
             const rawDisplayHtml = String(displayHtml || '').trim();
             const hasHtmlBlocks = /<(?:br|p|div|table|ul|ol|h[1-6])\b/i.test(rawDisplayHtml);
-            const formattedDisplayHtml = hasHtmlBlocks
-                ? rawDisplayHtml
-                : escapeHtml(rawDisplayHtml.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n')).replace(/\r?\n/g, '<br>');
+            const formattedDisplayHtml = isOutbound
+                ? formatDraftHtmlForEditor(rawDisplayHtml)
+                : (hasHtmlBlocks
+                    ? rawDisplayHtml
+                    : escapeHtml(rawDisplayHtml.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n')).replace(/\r?\n/g, '<br>'));
 
             const iframe = document.getElementById('email-body-iframe');
             iframe.srcdoc = `
