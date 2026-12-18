@@ -9094,8 +9094,9 @@
         function syncCopilotFooterVisibility() {
             const footer = document.getElementById('copilot-footer');
             if (!footer) return;
-            const isSaved = copilotCurrentSession && isCopilotSavedStatus(copilotCurrentSession.status);
-            footer.style.display = isSaved ? 'flex' : 'none';
+            const st = copilotCurrentSession && copilotCurrentSession.status;
+            const show = Boolean(copilotCurrentSession && (isCopilotSavedStatus(st) || ['ready_to_submit', 'paused'].includes(st)));
+            footer.style.display = show ? 'flex' : 'none';
         }
 
         async function switchCopilotTab(tab) {
