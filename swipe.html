@@ -9308,7 +9308,6 @@
                 }
             }
         }
-        let copilotDocsFlashStartedAt = 0;
         function renderCopilotWaitStage() {
             const waitEl = document.getElementById('copilot-waiting-overlay');
             if (!waitEl) return;
@@ -9316,59 +9315,33 @@
             const waitMsg = waitEl.querySelector('div:nth-child(2)');
             const waitSub = waitEl.querySelector('div:nth-child(3)');
             const elapsedSec = (Date.now() - copilotWaitStartedAt) / 1000;
-            const fmtTimer = (s) => {
-                const sec = Math.max(0, Math.floor(s));
-                return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-            };
             const co = (copilotCurrentSession && copilotCurrentSession.company_name) || copilotPendingCompany || '';
-            const resumeTimer = fmtTimer(Math.max(0, elapsedSec - 5));
-            const docsElapsed = copilotDocsFlashStartedAt ? (Date.now() - copilotDocsFlashStartedAt) / 1000 : 0;
-            const coverTimer = fmtTimer(Math.max(0, docsElapsed - 1));
+            const countdownLeft = Math.max(0, Math.ceil(60 - (elapsedSec - 6)));
+            const countdownSub = countdownLeft > 0
+                ? `Estimated time remaining: ${countdownLeft}s`
+                : 'Almost ready — wrapping up...';
             const stages = [
-                { icon: '🔒', msg: 'Rover is locking in your application...', sub: 'Tap Keep Swiping above to browse more roles while Rover works.' },
-                { icon: '🔍', msg: 'Rover is reading the job description...', sub: 'Matching your profile and experience to this role.' },
-                { icon: '📄', msg: 'Rover is tailoring your resume...', sub: `Usually within 1 minute · ${resumeTimer}` },
-                { icon: '✍️', msg: 'Rover is tailoring your cover letter...', sub: `Usually within 1 minute · ${coverTimer}` },
-                { icon: '✅', msg: 'Tailored resume & cover letter created', sub: 'Opening your live application now.' },
-                { icon: '✅', msg: 'Tailored cover letter created', sub: co ? `Tailored cover letter for ${co} is ready.` : 'Your customized cover letter is ready.' },
-                { icon: '🌐', msg: 'Opening browser...', sub: 'Launching a live browser session for your application.' },
-                { icon: '📋', msg: (copilotCurrentSession && copilotCurrentSession.current_step) || 'Opening application form...', sub: 'Loading the career page and application form...' },
+                { icon: '', msg: 'Rover is tailoring your resume...', sub: 'Highlighting your most relevant wins for this role.' },
+                { icon: '', msg: 'Rover is tailoring your cover letter...', sub: co ? `Crafting a tailored cover letter for ${co}.` : 'Crafting a tailored cover letter for this role.' },
+                { icon: '', msg: 'Usually takes about a minute', sub: countdownSub },
+                { icon: '', msg: 'Tailored resume & cover letter created', sub: 'Opening your live application now.' },
+                { icon: '', msg: 'Opening browser...', sub: 'Launching a live browser session for your application.' },
+                { icon: '', msg: (copilotCurrentSession && copilotCurrentSession.current_step) || (co ? `Opening ${co} career page...` : 'Opening career page...'), sub: 'Loading the career page and application form...' },
             ];
             let stageIdx = 0;
-            let showScanFlash = false;
             if (copilotCurrentSession && ['starting', 'filling'].includes(copilotCurrentSession.status)) {
                 if (!copilotSessionReadyAt) copilotSessionReadyAt = Date.now();
                 if (!copilotDocsCache && copilotDocsSessionId !== copilotCurrentSession.id) {
                     loadCopilotDocs(copilotCurrentSession);
                 }
-                const hasRealDocs = Boolean(copilotDocsCache && (copilotDocsCache.resumeText || copilotDocsCache.coverLetterText));
-                if (hasRealDocs) {
-                    if (!copilotDocsFlashStartedAt) copilotDocsFlashStartedAt = Date.now();
-                    const dEl = (Date.now() - copilotDocsFlashStartedAt) / 1000;
-                    if (dEl < 1.0) {
-                        stageIdx = 2;
-                        showScanFlash = Boolean(copilotDocsCache.resumeText);
-                    } else if (dEl < 3.2) {
-                        stageIdx = 3;
-                    } else if (dEl < 4.2) {
-                        stageIdx = 3;
-                        showScanFlash = Boolean(copilotDocsCache.coverLetterText);
-                    } else if (dEl < 5.0) {
-                        stageIdx = 6;
-                    } else {
-                        stageIdx = 7;
-                    }
-                } else {
-                    const readyElapsed = (Date.now() - copilotSessionReadyAt) / 1000;
-                    if (readyElapsed < 1.5) stageIdx = 2;
-                    else if (readyElapsed < 3.0) stageIdx = 6;
-                    else stageIdx = 7;
-                }
+                const readyElapsed = (Date.now() - copilotSessionReadyAt) / 1000;
+                if (readyElapsed < 0.8) stageIdx = 3;
+                else if (readyElapsed < 1.8) stageIdx = 4;
+                else stageIdx = 5;
             } else {
                 copilotSessionReadyAt = 0;
-                copilotDocsFlashStartedAt = 0;
-                if (elapsedSec < 2.5) stageIdx = 0;
-                else if (elapsedSec < 5.0) stageIdx = 1;
+                if (elapsedSec < 3) stageIdx = 0;
+                else if (elapsedSec < 6) stageIdx = 1;
                 else stageIdx = 2;
             }
 
@@ -9377,9 +9350,7 @@
                 copilotLastWaitStage = stageIdx;
                 if (waitIcon) {
                     waitIcon.textContent = st.icon;
-                    waitIcon.classList.remove('copilot-stage-slide');
-                    void waitIcon.offsetWidth;
-                    waitIcon.classList.add('copilot-stage-slide');
+                    waitIcon.style.display = st.icon ? '' : 'none';
                 }
                 if (waitMsg) {
                     waitMsg.textContent = st.msg;
@@ -9393,16 +9364,17 @@
                     void waitSub.offsetWidth;
                     waitSub.classList.add('copilot-stage-slide');
                 }
-            } else if ((stageIdx === 2 || stageIdx === 3 || stageIdx === 4) && waitSub) {
+            } else if (stageIdx === 2 && waitSub) {
                 waitSub.textContent = st.sub;
+            } else if (stageIdx === 5 && waitMsg && waitMsg.textContent !== st.msg) {
+                waitMsg.textContent = st.msg;
             }
-            updateCopilotDocScannerCard(stageIdx, co, showScanFlash);
+            updateCopilotDocScannerCard(stageIdx, co, false);
         }
         function startCopilotWaitSequence(reset = false) {
             if (reset || !copilotWaitStartedAt) {
                 copilotWaitStartedAt = Date.now();
                 copilotSessionReadyAt = 0;
-                copilotDocsFlashStartedAt = 0;
                 copilotLastWaitStage = -1;
             }
             renderCopilotWaitStage();
