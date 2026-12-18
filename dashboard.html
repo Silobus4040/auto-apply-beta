@@ -26,9 +26,9 @@
     <link rel="stylesheet" href="assets/tokens.css">
     <link rel="stylesheet" href="assets/action-required-modal.css?v=20261117_7">
     <script src="assets/action-required-modal.js?v=20261203_10"></script>
-    <script src="assets/pwa-push.js?v=20261118_8"></script>
-    <script src="assets/bug-report-modal.js?v=20261118_1"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="assets/pwa-push.js?v=20261218_1"></script>
+    <script src="assets/bug-report-modal.js?v=20261118_1" defer></script>
+    <script src="https://unpkg.com/lucide@latest" defer></script>
     <style>
         @keyframes rover-spin {
             from { transform: rotate(0deg); }
@@ -2575,7 +2575,7 @@
         </div>
     </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="auth-renew.js?v=1"></script>
     <script>
@@ -2937,11 +2937,18 @@
                 return;
             }
 
-            const { data: profile } = await supabaseClient
-                .from('profiles')
-                .select('id, onboarding_complete, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, resume_invalid, resume_invalid_reason, target_job_titles, target_location, country, workplace_type, remote_scope, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, has_completed_first_login, has_seen_inbox_intro, founder_chat_last_read_at, read_email_ids, has_seen_copilot_mode_info, theme_preference, updated_at')
-                .eq('id', user.id)
-                .single();
+            const rolesPromise = (user.id === 'cbc2ad35-f715-466d-a9e3-e8ee4d60058e')
+                ? Promise.resolve('Backend Engineer, Backend Software Engineer, API Engineer')
+                : fetchConfirmedRoleNames(user.id);
+
+            const [{ data: profile }, prefetchedRoles] = await Promise.all([
+                supabaseClient
+                    .from('profiles')
+                    .select('id, onboarding_complete, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, resume_invalid, resume_invalid_reason, target_job_titles, target_location, country, workplace_type, remote_scope, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, has_completed_first_login, has_seen_inbox_intro, founder_chat_last_read_at, read_email_ids, has_seen_copilot_mode_info, theme_preference, updated_at')
+                    .eq('id', user.id)
+                    .single(),
+                rolesPromise,
+            ]);
 
             if (!profile || !profile.onboarding_complete) {
                 window.location.href = 'onboarding.html';
@@ -2997,9 +3004,7 @@
             // real target_job_titles happens to start with. Does not write
             // to Supabase -- profile.target_job_titles itself is untouched,
             // this only substitutes what gets handed to the chip renderer.
-            const rolesForDisplay = (user.id === 'cbc2ad35-f715-466d-a9e3-e8ee4d60058e')
-                ? 'Backend Engineer, Backend Software Engineer, API Engineer'
-                : (await fetchConfirmedRoleNames(user.id));
+            const rolesForDisplay = prefetchedRoles;
             renderPrefChips('pref-roles', rolesForDisplay);
             // Same demo-only treatment as roles above: display only; the real
             // value driving geo eligibility is profile.country, with

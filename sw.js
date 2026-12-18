@@ -1,4 +1,4 @@
-/* Role Rover Service Worker - Web Push & PWA Notification Handler (v20261218_1738) */
+/* Role Rover Service Worker - Web Push & PWA Notification Handler (v20261218_1800) */
 
 self.addEventListener('install', function (event) {
     self.skipWaiting();
@@ -13,27 +13,8 @@ self.addEventListener('activate', function (event) {
                     return Promise.all(keys.map(function (k) { return caches.delete(k); }));
                 })
                 : Promise.resolve())
-        ]).then(function () {
-            return self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-        }).then(function (clients) {
-            return Promise.all(clients.map(function (client) {
-                if (client.url && client.url.indexOf(self.location.origin) === 0 && 'navigate' in client) {
-                    return client.navigate(client.url).catch(function () {});
-                }
-                return Promise.resolve();
-            }));
-        })
+        ])
     );
-});
-
-self.addEventListener('fetch', function (event) {
-    if (event.request.mode === 'navigate') {
-        event.respondWith(
-            fetch(event.request, { cache: 'reload' }).catch(function () {
-                return fetch(event.request);
-            })
-        );
-    }
 });
 
 self.addEventListener('push', function (event) {
