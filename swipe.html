@@ -6531,7 +6531,7 @@
 
             // Auto-apply already on: keep the info strip clean for screen shares —
             // hide the whole banner row instead of printing the email address.
-            if (userProfile.Application_email) {
+            if (userProfile && userProfile.Application_email) {
                 if (wrap) wrap.style.display = 'none';
                 banner.style.display = 'none';
                 return;
@@ -7870,7 +7870,7 @@
                 const el = document.createElement('div');
                 
                 let isOutbound = false;
-                if (typeof userProfile !== 'undefined' && email.sender === userProfile.Application_email) {
+                if (typeof userProfile !== 'undefined' && userProfile && email.sender === userProfile.Application_email) {
                     isOutbound = true;
                 }
 
@@ -8394,7 +8394,7 @@
             const fullDate = d.toLocaleDateString([], {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'}) + ' at ' + d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
 
             let isOutbound = false;
-            if (typeof userProfile !== 'undefined' && email.sender === userProfile.Application_email) {
+            if (typeof userProfile !== 'undefined' && userProfile && email.sender === userProfile.Application_email) {
                 isOutbound = true;
             }
 
@@ -11285,6 +11285,28 @@
                 list.innerHTML = '<div style="text-align:center;color:#dc2626;font-size:0.85rem;padding:1.5rem 0;">Could not load incomplete applications.</div>';
             }
         }
+        (function () {
+            const RR_APP_BUILD = '20261218_1717';
+            let lastCheck = 0;
+            async function checkAppUpdate() {
+                const now = Date.now();
+                if (now - lastCheck < 30000) return;
+                lastCheck = now;
+                try {
+                    const r = await fetch('/version.json?t=' + now, { cache: 'no-store' });
+                    if (!r.ok) return;
+                    const data = await r.json();
+                    if (data && data.build && data.build !== RR_APP_BUILD) {
+                        window.location.reload();
+                    }
+                } catch {}
+            }
+            document.addEventListener('visibilitychange', function () {
+                if (document.visibilityState === 'visible') checkAppUpdate();
+            });
+            window.addEventListener('pageshow', checkAppUpdate);
+            checkAppUpdate();
+        })();
     </script>
 </body>
 </html>
