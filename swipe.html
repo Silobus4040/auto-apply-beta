@@ -8415,15 +8415,24 @@
                 `;
             }
 
+            const rawDisplayHtml = String(displayHtml || '').trim();
+            const hasHtmlBlocks = /<(?:br|p|div|table|ul|ol|h[1-6])\b/i.test(rawDisplayHtml);
+            const safeOutboundRaw = rawDisplayHtml.replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '');
+            const formattedDisplayHtml = isOutbound
+                ? formatDraftHtmlForEditor(safeOutboundRaw)
+                : (hasHtmlBlocks
+                    ? rawDisplayHtml
+                    : escapeHtml(rawDisplayHtml.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n')).replace(/\r?\n/g, '<br>'));
+
             pane.innerHTML = `
-                <div style="display: flex; flex-direction: column; height: 100%; background: #fff; overflow-y: auto;">
+                <div style="display: flex; flex-direction: column; min-height: 100%; background: #fff;">
                     <div class="email-content-header">
                         <div style="margin-bottom: 0.85rem;">
                             <button class="email-content-back-btn" onclick="closeMobileEmailDetail()"><i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i> Back to Inbox</button>
                         </div>
                         <div class="email-content-subject-row">
                             <h2 class="email-content-subject">${escapeHtml(displaySubject)}</h2>
-                            <span class="email-inbox-tag">Inbox</span>
+                            <span class="email-inbox-tag">${isOutbound ? 'Sent' : 'Inbox'}</span>
                         </div>
                         <div class="email-sender-profile-row" style="flex-wrap: wrap; gap: 0.45rem 0.75rem;">
                             <div class="email-sender-avatar">${escapeHtml(avatarInitial)}</div>
@@ -8433,16 +8442,20 @@
                                     <span class="email-sender-email">&lt;${escapeHtml(senderEmailAddress)}&gt;</span>
                                 </div>
                                 <div class="email-recipient-line">
-                                    to me <i data-lucide="chevron-down" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle;"></i>
+                                    ${isOutbound ? 'from me' : 'to me'} <i data-lucide="chevron-down" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle;"></i>
                                 </div>
                             </div>
                             <div class="email-content-date" style="white-space: normal;">${displayFullDate}</div>
                         </div>
                     </div>
                     <div id="email-verification-banner-container"></div>
-                    <div class="email-iframe-container" style="flex: 1; min-height: 400px;">
-                        <iframe id="email-body-iframe" class="email-iframe" sandbox=""></iframe>
-                    </div>
+                    ${isOutbound ? `
+                        <div id="email-body-outbound" style="padding: 1.25rem; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 14px; line-height: 1.65; color: #27272a; word-break: break-word;">${formattedDisplayHtml}</div>
+                    ` : `
+                        <div class="email-iframe-container" style="flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch;">
+                            <iframe id="email-body-iframe" class="email-iframe" sandbox=""></iframe>
+                        </div>
+                    `}
                     ${replyPillsHtml}
                 </div>
             `;
@@ -8485,16 +8498,9 @@
             // iframe.contentWindow.document (that would throw). Use the srcdoc
             // attribute instead, which sets the iframe's content without requiring
             // cross-origin document access.
-            const rawDisplayHtml = String(displayHtml || '').trim();
-            const hasHtmlBlocks = /<(?:br|p|div|table|ul|ol|h[1-6])\b/i.test(rawDisplayHtml);
-            const formattedDisplayHtml = isOutbound
-                ? formatDraftHtmlForEditor(rawDisplayHtml)
-                : (hasHtmlBlocks
-                    ? rawDisplayHtml
-                    : escapeHtml(rawDisplayHtml.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n')).replace(/\r?\n/g, '<br>'));
-
             const iframe = document.getElementById('email-body-iframe');
-            iframe.srcdoc = `
+            if (iframe) {
+                iframe.srcdoc = `
                 <html>
                 <head>
                     <style>
@@ -8509,6 +8515,7 @@
                 </body>
                 </html>
             `;
+            }
         }
 
         async function openReplyComposer(index) {
