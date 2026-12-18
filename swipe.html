@@ -10518,17 +10518,17 @@
 
     <!-- Social Draft Modal (mirrors Co-Pilot modal header & Keep Swiping logic) -->
     <div id="social-draft-modal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:9999;background:rgba(0,0,0,0.72);align-items:center;justify-content:center;padding:0.4rem;">
-        <div style="background:#fff;border-radius:16px;width:100%;max-width:min(96vw,480px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,0.35);">
+        <div style="background:#fff;border-radius:16px;width:100%;max-width:500px;height:94vh;height:94dvh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,0.35);">
             <div style="display:flex;align-items:center;justify-content:space-between;padding:0.65rem 0.9rem;border-bottom:1px solid #e4e4e7;flex-shrink:0;">
                 <div id="social-draft-modal-title" style="font-weight:700;font-size:0.9rem;color:#18181b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;padding-right:0.5rem;">Tailoring Application Draft</div>
                 <button type="button" onclick="minimizeSocialDraftModal()" title="Minimize and keep swiping" style="border:none;background:#059669;color:#fff;border-radius:8px;padding:0.45rem 0.85rem;cursor:pointer;font-size:0.8rem;font-weight:700;white-space:nowrap;flex-shrink:0;">Keep Swiping</button>
             </div>
-            <div id="social-draft-waiting-body" style="padding:2rem 1.25rem;background:rgba(24,24,27,0.96);color:#e4e4e7;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:0.45rem;">
+            <div id="social-draft-waiting-body" style="flex:1;min-height:0;padding:2rem 1.25rem;background:rgba(24,24,27,0.96);color:#e4e4e7;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:0.45rem;">
                 <div style="font-size:1.5rem;">✉️</div>
                 <div style="font-weight:700;font-size:0.96rem;color:#fff;">Drafting Email and Tailoring your resume...</div>
                 <div id="social-draft-modal-timer" style="font-size:0.78rem;color:#a1a1aa;">This typically takes within 1 minute &middot; 0s</div>
             </div>
-            <div id="social-draft-ready-body" style="display:none;padding:1.5rem 1.25rem;background:#fff;flex-direction:column;gap:0.85rem;text-align:center;">
+            <div id="social-draft-ready-body" style="display:none;flex:1;min-height:0;padding:1.5rem 1.25rem;background:#fff;flex-direction:column;justify-content:center;gap:0.85rem;text-align:center;overflow-y:auto;">
                 <div style="display:inline-flex;align-items:center;justify-content:center;align-self:center;background:#ecfdf5;color:#047857;font-size:0.74rem;font-weight:800;padding:0.25rem 0.7rem;border-radius:999px;">✓ Application Draft Ready</div>
                 <div id="social-draft-ready-subject" style="font-weight:800;font-size:0.98rem;color:#18181b;line-height:1.35;">Your application email and tailored resume are ready in Drafts.</div>
                 <div id="social-draft-ready-preview" style="font-size:0.8rem;color:#52525b;line-height:1.45;background:#fafafa;border:1px solid #e4e4e7;border-radius:10px;padding:0.65rem 0.8rem;text-align:left;max-height:110px;overflow:hidden;"></div>
