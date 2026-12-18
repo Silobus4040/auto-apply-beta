@@ -469,17 +469,14 @@
         
         /* Email Client UI */
         .email-client-container { display: flex; width: 100%; height: 100vh; background: #fff; border-radius: 0; overflow: hidden; border: none; box-shadow: none; }
-        .email-sidebar { width: 540px; min-width: 540px; border-right: 1px solid var(--border); background: #fafafa; display: flex; flex-direction: column; }
-        @media (min-width: 1200px) {
-            .email-sidebar { width: 560px; min-width: 560px; }
-            .email-folder-nav { width: 200px; min-width: 200px; flex: 0 0 200px; }
-            .email-list { flex: 1; min-width: 360px; }
-        }
-        @media (min-width: 769px) and (max-width: 1199px) {
-            .email-sidebar { width: 490px; min-width: 490px; }
-            .email-folder-nav { width: 180px; min-width: 180px; flex: 0 0 180px; }
-            .email-list { flex: 1; min-width: 310px; }
-        }
+        .email-sidebar { width: 100%; min-width: 0; flex: 1; border-right: none; background: #fafafa; display: flex; flex-direction: column; }
+        .email-content { display: none; width: 100%; flex: 1; min-width: 0; min-height: 0; flex-direction: column; overflow-y: auto; }
+        .email-client-container.show-detail .email-sidebar,
+        .email-client-container.mobile-show-content .email-sidebar { display: none !important; }
+        .email-client-container.show-detail .email-content,
+        .email-client-container.mobile-show-content .email-content { display: flex !important; flex: 1 1 0% !important; width: 100% !important; height: 100% !important; min-height: 0 !important; overflow-y: auto !important; }
+        .email-folder-nav { width: 200px; min-width: 180px; flex: 0 0 200px; }
+        .email-list { flex: 1; min-width: 0; }
         .email-sidebar-header { padding: 1.25rem; border-bottom: 1px solid var(--border); background: #fff; display: flex; justify-content: space-between; align-items: center; }
         .email-sidebar-header h3 { font-size: 1.1rem; font-weight: 800; color: #000; text-transform: uppercase; letter-spacing: -0.5px; margin: 0; }
         .email-mailbox-main { display: flex; flex: 1; min-width: 0; min-height: 0; }
@@ -7976,7 +7973,7 @@
         }
 
         
-        async function handleDraftResumeClick(e, primaryUrl, fallbackUrl) {
+        async function handleDraftResumeClick(e, primaryUrl, fallbackUrl, index) {
             if (!primaryUrl) return;
             e.preventDefault();
             try {
@@ -7987,9 +7984,18 @@
                 }
             } catch (err) {}
             if (fallbackUrl && fallbackUrl !== primaryUrl) {
-                window.open(fallbackUrl, '_blank');
+                try {
+                    const fbRes = await fetch(fallbackUrl, { method: 'HEAD' });
+                    if (fbRes.ok) {
+                        window.open(fallbackUrl, '_blank');
+                        return;
+                    }
+                } catch (err) {}
+            }
+            if (typeof index === 'number') {
+                openDraftResumeEditor(index, primaryUrl, fallbackUrl);
             } else {
-                window.open(primaryUrl, '_blank');
+                alert('This resume PDF has not been generated yet. Click Edit to review and generate it.');
             }
         }
 
@@ -7997,22 +8003,9 @@
             closeMobileEmailDetail();
             const container = document.querySelector('.email-client-container');
             if (container) {
-                container.classList.remove('mobile-show-content');
+                container.classList.remove('mobile-show-content', 'show-detail');
             }
             document.querySelectorAll('.email-item').forEach(el => el.classList.remove('active'));
-            const pane = document.getElementById('email-content-pane');
-            if (pane && window.innerWidth > 768) {
-                pane.innerHTML = `
-                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: #71717a; padding: 3rem; text-align: center;">
-                        <div style="width: 56px; height: 56px; border-radius: 50%; background: #fef3c7; color: #b45309; display: flex; align-items: center; justify-content: center; margin-bottom: 1rem;">
-                            <i data-lucide="file-text" style="width: 28px; height: 28px;"></i>
-                        </div>
-                        <div style="font-weight: 800; color: #09090b; font-size: 1.15rem; margin-bottom: 0.35rem;">Drafts Mailbox</div>
-                        <div style="font-size: 0.88rem; color: #71717a; max-width: 340px; line-height: 1.45;">Select any application draft from the list on the left to review, edit, or dispatch.</div>
-                    </div>
-                `;
-                if (typeof lucide !== 'undefined') lucide.createIcons();
-            }
         }
 
         function renderDraftDetailView(email, index) {
@@ -8102,7 +8095,7 @@
                                     <div style="font-size:0.7rem;color:#71717a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(atsResumeFilename)}</div>
                                 </div>
                                 <div style="display:flex;gap:0.4rem;flex-shrink:0;">
-                                    <a id="draft-resume-view-${index}" href="${resumeUrl}" target="_blank" rel="noopener noreferrer" onclick="handleDraftResumeClick(event, this.href, '${baseResumeUrl}')" style="border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:7px;padding:0.28rem 0.62rem;font-size:0.74rem;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;" title="View attached resume PDF">View PDF</a>
+                                    <a id="draft-resume-view-${index}" href="${resumeUrl}" target="_blank" rel="noopener noreferrer" onclick="handleDraftResumeClick(event, this.href, '${baseResumeUrl}', ${index})" style="border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:7px;padding:0.28rem 0.62rem;font-size:0.74rem;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;" title="View attached resume PDF">View PDF</a>
                                     <button type="button" id="draft-resume-edit-${index}" onclick="openDraftResumeEditor(${index}, '${resumeUrl}', '${baseResumeUrl}')" style="border:none;background:#059669;color:#fff;border-radius:7px;padding:0.28rem 0.62rem;font-size:0.74rem;font-weight:700;cursor:pointer;">Edit</button>
                                 </div>
                             </div>
@@ -8386,12 +8379,8 @@
             
             const emailClient = document.querySelector('.email-client-container');
             if (emailClient) {
-                if (window.innerWidth <= 768) {
-                    emailClient.classList.add('mobile-show-content');
-                } else {
-                    emailClient.classList.remove('mobile-show-content');
-                }
-                emailClient.classList.remove('list-only', 'show-detail', 'is-composing');
+                emailClient.classList.remove('list-only', 'is-composing');
+                emailClient.classList.add('mobile-show-content', 'show-detail');
             }
 
             if (email.category === 'draft' || currentEmailTab === 'drafts') {
