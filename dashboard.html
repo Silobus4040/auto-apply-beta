@@ -5856,39 +5856,19 @@
             const site = c1.official_website ? c1.official_website.replace(/^https?:\/\/(www\.)?/, '').split('/')[0] : '';
             const leadId = lead.id;
 
-            const hasVerifiedFootprint = !gr && site && (hq || dirRec) && c4.status !== 'scam_reports_found';
-            const statusText = (gr && gr.verified)
-                ? ('Registered in ' + gr.jurisdiction)
-                : (hasVerifiedFootprint ? 'Verified Business Footprint' : (site ? 'Official Website Match' : 'Unverified Poster'));
-
-            const regUrl = offReg ? offReg.registry_url : null;
-            const authName = offReg ? offReg.authority_name : 'Official Corporate Registry';
+            const hasDossier = Boolean(lead.verification_dossier);
 
             return `
-                <div style="margin: 0.75rem 1.5rem 0.25rem; padding: 0.75rem 1rem; background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
-                    <div style="display: flex; align-items: center; gap: 0.6rem;">
-                        <span style="font-size: 1.15rem; line-height: 1;">🛡️</span>
-                        <div>
-                            <div style="font-size: 0.82rem; font-weight: 750; color: #14532d;">
-                                ${escapeHtml(company)} &middot; <span style="font-weight: 600; color: #166534;">✓ ${escapeHtml(statusText)}</span>
-                            </div>
-                            <div style="font-size: 0.74rem; color: #374151;">
-                                ${hq ? `HQ: ${escapeHtml(hq)} &middot; ` : ''}Verify official legal entity before sharing sensitive personal, banking, or tax details.
-                            </div>
-                        </div>
+                <div style="margin: 0.25rem 0 0; padding: 0.55rem 0.85rem; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 0.65rem; flex-wrap: wrap;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; min-width: 0;">
+                        <span style="font-size: 1rem; line-height: 1;">🛡️</span>
+                        <span style="font-size: 0.84rem; font-weight: 700; color: #047857; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(company)}</span>
                     </div>
-                    <div style="display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap;">
-                        ${regUrl ? `
-                            <a href="${escapeHtml(regUrl)}" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; gap: 4px; background: #166534; color: #ffffff; padding: 5px 10px; border-radius: 6px; font-weight: 700; font-size: 0.75rem; text-decoration: none;">
-                                🏛️ Search ${escapeHtml(authName)} ↗
-                            </a>
-                        ` : ''}
-                        ${leadId ? `
-                            <button type="button" onclick="window.openDraftDossier('${escapeHtml(leadId)}')" style="display: inline-flex; align-items: center; gap: 4px; background: #ffffff; border: 1px solid #86efac; color: #166534; padding: 5px 10px; border-radius: 6px; font-weight: 700; font-size: 0.75rem; cursor: pointer; transition: background 0.15s;" onmouseover="this.style.background='#f0fdf4'" onmouseout="this.style.background='#ffffff'">
-                                Verify Employer
-                            </button>
-                        ` : ''}
-                    </div>
+                    ${leadId ? `
+                        <button type="button" id="draft-verify-btn-${escapeHtml(leadId)}" onclick="window.openDraftDossier('${escapeHtml(leadId)}')" style="display: inline-flex; align-items: center; gap: 4px; background: #ffffff; border: 1px solid #a7f3d0; color: #047857; padding: 5px 12px; border-radius: 8px; font-weight: 700; font-size: 0.78rem; cursor: pointer; white-space: nowrap;">
+                            ${hasDossier ? 'Employer Information' : 'Verify Employer'}
+                        </button>
+                    ` : ''}
                 </div>
             `;
         }
