@@ -4160,12 +4160,12 @@
                     if (level === null || level === undefined) return true;
                     return (userRanks.length ? userRanks : [1]).some(r => Math.abs(level - r) <= 1);
                 };
-                const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-                const isWithin7Days = (lead, row) => {
+                const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+                const isWithin30Days = (lead, row) => {
                     const ts = lead.posted_at || (row && row.matched_at);
                     if (!ts) return false;
                     const t = new Date(ts).getTime();
-                    return !isNaN(t) && (Date.now() - t) <= SEVEN_DAYS_MS;
+                    return !isNaN(t) && (Date.now() - t) <= THIRTY_DAYS_MS;
                 };
                 const isFounderOverride = (userId === 'cbc2ad35-f715-466d-a9e3-e8ee4d60058e' || (typeof currentUserEmail === 'string' && currentUserEmail.toLowerCase() === 'mosco@leadscompass.ai'));
                 
@@ -4175,7 +4175,7 @@
                 const filteredRows = (data || []).filter(r => {
                     const lead = r.social_hiring_leads;
                     if (!lead) return false;
-                    if (!isWithin7Days(lead, r)) return false;
+                    if (!isWithin30Days(lead, r)) return false;
                     const em = String(lead.contact_email || '').toLowerCase().trim();
                     const pu = String(lead.post_url || '').toLowerCase().trim();
                     if (em && seenLeadEmails.has(em)) return false;
