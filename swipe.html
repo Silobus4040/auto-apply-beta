@@ -10761,10 +10761,10 @@
                 const blobUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
                 if (copilotActiveEditDocType === 'cover_letter') {
                     copilotDocsCache.coverLetterText = contentText;
-                    copilotDocsCache.coverLetterUrl = blobUrl;
+                    copilotDocsCache.coverLetterUrl = data.updatedUrl || blobUrl;
                 } else {
                     copilotDocsCache.resumeText = contentText;
-                    copilotDocsCache.resumeUrl = blobUrl;
+                    copilotDocsCache.resumeUrl = data.updatedUrl || blobUrl;
                 }
 
                 if (copilotWs && copilotWs.readyState === 1) {
