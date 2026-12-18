@@ -527,12 +527,17 @@
                             <button type="button" id="rr-cp-tab-edit" style="flex:1;border:none;border-radius:6px;padding:5px;font-size:10px;font-weight:700;cursor:pointer;background:#f4f4f5;color:#3f3f46;">Review &amp; Edit (7)</button>
                         </div>
                         <div id="rr-cp-pane-live" style="flex:1;min-height:0;background:#18181b;padding:10px;display:flex;flex-direction:column;justify-content:center;gap:6px;">
-                            <div style="background:#fff;border-radius:8px;padding:9px;display:flex;flex-direction:column;gap:6px;box-shadow:0 6px 18px rgba(0,0,0,0.35);">
+                            <div id="rr-cp-wait" style="text-align:center;color:#fff;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;">
+                                <div style="font-size:10px;font-weight:800;color:#10b981;background:rgba(16,185,129,0.14);padding:3px 8px;border-radius:999px;">✓ Resume &amp; Cover Letter Tailored</div>
+                                <div style="font-size:11px;font-weight:700;color:#fff;">Opening Application Form...</div>
+                            </div>
+                            <div id="rr-cp-live-card" style="display:none;background:#fff;border-radius:8px;padding:9px;flex-direction:column;gap:5px;box-shadow:0 6px 18px rgba(0,0,0,0.35);">
                                 <div style="font-size:9.5px;font-weight:800;color:#059669;text-transform:uppercase;letter-spacing:0.04em;">Rover filling live form...</div>
-                                <div class="rr-cp-step" style="font-size:9.5px;color:#27272a;padding:4px 6px;border-radius:5px;background:#f4f4f5;display:flex;justify-content:space-between;"><span>Full Name</span><strong style="color:#059669;">Ada Okafor</strong></div>
-                                <div class="rr-cp-step" style="font-size:9.5px;color:#27272a;padding:4px 6px;border-radius:5px;background:#f4f4f5;display:flex;justify-content:space-between;"><span>Phone</span><strong style="color:#059669;">+234 803 175 3354</strong></div>
-                                <div class="rr-cp-step" style="font-size:9.5px;color:#27272a;padding:4px 6px;border-radius:5px;background:#f4f4f5;display:flex;justify-content:space-between;"><span>Resume</span><strong style="color:#059669;">Ada_Okafor_Moniepoint.pdf</strong></div>
-                                <div class="rr-cp-step" style="font-size:9.5px;color:#27272a;padding:4px 6px;border-radius:5px;background:#f4f4f5;display:flex;justify-content:space-between;"><span>Cover Letter</span><strong style="color:#059669;">Tailored PDF attached</strong></div>
+                                <div class="rr-cp-step" style="font-size:9.5px;color:#27272a;padding:4px 6px;border-radius:5px;background:#f4f4f5;display:flex;justify-content:space-between;gap:6px;"><span>Full Name</span><strong style="color:#059669;">John Doe</strong></div>
+                                <div class="rr-cp-step" style="font-size:9.5px;color:#27272a;padding:4px 6px;border-radius:5px;background:#f4f4f5;display:flex;justify-content:space-between;gap:6px;"><span>Phone</span><strong style="color:#059669;">803 175 3354</strong></div>
+                                <div class="rr-cp-step" style="font-size:9.5px;color:#27272a;padding:4px 6px;border-radius:5px;background:#f4f4f5;display:flex;justify-content:space-between;gap:6px;"><span>Why Moniepoint?</span><strong style="color:#059669;text-align:right;">Led fintech checkout UX</strong></div>
+                                <div class="rr-cp-step" style="font-size:9.5px;color:#27272a;padding:4px 6px;border-radius:5px;background:#f4f4f5;display:flex;justify-content:space-between;gap:6px;"><span>Resume</span><strong style="color:#059669;">John_Doe_Moniepoint.pdf</strong></div>
+                                <div class="rr-cp-step" style="font-size:9.5px;color:#27272a;padding:4px 6px;border-radius:5px;background:#f4f4f5;display:flex;justify-content:space-between;gap:6px;"><span>Cover Letter</span><strong style="color:#059669;">Tailored PDF attached</strong></div>
                             </div>
                         </div>
                         <div id="rr-cp-pane-edit" style="display:none;flex:1;min-height:0;flex-direction:column;background:#fff;overflow:hidden;">
@@ -548,7 +553,7 @@
                                 </div>
                             </div>
                             <div style="flex:1;padding:7px 9px;display:flex;flex-direction:column;gap:5px;overflow:hidden;">
-                                <div><div style="font-size:8.5px;font-weight:700;color:#52525b;">Location *</div><div style="border:1px solid #d4d4d8;border-radius:5px;padding:4px 6px;font-size:9.5px;color:#18181b;">Lagos, Nigeria</div></div>
+                                <div><div style="font-size:8.5px;font-weight:700;color:#52525b;">Why Moniepoint? *</div><div style="border:1px solid #d4d4d8;border-radius:5px;padding:4px 6px;font-size:9.5px;color:#18181b;">Led fintech checkout UX that lifted conversion 18%.</div></div>
                                 <div><div style="font-size:8.5px;font-weight:700;color:#52525b;">Authorized to work? *</div><div style="border:1px solid #d4d4d8;border-radius:5px;padding:4px 6px;font-size:9.5px;color:#18181b;">Yes</div></div>
                             </div>
                             <div style="padding:7px 9px;border-top:1px solid #e4e4e7;background:#fff;">
@@ -1571,17 +1576,25 @@
             layout();
             busy = false;
         }
+        var cpWait = document.getElementById('rr-cp-wait');
+        var cpLiveCard = document.getElementById('rr-cp-live-card');
         function showCopilotSequence() {
             if (!cpOverlay) return;
             clearCpTimers();
             setCpTab('live');
+            if (cpWait) cpWait.style.display = 'flex';
+            if (cpLiveCard) cpLiveCard.style.display = 'none';
             if (cpSubmit) cpSubmit.textContent = '✓ Submit Application';
             cpOverlay.style.display = 'flex';
-            cpTimers.push(setTimeout(function () { setCpTab('edit'); }, 2200));
-            cpTimers.push(setTimeout(function () { if (cpSubmit) cpSubmit.textContent = 'Application Submitted!'; }, 4400));
-            cpTimers.push(setTimeout(function () { resetToSwipe(); scheduleNext(); }, 5800));
+            cpTimers.push(setTimeout(function () {
+                if (cpWait) cpWait.style.display = 'none';
+                if (cpLiveCard) cpLiveCard.style.display = 'flex';
+            }, 1200));
+            cpTimers.push(setTimeout(function () { setCpTab('edit'); }, 3400));
+            cpTimers.push(setTimeout(function () { if (cpSubmit) cpSubmit.textContent = 'Application Submitted!'; }, 5600));
+            cpTimers.push(setTimeout(function () { resetToSwipe(); scheduleNext(); }, 7000));
         }
-        if (cpTabLive) cpTabLive.addEventListener('click', function () { clearCpTimers(); setCpTab('live'); });
+        if (cpTabLive) cpTabLive.addEventListener('click', function () { clearCpTimers(); if (cpWait) cpWait.style.display = 'none'; if (cpLiveCard) cpLiveCard.style.display = 'flex'; setCpTab('live'); });
         if (cpTabEdit) cpTabEdit.addEventListener('click', function () { clearCpTimers(); setCpTab('edit'); });
         if (cpKeep) cpKeep.addEventListener('click', function () { resetToSwipe(); scheduleNext(); });
         if (cpSubmit) cpSubmit.addEventListener('click', function () { cpSubmit.textContent = 'Application Submitted!'; cpTimers.push(setTimeout(function () { resetToSwipe(); scheduleNext(); }, 1400)); });
