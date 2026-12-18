@@ -9091,6 +9091,45 @@
             return step.includes('checking email') || step.includes('verification code') || step.includes('security code');
         }
 
+        let _copilotAudioCtx = null;
+        let _copilotLastChimeKey = '';
+        function _unlockCopilotAudio() {
+            try {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (!Ctx) return;
+                if (!_copilotAudioCtx) _copilotAudioCtx = new Ctx();
+                if (_copilotAudioCtx.state === 'suspended') _copilotAudioCtx.resume().catch(() => {});
+            } catch {}
+        }
+        ['pointerdown', 'touchstart', 'click'].forEach(ev => {
+            window.addEventListener(ev, _unlockCopilotAudio, { passive: true });
+        });
+        function playCopilotChime(kind) {
+            try {
+                _unlockCopilotAudio();
+                if (!_copilotAudioCtx || _copilotAudioCtx.state !== 'running') return;
+                const notes = kind === 'submitted'
+                    ? [523.25, 659.25, 783.99]
+                    : kind === 'attention'
+                        ? [440, 440]
+                        : [523.25, 659.25];
+                const now = _copilotAudioCtx.currentTime;
+                notes.forEach((freq, idx) => {
+                    const osc = _copilotAudioCtx.createOscillator();
+                    const gain = _copilotAudioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+                    gain.gain.setValueAtTime(0.0001, now + idx * 0.14);
+                    gain.gain.exponentialRampToValueAtTime(0.14, now + idx * 0.14 + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.24);
+                    osc.connect(gain);
+                    gain.connect(_copilotAudioCtx.destination);
+                    osc.start(now + idx * 0.14);
+                    osc.stop(now + idx * 0.14 + 0.26);
+                });
+            } catch {}
+        }
+
         function syncCopilotFooterVisibility() {
             const footer = document.getElementById('copilot-footer');
             if (!footer) return;
@@ -9536,6 +9575,20 @@
                 if (needsEditAttention && copilotLastAutoEditKey !== autoEditKey) {
                     copilotLastAutoEditKey = autoEditKey;
                     if (copilotActiveTab !== 'edit') switchCopilotTab('edit');
+                }
+            }
+            const chimeKind = session.status === 'submitted'
+                ? 'submitted'
+                : (needsCaptcha || (isReady && (String(session.current_step || '').toLowerCase().includes('please fix') || (Array.isArray(session.fields_json) && session.fields_json.some(f => f.needs_attention)))))
+                    ? 'attention'
+                    : isReady
+                        ? 'ready'
+                        : '';
+            if (chimeKind) {
+                const chimeKey = `${session.id}:${chimeKind}:${session.current_step || ''}`;
+                if (_copilotLastChimeKey !== chimeKey) {
+                    _copilotLastChimeKey = chimeKey;
+                    playCopilotChime(chimeKind);
                 }
             }
             if (submitBtn) {
