@@ -8060,7 +8060,7 @@
                                     <div style="font-size:0.7rem;color:#71717a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(atsResumeFilename)}</div>
                                 </div>
                                 <div style="display:flex;gap:0.4rem;flex-shrink:0;">
-                                    <button type="button" id="draft-resume-view-${index}" onclick="openDraftResumeViewer(${index}, '${resumeUrl}', '${baseResumeUrl}')" style="border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:7px;padding:0.28rem 0.62rem;font-size:0.74rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;" title="View attached resume PDF">View PDF</button>
+                                    <a id="draft-resume-view-${index}" href="${resumeUrl}" target="_blank" rel="noopener noreferrer" onclick="return openDraftResumeDirect(event, ${index}, '${resumeUrl}', '${baseResumeUrl}')" style="border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:7px;padding:0.28rem 0.62rem;font-size:0.74rem;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;" title="Open attached resume PDF">View PDF</a>
                                     <button type="button" id="draft-resume-edit-${index}" onclick="openDraftResumeEditor(${index}, '${resumeUrl}', '${baseResumeUrl}')" style="border:none;background:#059669;color:#fff;border-radius:7px;padding:0.28rem 0.62rem;font-size:0.74rem;font-weight:700;cursor:pointer;">Edit</button>
                                 </div>
                             </div>
@@ -8071,6 +8071,13 @@
                 </div>
             `;
             if (typeof lucide !== 'undefined') lucide.createIcons();
+            loadDraftDocInfo(index, resumeUrl, baseResumeUrl).then(doc => {
+                const vEl = document.getElementById(`draft-resume-view-${index}`);
+                if (vEl && doc && doc.resumeUrl) {
+                    vEl.href = doc.resumeUrl;
+                    vEl.dataset.ready = '1';
+                }
+            }).catch(() => {});
 
             // Populate verification banner for this draft
             const matchedJobId = email.matched_job_id;
@@ -8207,9 +8214,14 @@
                         to: email.recipient,
                         subject: email.subject,
                         body: liveBody,
-                        matched_job_id: email.matched_job_id
+                        matched_job_id: email.matched_job_id,
+                        resume_url: document.getElementById(`draft-resume-view-${index}`)?.href || ''
                     })
                 });
+                if (!response.ok) {
+                    const errBody = await response.json().catch(() => ({}));
+                    throw new Error(errBody.error || errBody.message || `Send failed (${response.status})`);
+                }
 
                 // Update category to sent
                 await supabaseClient.from('emails').update({
@@ -10953,42 +10965,65 @@
             if (m) m.classList.add('active');
         }
 
+        const draftDocInFlight = new Map();
+
         async function loadDraftDocInfo(index, resumeUrl, baseResumeUrl) {
-            const { data: { session } } = await supabaseClient.auth.getSession();
-            const jwt = session ? session.access_token : '';
-            if (!jwt) throw new Error('Please sign in again to access your resume.');
-            const res = await window.rrAuth.fetch('https://n8n.leadscompass.ai/copilot-doc-info', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${jwt}`,
-                },
-                body: JSON.stringify({
-                    draftResumeUrl: resumeUrl,
-                    fallbackResumeUrl: baseResumeUrl || '',
-                }),
-            });
-            const data = await res.json().catch(() => ({}));
-            if (!res.ok) throw new Error(data.error || 'Could not load resume');
-            draftResumeEditContext = { index, resumeUrl: data.resumeUrl || resumeUrl, baseResumeUrl };
-            copilotDocsCache = {
-                resumeUrl: data.resumeUrl || resumeUrl,
-                resumeText: data.resumeText || '',
-            };
-            return copilotDocsCache;
+            const key = `${index}:${resumeUrl}`;
+            if (draftDocInFlight.has(key)) return draftDocInFlight.get(key);
+            const p = (async () => {
+                const { data: { session } } = await supabaseClient.auth.getSession();
+                const jwt = session ? session.access_token : '';
+                if (!jwt) throw new Error('Please sign in again to access your resume.');
+                const res = await window.rrAuth.fetch('https://n8n.leadscompass.ai/copilot-doc-info', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${jwt}`,
+                    },
+                    body: JSON.stringify({
+                        draftResumeUrl: resumeUrl,
+                        fallbackResumeUrl: baseResumeUrl || '',
+                    }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || 'Could not load resume');
+                draftResumeEditContext = { index, resumeUrl: data.resumeUrl || resumeUrl, baseResumeUrl };
+                copilotDocsCache = {
+                    resumeUrl: data.resumeUrl || resumeUrl,
+                    resumeText: data.resumeText || '',
+                };
+                return copilotDocsCache;
+            })();
+            draftDocInFlight.set(key, p);
+            try { return await p; } finally { draftDocInFlight.delete(key); }
         }
 
-        async function openDraftResumeViewer(index, resumeUrl, baseResumeUrl) {
-            const btn = document.getElementById(`draft-resume-view-${index}`);
-            if (btn) { btn.disabled = true; btn.textContent = 'Loading...'; }
-            try {
-                await loadDraftDocInfo(index, resumeUrl, baseResumeUrl);
-                openCopilotDocViewer('resume');
-            } catch (e) {
-                alert(e.message || 'Could not open resume preview.');
-            } finally {
-                if (btn) { btn.disabled = false; btn.textContent = 'View PDF'; }
+        function openDraftResumeDirect(e, index, resumeUrl, baseResumeUrl) {
+            const el = document.getElementById(`draft-resume-view-${index}`);
+            if (el && el.dataset.ready === '1' && el.href) {
+                return true;
             }
+            e.preventDefault();
+            const win = window.open('about:blank', '_blank');
+            if (el) el.textContent = 'Opening...';
+            loadDraftDocInfo(index, resumeUrl, baseResumeUrl)
+                .then(doc => {
+                    const finalUrl = (doc && doc.resumeUrl) || resumeUrl;
+                    if (el) {
+                        el.href = finalUrl;
+                        el.dataset.ready = '1';
+                    }
+                    if (win) win.location.replace(finalUrl);
+                    else window.open(finalUrl, '_blank');
+                })
+                .catch(err => {
+                    if (win) try { win.close(); } catch {}
+                    alert(err.message || 'Could not open resume PDF.');
+                })
+                .finally(() => {
+                    if (el) el.textContent = 'View PDF';
+                });
+            return false;
         }
 
         async function openDraftResumeEditor(index, resumeUrl, baseResumeUrl) {
@@ -11064,7 +11099,10 @@
 
                 if (isDraftMode) {
                     const viewEl = document.getElementById(`draft-resume-view-${draftResumeEditContext.index}`);
-                    if (viewEl) viewEl.href = data.updatedUrl || blobUrl;
+                    if (viewEl) {
+                        viewEl.href = data.updatedUrl || blobUrl;
+                        viewEl.dataset.ready = '1';
+                    }
                     if (st) st.textContent = '✓ Resume PDF updated for this draft!';
                     setTimeout(() => closeCopilotDocModal(), 900);
                     return;
@@ -11456,7 +11494,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '20261218_1932';
+            const RR_APP_BUILD = '20261218_2010';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
