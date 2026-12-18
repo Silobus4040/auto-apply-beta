@@ -7848,8 +7848,8 @@
                 const originalIndex = currentEmails.findIndex(e => e.id === email.id);
                 const el = document.createElement('div');
                 
-                let isOutbound = false;
-                if (typeof userProfile !== 'undefined' && userProfile && email.sender === userProfile.Application_email) {
+                let isOutbound = (email.category === 'sent' || email.type === 'outbound');
+                if (!isOutbound && typeof userProfile !== 'undefined' && userProfile && email.sender === userProfile.Application_email) {
                     isOutbound = true;
                 }
 

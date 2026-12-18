@@ -3208,45 +3208,9 @@
         // social-hiring-ui-design-2026-10-21.md). Never show a status this
         // page can't actually back with real data.
         async function fetchAndRenderSocialApplications(userId) {
-            try {
-                const { data, error } = await supabaseClient
-                    .from('social_hiring_lead_matches')
-                    .select(`
-                        id, sent_at,
-                        social_hiring_leads ( company_name, post_url, contact_email, detected_roles ), matched_role
-                    `)
-                    .eq('profile_id', userId)
-                    .eq('decision', 'send')
-                    .not('sent_at', 'is', null)
-                    .order('sent_at', { ascending: false })
-                    .limit(20);
-                if (error) { console.error('fetchAndRenderSocialApplications failed', error); return; }
-                const rows = (data || []).filter(r => r.social_hiring_leads);
-                const section = document.getElementById('social-applications-section');
-                const list = document.getElementById('social-applications-list');
-                if (!section || !list) return;
-                if (!rows.length) { section.style.display = 'none'; return; }
-                section.style.display = 'block';
-                list.innerHTML = rows.map(row => {
-                    const lead = row.social_hiring_leads;
-                    const sentDate = row.sent_at ? new Date(row.sent_at).toLocaleDateString() : '';
-                    return `
-                        <div style="background: var(--surface-color); border: 1px solid var(--border); border-radius: 14px; padding: 0.9rem 1.1rem; margin-bottom: 0.7rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
-                            <div>
-                                <div style="font-size: 0.75rem; color: #71717A;">${escapeHtml(lead.company_name || 'Facebook post')} · via Facebook</div>
-                                <div style="font-weight: 800;">${escapeHtml(row.matched_role || (lead.detected_roles && lead.detected_roles[0]) || 'Role')}</div>
-                                <div style="font-size: 0.75rem; color: #71717A; margin-top: 0.2rem;">Sent to ${escapeHtml(lead.contact_email || '')}${sentDate ? ' · ' + sentDate : ''}</div>
-                            </div>
-                            <div style="display: flex; align-items: center; gap: 0.6rem;">
-                                <div class="status-pill">Emailed</div>
-                                ${lead.post_url ? `<a class="table-btn" href="${escapeHtml(lead.post_url)}" target="_blank" rel="noopener">View post</a>` : ''}
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-            } catch (err) {
-                console.error('fetchAndRenderSocialApplications failed', err);
-            }
+            const section = document.getElementById('social-applications-section');
+            if (section) section.style.display = 'none';
+            return;
         }
 
         async function checkManualModeAccess(userId) {
@@ -5683,8 +5647,8 @@
                 const originalIndex = currentEmails.findIndex(e => e.id === email.id);
                 const el = document.createElement('div');
                 
-                let isOutbound = false;
-                if (typeof userProfile !== 'undefined' && userProfile && email.sender === userProfile.Application_email) {
+                let isOutbound = (email.category === 'sent' || email.type === 'outbound');
+                if (!isOutbound && typeof userProfile !== 'undefined' && userProfile && email.sender === userProfile.Application_email) {
                     isOutbound = true;
                 }
 
