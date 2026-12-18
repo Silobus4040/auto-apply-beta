@@ -515,7 +515,7 @@
         
         /* Keep back button visible everywhere */
         
-        .email-content { flex: 1; display: flex; flex-direction: column; background: #fff; min-width: 0; min-height: 0; overflow-y: auto; }
+        .email-content { flex: 1; flex-direction: column; background: #fff; min-width: 0; min-height: 0; overflow-y: auto; }
 
         /* Unread: bold black typography with unread dot */
         .email-item.unread .email-sender {
@@ -870,7 +870,7 @@
                 border-bottom: none !important;
                 flex: 1 1 0% !important;
                 min-height: 0 !important;
-                display: flex !important;
+                display: flex;
                 flex-direction: column !important;
                 overflow: hidden !important;
             }
@@ -886,7 +886,8 @@
                 padding-bottom: max(3rem, calc(1.5rem + env(safe-area-inset-bottom, 0px))) !important;
             }
             .email-content { display: none; }
-            .email-client-container.mobile-show-content .email-sidebar { display: none; }
+            .email-client-container.show-detail .email-sidebar,
+            .email-client-container.mobile-show-content .email-sidebar { display: none !important; }
             .email-client-container.mobile-show-content .email-content { display: flex !important; flex: 1 1 0% !important; min-height: 0 !important; height: 100% !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch !important; overscroll-behavior-y: contain !important; }
             .email-content-back-btn {
                 display: inline-flex; align-items: center; gap: 0.3rem;
