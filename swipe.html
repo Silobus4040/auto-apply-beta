@@ -10722,7 +10722,12 @@
             if (!wrap) return;
             wrap.innerHTML = '';
             const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
-            const isHeading = (s) => s.length <= 48 && s === s.toUpperCase() && /[A-Z]/.test(s);
+            const isHeading = (s) => {
+                const t = String(s || '').trim();
+                if (!t || t.length > 48 || /^[•\-*]/.test(t)) return false;
+                if (t !== t.toUpperCase() || !/[A-Z]/.test(t)) return false;
+                return /\b(SUMMARY|PROFILE|OBJECTIVE|ABOUT|SKILLS?|TOOLS?|COMPETENC(?:Y|IES)|TECHNOLOG(?:Y|IES)|EXPERIENCE|EMPLOYMENT|HISTORY|EDUCATION|CERTIFICATIONS?|LICENSES?|PROJECTS?|AWARDS?|HONORS?|LANGUAGES?|PUBLICATIONS?|VOLUNTEER|INTERESTS?|REFERENCES?)\b/.test(t);
+            };
             const isDateLine = (s) => /^(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+)?\d{4}\s*[-–—]\s*(?:Present|(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+)?\d{4})$/i.test(s);
 
             const header = [];
