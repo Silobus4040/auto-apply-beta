@@ -6216,10 +6216,10 @@
                             <h2 class="email-content-subject">${escapeHtml(displaySubject)}</h2>
                             <span class="email-inbox-tag">Inbox</span>
                         </div>
-                        <div class="email-sender-profile-row">
+                        <div class="email-sender-profile-row" style="flex-wrap: wrap; gap: 0.45rem 0.75rem;">
                             <div class="email-sender-avatar">${escapeHtml(avatarInitial)}</div>
-                            <div class="email-sender-info">
-                                <div class="email-sender-name-line">
+                            <div class="email-sender-info" style="min-width: 0; flex: 1 1 180px;">
+                                <div class="email-sender-name-line" style="flex-wrap: wrap; overflow-wrap: anywhere;">
                                     <span class="email-sender-name">${escapeHtml(senderDisplayName)}</span>
                                     <span class="email-sender-email">&lt;${escapeHtml(senderEmailAddress)}&gt;</span>
                                 </div>
@@ -6227,7 +6227,7 @@
                                     to me <i data-lucide="chevron-down" style="width: 12px; height: 12px; display: inline-block; vertical-align: middle;"></i>
                                 </div>
                             </div>
-                            <div class="email-content-date">${displayFullDate}</div>
+                            <div class="email-content-date" style="white-space: normal;">${displayFullDate}</div>
                         </div>
                     </div>
                     <div class="email-iframe-container" style="flex: 1; min-height: 400px;">
@@ -6252,18 +6252,25 @@
             // iframe.contentWindow.document (that would throw). Use the srcdoc
             // attribute instead, which sets the iframe's content without requiring
             // cross-origin document access.
+            const rawDisplayHtml = String(displayHtml || '').trim();
+            const hasHtmlBlocks = /<(?:br|p|div|table|ul|ol|h[1-6])\b/i.test(rawDisplayHtml);
+            const formattedDisplayHtml = hasHtmlBlocks
+                ? rawDisplayHtml
+                : escapeHtml(rawDisplayHtml.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n')).replace(/\r?\n/g, '<br>');
+
             const iframe = document.getElementById('email-body-iframe');
             iframe.srcdoc = `
                 <html>
                 <head>
                     <style>
-                        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 14px; line-height: 1.6; color: #27272a; padding: 2rem; margin: 0; }
+                        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 14px; line-height: 1.65; color: #27272a; padding: 1.25rem; margin: 0; word-break: break-word; }
+                        p { margin: 0 0 0.9em; }
                         a { color: #0284c7; }
                         img { max-width: 100%; height: auto; }
                     </style>
                 </head>
                 <body>
-                    ${displayHtml}
+                    ${formattedDisplayHtml}
                 </body>
                 </html>
             `;
