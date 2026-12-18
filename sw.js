@@ -1,4 +1,4 @@
-/* Role Rover Service Worker - Web Push & PWA Notification Handler (v20261218_1728) */
+/* Role Rover Service Worker - Web Push & PWA Notification Handler (v20261218_1738) */
 
 self.addEventListener('install', function (event) {
     self.skipWaiting();

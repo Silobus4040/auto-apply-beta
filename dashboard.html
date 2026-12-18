@@ -491,17 +491,14 @@
         
                 /* Email Client UI */
         .email-client-container { display: flex; width: 100%; height: 100vh; background: #fff; border-radius: 0; overflow: hidden; border: none; box-shadow: none; }
-        .email-sidebar { width: 540px; min-width: 540px; border-right: 1px solid var(--border); background: #fafafa; display: flex; flex-direction: column; }
-        @media (min-width: 1200px) {
-            .email-sidebar { width: 560px; min-width: 560px; }
-            .email-folder-nav { width: 200px; min-width: 200px; flex: 0 0 200px; }
-            .email-list { flex: 1; min-width: 360px; }
-        }
-        @media (min-width: 769px) and (max-width: 1199px) {
-            .email-sidebar { width: 490px; min-width: 490px; }
-            .email-folder-nav { width: 180px; min-width: 180px; flex: 0 0 180px; }
-            .email-list { flex: 1; min-width: 310px; }
-        }
+        .email-sidebar { width: 100%; min-width: 0; flex: 1; border-right: none; background: #fafafa; display: flex; flex-direction: column; }
+        .email-content { display: none; width: 100%; flex: 1; min-width: 0; min-height: 0; flex-direction: column; overflow-y: auto; }
+        .email-client-container.show-detail .email-sidebar,
+        .email-client-container.mobile-show-content .email-sidebar { display: none !important; }
+        .email-client-container.show-detail .email-content,
+        .email-client-container.mobile-show-content .email-content { display: flex !important; flex: 1 1 0% !important; width: 100% !important; height: 100% !important; min-height: 0 !important; overflow-y: auto !important; }
+        .email-folder-nav { width: 200px; min-width: 180px; flex: 0 0 200px; }
+        .email-list { flex: 1; min-width: 0; }
         .email-sidebar-header { padding: 1.25rem; border-bottom: 1px solid var(--border); background: #fff; display: flex; justify-content: space-between; align-items: center; }
         .email-sidebar-header h3 { font-size: 1.1rem; font-weight: 600; color: #000; letter-spacing: -0.02em; margin: 0; }
         .email-mailbox-main { display: flex; flex: 1; min-width: 0; min-height: 0; }
@@ -537,7 +534,7 @@
         .email-subject { font-size: 0.82rem; font-weight: 600; color: #334155; margin-bottom: 0; }
         .email-preview { font-size: 0.78rem; color: #64748b; font-weight: 400; }
         
-        .email-content { flex: 1; display: flex; flex-direction: column; background: #fff; min-width: 0; min-height: 0; overflow-y: auto; }
+        .email-content { flex: 1; flex-direction: column; background: #fff; min-width: 0; min-height: 0; overflow-y: auto; }
 
         /* Unread: bold black typography with unread dot */
         .email-item.unread .email-sender {
@@ -750,7 +747,7 @@
                 border-bottom: none !important;
                 flex: 1 1 0% !important;
                 min-height: 0 !important;
-                display: flex !important;
+                display: flex;
                 flex-direction: column !important;
                 overflow: hidden !important;
             }
@@ -766,7 +763,8 @@
                 padding-bottom: max(3rem, calc(1.5rem + env(safe-area-inset-bottom, 0px))) !important;
             }
             .email-content { display: none; }
-            .email-client-container.mobile-show-content .email-sidebar { display: none; }
+            .email-client-container.show-detail .email-sidebar,
+            .email-client-container.mobile-show-content .email-sidebar { display: none !important; }
             .email-client-container.mobile-show-content .email-content { display: flex !important; flex: 1 1 0% !important; min-height: 0 !important; height: 100% !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch !important; overscroll-behavior-y: contain !important; }
             .email-mobile-intro {
                 display: flex !important;
@@ -5641,7 +5639,7 @@
                 const el = document.createElement('div');
                 
                 let isOutbound = false;
-                if (typeof userProfile !== 'undefined' && email.sender === userProfile.Application_email) {
+                if (typeof userProfile !== 'undefined' && userProfile && email.sender === userProfile.Application_email) {
                     isOutbound = true;
                 }
 
@@ -5748,7 +5746,7 @@
         }
 
         
-        async function handleDraftResumeClick(e, primaryUrl, fallbackUrl) {
+        async function handleDraftResumeClick(e, primaryUrl, fallbackUrl, index) {
             if (!primaryUrl) return;
             e.preventDefault();
             try {
@@ -5759,9 +5757,18 @@
                 }
             } catch (err) {}
             if (fallbackUrl && fallbackUrl !== primaryUrl) {
-                window.open(fallbackUrl, '_blank');
+                try {
+                    const fbRes = await fetch(fallbackUrl, { method: 'HEAD' });
+                    if (fbRes.ok) {
+                        window.open(fallbackUrl, '_blank');
+                        return;
+                    }
+                } catch (err) {}
+            }
+            if (typeof index === 'number') {
+                openDraftResumeEditor(index, primaryUrl, fallbackUrl);
             } else {
-                window.open(primaryUrl, '_blank');
+                alert('This resume PDF has not been generated yet. Click Edit to review and generate it.');
             }
         }
 
@@ -5772,19 +5779,6 @@
                 container.classList.remove('mobile-show-content', 'show-detail');
             }
             document.querySelectorAll('.email-item').forEach(el => el.classList.remove('active'));
-            const pane = document.getElementById('email-content-pane');
-            if (pane && window.innerWidth > 768) {
-                pane.innerHTML = `
-                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: #71717a; padding: 3rem; text-align: center;">
-                        <div style="width: 56px; height: 56px; border-radius: 50%; background: #fef3c7; color: #b45309; display: flex; align-items: center; justify-content: center; margin-bottom: 1rem;">
-                            <i data-lucide="file-text" style="width: 28px; height: 28px;"></i>
-                        </div>
-                        <div style="font-weight: 800; color: #09090b; font-size: 1.15rem; margin-bottom: 0.35rem;">Drafts Mailbox</div>
-                        <div style="font-size: 0.88rem; color: #71717a; max-width: 340px; line-height: 1.45;">Select any application draft from the list on the left to review, edit, or dispatch.</div>
-                    </div>
-                `;
-                if (typeof lucide !== 'undefined') lucide.createIcons();
-            }
         }
 
         
@@ -5931,11 +5925,19 @@
                     </div>
 
                     <div style="padding: 1.5rem; flex: 1;">
-                        <a href="${resumeUrl}" target="_blank" rel="noopener noreferrer" onclick="handleDraftResumeClick(event, '${resumeUrl}', '${baseResumeUrl}')" style="display: inline-flex; align-items: center; gap: 0.5rem; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.85rem; font-size: 0.85rem; font-weight: 600; color: #18181b; text-decoration: none; margin-bottom: 1.5rem; transition: all 0.15s ease;" onmouseover="this.style.borderColor='#3b82f6';this.style.background='#f8fafc';" onmouseout="this.style.borderColor='var(--border)';this.style.background='#fff';" title="Click to view attached resume">
-                            <i data-lucide="paperclip" style="width: 15px; height: 15px; color: #2563eb;"></i>
-                            <span style="color: #2563eb; text-decoration: underline;">${escapeHtml(atsResumeFilename)}</span>
-                            
-                        </a>
+                        <div style="display:flex;flex-direction:column;gap:0.45rem;margin-bottom:1.25rem;max-width:520px;background:#fff;border:1px solid #e4e4e7;border-radius:10px;padding:0.65rem 0.8rem;">
+                            <div style="font-size:0.7rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:#71717a;">Tailored Documents</div>
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;background:#fafafa;border:1px solid #e4e4e7;border-radius:8px;padding:0.45rem 0.65rem;">
+                                <div style="min-width:0;">
+                                    <div style="font-size:0.8rem;font-weight:700;color:#18181b;">📄 Tailored Resume (PDF)</div>
+                                    <div style="font-size:0.7rem;color:#71717a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(atsResumeFilename)}</div>
+                                </div>
+                                <div style="display:flex;gap:0.4rem;flex-shrink:0;">
+                                    <a id="draft-resume-view-${index}" href="${resumeUrl}" target="_blank" rel="noopener noreferrer" onclick="handleDraftResumeClick(event, this.href, '${baseResumeUrl}', ${index})" style="border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:7px;padding:0.28rem 0.62rem;font-size:0.74rem;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;" title="View attached resume PDF">View PDF</a>
+                                    <button type="button" id="draft-resume-edit-${index}" onclick="openDraftResumeEditor(${index}, '${resumeUrl}', '${baseResumeUrl}')" style="border:none;background:#059669;color:#fff;border-radius:7px;padding:0.28rem 0.62rem;font-size:0.74rem;font-weight:700;cursor:pointer;">Edit</button>
+                                </div>
+                            </div>
+                        </div>
 
                         <div id="draft-body-view-${index}" style="font-family: 'Inter', -apple-system, sans-serif; font-size: 0.95rem; line-height: 1.7; color: #18181b; white-space: pre-wrap; background: #fff; padding: 1.2rem; border: 1px solid var(--border); border-radius: 8px;">${escapeHtml(cleanBody)}</div>
 
@@ -6111,12 +6113,8 @@
             
             const emailClient = document.querySelector('.email-client-container');
             if (emailClient) {
-                if (window.innerWidth <= 768) {
-                    emailClient.classList.add('mobile-show-content');
-                } else {
-                    emailClient.classList.remove('mobile-show-content');
-                }
-                emailClient.classList.remove('is-composing', 'list-only', 'show-detail');
+                emailClient.classList.remove('is-composing', 'list-only');
+                emailClient.classList.add('mobile-show-content', 'show-detail');
             }
 
             if (email.category === 'draft' || currentEmailTab === 'drafts') {
@@ -6129,7 +6127,7 @@
             const fullDate = d.toLocaleDateString([], {weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'}) + ' at ' + d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
             
             let isOutbound = false;
-            if (typeof userProfile !== 'undefined' && email.sender === userProfile.Application_email) {
+            if (typeof userProfile !== 'undefined' && userProfile && email.sender === userProfile.Application_email) {
                 isOutbound = true;
             }
 
@@ -7360,6 +7358,323 @@
         setTimeout(loadIncompleteAppsBadge, 300);
         setTimeout(loadIncompleteAppsBadge, 1200);
         setInterval(loadIncompleteAppsBadge, 15000);
+    </script>
+
+    <!-- Tailored Document Inline Edit Modal (Social Drafts) -->
+    <div id="copilot-doc-modal" class="modal-overlay" onclick="if(event.target===this) closeCopilotDocModal();" style="z-index:10020;">
+        <div class="modal-content" style="max-width:640px;width:96vw;height:88dvh;display:flex;flex-direction:column;padding:1rem;border-radius:16px;background:#fff;box-shadow:0 20px 50px rgba(0,0,0,0.28);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding-bottom:0.65rem;border-bottom:1px solid #e4e4e7;flex-shrink:0;">
+                <h3 id="copilot-doc-modal-title" style="margin:0;font-size:0.98rem;font-weight:800;color:#09090b;">Edit Tailored Resume</h3>
+                <button type="button" onclick="closeCopilotDocModal()" style="border:1px solid #e4e4e7;background:#fff;color:#3f3f46;border-radius:8px;padding:0.3rem 0.65rem;font-size:0.78rem;font-weight:700;cursor:pointer;">Close</button>
+            </div>
+            <div id="copilot-doc-view-wrap" style="display:none;flex:1;min-height:0;flex-direction:column;gap:0.5rem;padding-top:0.65rem;">
+                <div id="copilot-doc-preview" style="flex:1;width:100%;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;border:1px solid #e4e4e7;border-radius:10px;background:#ffffff;padding:1rem;font-size:0.84rem;line-height:1.5;color:#111827;word-wrap:break-word;overflow-wrap:anywhere;"></div>
+                <a id="copilot-doc-open-link" href="#" target="_blank" rel="noopener" style="align-self:flex-end;font-size:0.78rem;font-weight:700;color:#059669;text-decoration:none;">Open PDF in new tab ↗</a>
+            </div>
+            <div id="copilot-doc-edit-wrap" style="display:none;flex:1;min-height:0;flex-direction:column;gap:0.6rem;padding-top:0.65rem;">
+                <div id="copilot-resume-sections-wrap" style="display:none;flex:1;min-height:0;overflow-y:auto;padding-right:0.25rem;flex-direction:column;gap:0.65rem;"></div>
+                <textarea id="copilot-doc-textarea" style="flex:1;width:100%;box-sizing:border-box;border:1px solid #d4d4d8;border-radius:10px;padding:0.75rem;font-size:0.84rem;line-height:1.45;font-family:inherit;resize:none;"></textarea>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:0.6rem;flex-shrink:0;">
+                    <span id="copilot-doc-edit-status" style="font-size:0.76rem;color:#52525b;"></span>
+                    <button type="button" id="copilot-doc-save-btn" onclick="saveAndRegenerateCopilotDoc()" style="border:none;background:#059669;color:#fff;border-radius:10px;padding:0.55rem 1rem;font-size:0.82rem;font-weight:700;cursor:pointer;">Save &amp; Update PDF</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let draftResumeEditContext = null;
+        let copilotDocsCache = null;
+
+        function closeCopilotDocModal() {
+            const m = document.getElementById('copilot-doc-modal');
+            if (m) m.classList.remove('active');
+            draftResumeEditContext = null;
+        }
+
+        function cleanDocHtmlToText(raw) {
+            const s = String(raw || '');
+            if (!/<[a-z][\s\S]*>/i.test(s)) return s.trim();
+            return s
+                .replace(/<style[\s\S]*?<\/style>/gi, '')
+                .replace(/<script[\s\S]*?<\/script>/gi, '')
+                .replace(/<li[^>]*>/gi, '\n• ')
+                .replace(/<\/(h[1-6]|p|div|li|tr|section|article|header)>/gi, '\n')
+                .replace(/<br\s*\/?>/gi, '\n')
+                .replace(/<[^>]+>/g, ' ')
+                .replace(/&nbsp;/gi, ' ')
+                .replace(/&amp;/gi, '&')
+                .replace(/&lt;/gi, '<')
+                .replace(/&gt;/gi, '>')
+                .replace(/&quot;/gi, '"')
+                .replace(/&#39;/gi, "'")
+                .replace(/[ \t]+\n/g, '\n')
+                .replace(/\n[ \t]+/g, '\n')
+                .replace(/[ \t]{2,}/g, ' ')
+                .replace(/\n{3,}/g, '\n\n')
+                .trim();
+        }
+
+        function renderResumeStructuredEditor(rawText) {
+            const wrap = document.getElementById('copilot-resume-sections-wrap');
+            if (!wrap) return;
+            wrap.innerHTML = '';
+            const lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
+            const isHeading = (s) => {
+                const t = String(s || '').trim();
+                if (!t || t.length > 48 || /^[•\-*]/.test(t)) return false;
+                if (t !== t.toUpperCase() || !/[A-Z]/.test(t)) return false;
+                return /\b(SUMMARY|PROFILE|OBJECTIVE|ABOUT|SKILLS?|TOOLS?|COMPETENC(?:Y|IES)|TECHNOLOG(?:Y|IES)|EXPERIENCE|EMPLOYMENT|HISTORY|EDUCATION|CERTIFICATIONS?|LICENSES?|PROJECTS?|AWARDS?|HONORS?|LANGUAGES?|PUBLICATIONS?|VOLUNTEER|INTERESTS?|REFERENCES?)\b/.test(t);
+            };
+            const isDateLine = (s) => /^(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+)?\d{4}\s*[-–—]\s*(?:Present|(?:(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+)?\d{4})$/i.test(s);
+
+            const header = [];
+            const sections = [];
+            let cur = null;
+            for (const raw of lines) {
+                const l = raw.trim();
+                if (!l) continue;
+                if (!cur && isHeading(l) && header.length >= 1) {
+                    cur = { heading: l, lines: [] };
+                    sections.push(cur);
+                } else if (cur && isHeading(l)) {
+                    cur = { heading: l, lines: [] };
+                    sections.push(cur);
+                } else if (!cur) {
+                    header.push(l);
+                } else {
+                    cur.lines.push(l);
+                }
+            }
+
+            const makeBox = (labelText, childEl) => {
+                const box = document.createElement('div');
+                box.style.cssText = 'border:1px solid #e4e4e7;border-radius:10px;padding:0.6rem 0.7rem;background:#fafafa;display:flex;flex-direction:column;gap:0.35rem;';
+                const lbl = document.createElement('div');
+                lbl.textContent = labelText;
+                lbl.style.cssText = 'font-size:0.72rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:#3f3f46;';
+                box.appendChild(lbl);
+                box.appendChild(childEl);
+                return box;
+            };
+            const inputCss = 'width:100%;box-sizing:border-box;border:1px solid #d4d4d8;border-radius:8px;padding:0.45rem 0.55rem;font-size:0.82rem;font-family:inherit;background:#fff;';
+
+            const hdrWrap = document.createElement('div');
+            hdrWrap.style.cssText = 'display:flex;flex-direction:column;gap:0.35rem;';
+            ['Name', 'Title / Role', 'Contact'].forEach((ph, idx) => {
+                const inp = document.createElement('input');
+                inp.type = 'text';
+                inp.dataset.resumePart = `header_${idx}`;
+                inp.placeholder = ph;
+                inp.value = header[idx] || '';
+                inp.style.cssText = inputCss;
+                hdrWrap.appendChild(inp);
+            });
+            wrap.appendChild(makeBox('Header', hdrWrap));
+
+            sections.forEach((sec) => {
+                const h = sec.heading;
+                if (/SKILLS|TOOLS|COMPETENCIES/i.test(h)) {
+                    const ta = document.createElement('textarea');
+                    ta.dataset.resumePart = 'grid';
+                    ta.dataset.heading = h;
+                    ta.rows = Math.min(8, Math.max(3, sec.lines.length));
+                    ta.value = sec.lines.map(l => l.replace(/^[•\-*.]+\s*/, '').trim()).filter(Boolean).join('\n');
+                    ta.style.cssText = inputCss + 'resize:vertical;line-height:1.4;';
+                    wrap.appendChild(makeBox(`${h} (one per line — 3-column grid)`, ta));
+                } else if (/EXPERIENCE/i.test(h)) {
+                    const expWrap = document.createElement('div');
+                    expWrap.dataset.resumePart = 'experience';
+                    expWrap.dataset.heading = h;
+                    expWrap.style.cssText = 'display:flex;flex-direction:column;gap:0.55rem;';
+                    const jobs = [];
+                    let job = null;
+                    for (let i = 0; i < sec.lines.length; i++) {
+                        const l = sec.lines[i];
+                        const nextL = sec.lines[i + 1] || '';
+                        if (!/^[-•*]/.test(l) && nextL && isDateLine(nextL)) {
+                            job = { title: l, date: nextL, company: '', bullets: [] };
+                            jobs.push(job);
+                            i++;
+                            if (sec.lines[i + 1] && !/^[-•*]/.test(sec.lines[i + 1])) {
+                                job.company = sec.lines[++i];
+                            }
+                        } else if (job) {
+                            job.bullets.push(l.replace(/^[•\-*]+\s*/, '').trim());
+                        } else {
+                            job = { title: '', date: '', company: '', bullets: [l.replace(/^[•\-*]+\s*/, '').trim()] };
+                            jobs.push(job);
+                        }
+                    }
+                    jobs.forEach((j, jIdx) => {
+                        const jCard = document.createElement('div');
+                        jCard.dataset.expJob = String(jIdx);
+                        jCard.style.cssText = 'border:1px solid #e4e4e7;border-radius:8px;padding:0.5rem;background:#fff;display:flex;flex-direction:column;gap:0.35rem;';
+                        const rTitle = document.createElement('input');
+                        rTitle.type = 'text'; rTitle.dataset.expField = 'title'; rTitle.placeholder = 'Job Title'; rTitle.value = j.title; rTitle.style.cssText = inputCss + 'font-weight:700;';
+                        const rDate = document.createElement('input');
+                        rDate.type = 'text'; rDate.dataset.expField = 'date'; rDate.placeholder = 'Dates'; rDate.value = j.date; rDate.style.cssText = inputCss;
+                        const rCo = document.createElement('input');
+                        rCo.type = 'text'; rCo.dataset.expField = 'company'; rCo.placeholder = 'Company & Location'; rCo.value = j.company; rCo.style.cssText = inputCss;
+                        const rBul = document.createElement('textarea');
+                        rBul.dataset.expField = 'bullets'; rBul.rows = Math.min(8, Math.max(3, j.bullets.length + 1));
+                        rBul.placeholder = 'One bullet point per line';
+                        rBul.value = j.bullets.filter(Boolean).join('\n');
+                        rBul.style.cssText = inputCss + 'resize:vertical;line-height:1.4;';
+                        jCard.appendChild(rTitle); jCard.appendChild(rDate); jCard.appendChild(rCo); jCard.appendChild(rBul);
+                        expWrap.appendChild(jCard);
+                    });
+                    wrap.appendChild(makeBox(`${h} (each line = one bullet)`, expWrap));
+                } else {
+                    const ta = document.createElement('textarea');
+                    ta.dataset.resumePart = 'text';
+                    ta.dataset.heading = h;
+                    ta.rows = Math.min(6, Math.max(2, sec.lines.length + 1));
+                    ta.value = sec.lines.join('\n');
+                    ta.style.cssText = inputCss + 'resize:vertical;line-height:1.4;';
+                    wrap.appendChild(makeBox(h, ta));
+                }
+            });
+        }
+
+        function serializeResumeStructuredEditor() {
+            const wrap = document.getElementById('copilot-resume-sections-wrap');
+            if (!wrap) return '';
+            const out = [];
+            [0, 1, 2].forEach(idx => {
+                const inp = wrap.querySelector(`[data-resume-part="header_${idx}"]`);
+                if (inp && inp.value.trim()) out.push(inp.value.trim());
+            });
+            wrap.querySelectorAll('[data-resume-part="grid"], [data-resume-part="experience"], [data-resume-part="text"]').forEach(el => {
+                const h = el.dataset.heading;
+                const part = el.dataset.resumePart;
+                if (part === 'grid') {
+                    const items = el.value.split('\n').map(s => s.replace(/^[•\-*.]+\s*/, '').trim()).filter(Boolean);
+                    if (items.length) out.push('', h, ...items.map(s => `• ${s}`));
+                } else if (part === 'experience') {
+                    const jobCards = el.querySelectorAll('[data-exp-job]');
+                    const jobLines = [];
+                    jobCards.forEach(jc => {
+                        const t = jc.querySelector('[data-exp-field="title"]')?.value.trim() || '';
+                        const d = jc.querySelector('[data-exp-field="date"]')?.value.trim() || '';
+                        const c = jc.querySelector('[data-exp-field="company"]')?.value.trim() || '';
+                        const b = (jc.querySelector('[data-exp-field="bullets"]')?.value || '').split('\n').map(s => s.replace(/^[•\-*]+\s*/, '').trim()).filter(Boolean);
+                        if (t) jobLines.push(t);
+                        if (d) jobLines.push(d);
+                        if (c) jobLines.push(c);
+                        b.forEach(line => jobLines.push(`• ${line}`));
+                        jobLines.push('');
+                    });
+                    if (jobLines.length) out.push('', h, ...jobLines);
+                } else {
+                    const txt = el.value.split('\n').map(s => s.trim()).filter(Boolean);
+                    if (txt.length) out.push('', h, ...txt);
+                }
+            });
+            return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+        }
+
+        async function openDraftResumeEditor(index, resumeUrl, baseResumeUrl) {
+            const btn = document.getElementById(`draft-resume-edit-${index}`);
+            if (btn) { btn.disabled = true; btn.textContent = 'Loading...'; }
+            try {
+                const client = window.supabaseClient || supabaseClient;
+                const { data: { session } } = await client.auth.getSession();
+                const jwt = session ? session.access_token : '';
+                if (!jwt) throw new Error('Please sign in again to edit your resume.');
+                const res = await window.rrAuth.fetch('https://n8n.leadscompass.ai/copilot-doc-info', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${jwt}` },
+                    body: JSON.stringify({ draftResumeUrl: resumeUrl, fallbackResumeUrl: baseResumeUrl || '' }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || 'Could not load resume text');
+                draftResumeEditContext = { index, resumeUrl, baseResumeUrl };
+                copilotDocsCache = { resumeUrl: data.resumeUrl || resumeUrl, resumeText: data.resumeText || '' };
+                const txt = cleanDocHtmlToText(copilotDocsCache.resumeText || '');
+                const m = document.getElementById('copilot-doc-modal');
+                const title = document.getElementById('copilot-doc-modal-title');
+                const viewWrap = document.getElementById('copilot-doc-view-wrap');
+                const editWrap = document.getElementById('copilot-doc-edit-wrap');
+                const ta = document.getElementById('copilot-doc-textarea');
+                const secWrap = document.getElementById('copilot-resume-sections-wrap');
+                const st = document.getElementById('copilot-doc-edit-status');
+                if (title) title.textContent = 'Edit Tailored Resume';
+                if (viewWrap) viewWrap.style.display = 'none';
+                if (editWrap) editWrap.style.display = 'flex';
+                if (secWrap) {
+                    if (ta) ta.style.display = 'none';
+                    secWrap.style.display = 'flex';
+                    renderResumeStructuredEditor(txt);
+                }
+                if (st) st.textContent = 'Edits will regenerate the PDF attached to this draft.';
+                if (m) m.classList.add('active');
+            } catch (e) {
+                alert(e.message || 'Could not open resume editor.');
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = 'Edit'; }
+            }
+        }
+
+        async function saveAndRegenerateCopilotDoc() {
+            if (!draftResumeEditContext) return;
+            const btn = document.getElementById('copilot-doc-save-btn');
+            const st = document.getElementById('copilot-doc-edit-status');
+            const contentText = serializeResumeStructuredEditor();
+            if (!contentText) return;
+            if (btn) { btn.disabled = true; btn.textContent = 'Regenerating PDF...'; }
+            if (st) st.textContent = 'Building updated PDF...';
+            try {
+                const client = window.supabaseClient || supabaseClient;
+                const { data: { session } } = await client.auth.getSession();
+                const jwt = session ? session.access_token : '';
+                if (!jwt) throw new Error('Please sign in again.');
+                const res = await window.rrAuth.fetch('https://n8n.leadscompass.ai/copilot-regenerate-doc', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${jwt}` },
+                    body: JSON.stringify({ draftResumeUrl: draftResumeEditContext.resumeUrl, docType: 'resume', contentText }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.pdfBase64) throw new Error(data.error || 'Failed to regenerate PDF');
+                const bytes = Uint8Array.from(atob(data.pdfBase64), c => c.charCodeAt(0));
+                const blobUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+                if (copilotDocsCache) {
+                    copilotDocsCache.resumeText = contentText;
+                    copilotDocsCache.resumeUrl = data.updatedUrl || blobUrl;
+                }
+                const viewEl = document.getElementById(`draft-resume-view-${draftResumeEditContext.index}`);
+                if (viewEl) viewEl.href = data.updatedUrl || blobUrl;
+                if (st) st.textContent = '✓ Resume PDF updated for this draft!';
+                setTimeout(() => closeCopilotDocModal(), 900);
+            } catch (e) {
+                if (st) st.textContent = `Error: ${e.message}`;
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = 'Save & Update PDF'; }
+            }
+        }
+
+        (function () {
+            const RR_APP_BUILD = '20261218_1717';
+            let lastCheck = 0;
+            async function checkAppUpdate() {
+                const now = Date.now();
+                if (now - lastCheck < 30000) return;
+                lastCheck = now;
+                try {
+                    const r = await fetch('/version.json?t=' + now, { cache: 'no-store' });
+                    if (!r.ok) return;
+                    const data = await r.json();
+                    if (data && data.build && data.build !== RR_APP_BUILD) {
+                        window.location.reload();
+                    }
+                } catch {}
+            }
+            document.addEventListener('visibilitychange', function () {
+                if (document.visibilityState === 'visible') checkAppUpdate();
+            });
+            window.addEventListener('pageshow', checkAppUpdate);
+            checkAppUpdate();
+        })();
     </script>
 </body>
 </html>
