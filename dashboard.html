@@ -2405,7 +2405,7 @@
                             <span>Menu</span>
                         </button>
                         <img src="assets/role_rover_logo.png" alt="Role Rover" class="email-header-logo" style="height: 24px; width: auto; display: block;" />
-                        <span id="email-mobile-active-folder" class="email-mobile-active-folder">Inbox</span>
+                        <span id="email-mobile-active-folder" class="email-mobile-active-folder">All Mail</span>
                     </div>
                     <div style="display: flex; align-items: center; gap: 0.5rem;">
                         <button onclick="fetchEmails()" style="background: none; border: 1px solid var(--border); border-radius: 6px; padding: 0.4rem; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #000000; transition: background 0.15s;" title="Refresh" onmouseover="this.style.background='#f4f4f5'" onmouseout="this.style.background='none'"><i data-lucide="refresh-cw" style="width: 14px; height: 14px;"></i></button>
@@ -2420,14 +2420,14 @@
                             <button type="button" onclick="closeEmailDrawer()" aria-label="Close menu" style="background: none; border: 1px solid var(--border); border-radius: 6px; padding: 0.3rem; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #18181b;"><i data-lucide="x" style="width: 15px; height: 15px;"></i></button>
                         </div>
                         <p class="email-folder-label">Mailboxes</p>
-                        <button id="tab-inbox" class="email-folder-btn active" data-email-tab="inbox" onclick="switchEmailTab('inbox')"><i data-lucide="inbox"></i>Inbox</button>
+                        <button id="tab-inbox" class="email-folder-btn active" data-email-tab="inbox" onclick="switchEmailTab('inbox')"><i data-lucide="inbox"></i>All Mail</button>
                         <button id="tab-interviews" class="email-folder-btn" data-email-tab="interviews" onclick="switchEmailTab('interviews')"><i data-lucide="calendar-check"></i><span class="folder-label-desktop">Interview Invites</span><span class="folder-label-mobile">Invites</span></button>
                         <button id="tab-offers" class="email-folder-btn" data-email-tab="offers" onclick="switchEmailTab('offers')"><i data-lucide="badge-check"></i><span class="folder-label-desktop">Job Offers</span><span class="folder-label-mobile">Offers</span></button>
-                        <button id="tab-codes" class="email-folder-btn" data-email-tab="codes" onclick="switchEmailTab('codes')"><i data-lucide="key-round"></i><span class="folder-label-desktop">Sign-up Codes</span><span class="folder-label-mobile">Codes</span></button>
-                        <button id="tab-rejections" class="email-folder-btn" data-email-tab="rejections" onclick="switchEmailTab('rejections')"><i data-lucide="circle-x"></i><span class="folder-label-desktop">Rejections</span><span class="folder-label-mobile">Rejections</span></button>
-                        <div class="email-folder-divider"></div>
                         <button id="tab-drafts" class="email-folder-btn" data-email-tab="drafts" onclick="switchEmailTab('drafts')" style="display:none;"><i data-lucide="file-edit"></i><span class="folder-label-desktop">Drafts</span><span class="folder-label-mobile">Drafts</span><span id="drafts-badge" class="badge" style="display:none; margin-left:auto; font-size:0.75rem; background:#eff6ff; color:#2563eb; padding:2px 7px; border-radius:10px; font-weight:700;">0</span></button>
                         <button id="tab-sent" class="email-folder-btn" data-email-tab="sent" onclick="switchEmailTab('sent')"><i data-lucide="send"></i>Sent</button>
+                        <div class="email-folder-divider"></div>
+                        <button id="tab-rejections" class="email-folder-btn" data-email-tab="rejections" onclick="switchEmailTab('rejections')"><i data-lucide="circle-x"></i><span class="folder-label-desktop">Rejections</span><span class="folder-label-mobile">Rejections</span></button>
+                        <button id="tab-codes" class="email-folder-btn" data-email-tab="codes" onclick="switchEmailTab('codes')"><i data-lucide="key-round"></i><span class="folder-label-desktop">Sign-up Codes</span><span class="folder-label-mobile">Codes</span></button>
                     </nav>
                     <div style="display:flex; flex:1; min-width:0; flex-direction:column;">
                         <div class="email-mobile-intro" id="email-mobile-intro"></div>
@@ -5552,13 +5552,13 @@
         let currentEmailTab = 'inbox';
         
         const EMAIL_FOLDER_LABELS = {
-            inbox: 'Inbox',
+            inbox: 'All Mail',
             interviews: 'Interview Invites',
             offers: 'Job Offers',
-            codes: 'Sign-up Codes',
-            rejections: 'Rejections',
             drafts: 'Drafts',
-            sent: 'Sent'
+            sent: 'Sent',
+            rejections: 'Rejections',
+            codes: 'Sign-up Codes'
         };
         function toggleEmailDrawer() {
             const nav = document.getElementById('email-folder-nav');
@@ -5579,7 +5579,7 @@
             currentEmailTab = tab;
             closeEmailDrawer();
             const activeLbl = document.getElementById('email-mobile-active-folder');
-            if (activeLbl) activeLbl.textContent = EMAIL_FOLDER_LABELS[tab] || 'Inbox';
+            if (activeLbl) activeLbl.textContent = EMAIL_FOLDER_LABELS[tab] || 'All Mail';
             document.querySelectorAll('.email-folder-btn').forEach(button => {
                 button.classList.toggle('active', button.dataset.emailTab === tab);
             });
@@ -5611,7 +5611,8 @@
                         const isOutbound = (typeof userProfile !== 'undefined' && userProfile && email.sender === userProfile.Application_email);
                         if (tab === 'inbox') {
                             if (isOutbound) return false;
-                            return (email.category || 'inbox') === 'inbox';
+                            const cat = email.category || 'inbox';
+                            return cat !== 'draft' && cat !== 'sent';
                         }
                         return (email.category || 'inbox') === selectedCategory;
                     });
@@ -5668,7 +5669,8 @@
                 const isOutbound = (typeof userProfile !== 'undefined' && userProfile && email.sender === userProfile.Application_email);
                 if (currentEmailTab === 'inbox') {
                     if (isOutbound) return false;
-                    return (email.category || 'inbox') === 'inbox';
+                    const cat = email.category || 'inbox';
+                    return cat !== 'draft' && cat !== 'sent';
                 }
                 return (email.category || 'inbox') === selectedCategory;
             });
