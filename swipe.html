@@ -9134,7 +9134,7 @@
             const footer = document.getElementById('copilot-footer');
             if (!footer) return;
             const st = copilotCurrentSession && copilotCurrentSession.status;
-            const show = copilotActiveTab === 'edit' && Boolean(copilotCurrentSession && !['submitted', 'cancelled'].includes(st));
+            const show = (copilotActiveTab === 'edit' || isCopilotSavedStatus(st)) && Boolean(copilotCurrentSession && !['submitted', 'cancelled'].includes(st));
             footer.style.display = show ? 'flex' : 'none';
         }
 
