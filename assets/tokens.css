@@ -696,11 +696,16 @@ p.hero-sub, .how-it-works-header .section-sub { color: var(--text-muted); }
   margin: 0 auto 2rem;
 }
 .cmp-speed-cell {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: linear-gradient(135deg, #0f766e 0%, #115e59 100%);
+  border: 1px solid rgba(94, 234, 212, 0.28);
   border-radius: var(--r-md);
   padding: 1rem 1.15rem;
   text-align: center;
+  color: #fff;
+}
+.cmp-speed-cell:nth-child(2) {
+  background: linear-gradient(135deg, #065f46 0%, #022c22 100%);
+  border-color: rgba(52, 211, 153, 0.35);
 }
 .cmp-speed-cell.is-rover {
   background: var(--ink);
@@ -711,15 +716,16 @@ p.hero-sub, .how-it-works-header .section-sub { color: var(--text-muted); }
   display: block;
   font-size: 0.74rem;
   font-weight: 600;
-  color: var(--text-subtle);
+  color: #99f6e4;
   margin-bottom: 0.25rem;
 }
+.cmp-speed-cell:nth-child(2) .cmp-speed-lbl { color: #a7f3d0; }
 .cmp-speed-cell.is-rover .cmp-speed-lbl { color: #a1a1aa; }
 .cmp-speed-val {
   font-family: var(--font-mono);
   font-size: 1.05rem;
   font-weight: 700;
-  color: var(--ink);
+  color: #ffffff;
 }
 .cmp-speed-cell.is-rover .cmp-speed-val { color: var(--accent); }
 
