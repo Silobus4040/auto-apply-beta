@@ -5886,43 +5886,37 @@
 
             pane.innerHTML = `
                 <div style="display: flex; flex-direction: column; height: 100%; background: #fff; overflow-y: auto;">
-                    <div style="padding: 1rem 1.25rem 0;">
-                        <div style="margin-bottom: 0.75rem;" class="email-mobile-back-row">
-                            <button class="email-content-back-btn" onclick="backToDraftsList()"><i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i> Back to Drafts</button>
-                        </div>
-                        <div id="draft-verification-banner-container"></div>
+                    <div style="padding: 0.75rem 1.1rem; border-bottom: 1px solid #f4f4f5; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-shrink: 0;">
+                        <button class="email-content-back-btn" onclick="backToDraftsList()" style="margin: 0;"><i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i> Back to Drafts</button>
+                        <button id="send-draft-btn-${index}" onclick="sendDraftApplication(${index})" style="background: #059669; color: #fff; border: none; padding: 0.55rem 1.1rem; border-radius: 999px; font-weight: 700; font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; margin-left: auto; transition: opacity 0.2s;">
+                            <i data-lucide="send" style="width: 14px; height: 14px;"></i> Send Application
+                        </button>
                     </div>
-                    <div style="padding: 1rem 1.25rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
-                        <div style="flex: 1; min-width: 240px;">
-                            <input id="draft-subject-${index}" type="text" value="${escapeHtml(subject)}" aria-label="Email subject" style="width: 100%; font-size: 1.2rem; font-weight: 800; margin: 0 0 0.25rem; color: #000; border: 1px solid transparent; border-radius: 8px; padding: 0.3rem 0.45rem; margin-left: -0.45rem; background: transparent; font-family: inherit; box-sizing: border-box; outline: none;" onfocus="this.style.borderColor='#d4d4d8'; this.style.background='#fafafa';" onblur="this.style.borderColor='transparent'; this.style.background='transparent';" />
-                            <div style="font-size: 0.85rem; color: #52525b;">
-                                <strong>To Recruiter:</strong> <span style="color: #2563eb; font-weight: 600;">${escapeHtml(recipient)}</span>
-                            </div>
+
+                    <div id="draft-verification-banner-container" style="padding: 0.65rem 1.1rem 0;"></div>
+
+                    <div style="padding: 0.7rem 1.1rem; border-bottom: 1px solid #f4f4f5; display: flex; align-items: center; gap: 0.6rem; font-size: 0.9rem;">
+                        <span style="color: #71717a; font-weight: 500; flex-shrink: 0;">To</span>
+                        <span style="color: #18181b; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(recipient)}</span>
+                    </div>
+
+                    <div style="padding: 0.5rem 1.1rem; border-bottom: 1px solid #f4f4f5;">
+                        <input id="draft-subject-${index}" type="text" value="${escapeHtml(subject)}" aria-label="Email subject" style="width: 100%; font-size: 0.98rem; font-weight: 700; color: #09090b; border: none; padding: 0.25rem 0; background: transparent; font-family: inherit; box-sizing: border-box; outline: none;" />
+                    </div>
+
+                    <div style="padding: 0.65rem 1.1rem; border-bottom: 1px solid #f4f4f5; display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; background: #fafafa;">
+                        <div style="display: flex; align-items: center; gap: 0.45rem; min-width: 0; flex: 1;">
+                            <span style="font-size: 0.9rem; flex-shrink: 0;">📎</span>
+                            <span style="font-size: 0.78rem; font-weight: 700; color: #52525b; flex-shrink: 0;">Attached Resume:</span>
+                            <span style="font-size: 0.78rem; color: #18181b; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(atsResumeFilename)}</span>
                         </div>
-                        <div style="display: flex; align-items: center;">
-                            <button id="send-draft-btn-${index}" onclick="sendDraftApplication(${index})" style="background: #00FFCC; color: #000000; border: none; padding: 0.75rem 1.6rem; border-radius: 999px; font-weight: 700; font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; box-shadow: none; transition: opacity 0.2s;">
-                                <i data-lucide="send"></i> Send Application
-                            </button>
+                        <div style="display: flex; gap: 0.4rem; flex-shrink: 0;">
+                            <a id="draft-resume-view-${index}" href="${resumeUrl}" target="_blank" rel="noopener noreferrer" onclick="return openDraftResumeDirect(event, ${index}, '${resumeUrl}', '${baseResumeUrl}')" style="border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:7px;padding:0.25rem 0.6rem;font-size:0.74rem;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;" title="Open attached resume PDF">View PDF</a>
+                            <button type="button" id="draft-resume-edit-${index}" onclick="openDraftResumeEditor(${index}, '${resumeUrl}', '${baseResumeUrl}')" style="border:none;background:#059669;color:#fff;border-radius:7px;padding:0.25rem 0.6rem;font-size:0.74rem;font-weight:700;cursor:pointer;">Edit</button>
                         </div>
                     </div>
 
-                    <div style="padding: 1.25rem; flex: 1;">
-                        <div style="display:flex;flex-direction:column;gap:0.45rem;margin-bottom:1.25rem;max-width:520px;background:#fff;border:1px solid #e4e4e7;border-radius:10px;padding:0.65rem 0.8rem;">
-                            <div style="font-size:0.7rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:#71717a;">Tailored Documents</div>
-                            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;background:#fafafa;border:1px solid #e4e4e7;border-radius:8px;padding:0.45rem 0.65rem;">
-                                <div style="min-width:0;">
-                                    <div style="font-size:0.8rem;font-weight:700;color:#18181b;">📄 Tailored Resume (PDF)</div>
-                                    <div style="font-size:0.7rem;color:#71717a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(atsResumeFilename)}</div>
-                                </div>
-                                <div style="display:flex;gap:0.4rem;flex-shrink:0;">
-                                    <a id="draft-resume-view-${index}" href="${resumeUrl}" target="_blank" rel="noopener noreferrer" onclick="return openDraftResumeDirect(event, ${index}, '${resumeUrl}', '${baseResumeUrl}')" style="border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:7px;padding:0.28rem 0.62rem;font-size:0.74rem;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;" title="Open attached resume PDF">View PDF</a>
-                                    <button type="button" id="draft-resume-edit-${index}" onclick="openDraftResumeEditor(${index}, '${resumeUrl}', '${baseResumeUrl}')" style="border:none;background:#059669;color:#fff;border-radius:7px;padding:0.28rem 0.62rem;font-size:0.74rem;font-weight:700;cursor:pointer;">Edit</button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <textarea id="draft-textarea-${index}" aria-label="Email body" style="width: 100%; min-height: 300px; padding: 1.1rem; font-family: 'Inter', -apple-system, sans-serif; font-size: 0.95rem; line-height: 1.7; color: #18181b; border: 1px solid var(--border); border-radius: 8px; outline: none; box-sizing: border-box; resize: vertical; background: #fff;" onfocus="this.style.borderColor='#059669';" onblur="this.style.borderColor='var(--border)';">${escapeHtml(cleanBody)}</textarea>
-                    </div>
+                    <textarea id="draft-textarea-${index}" aria-label="Email body" style="width: 100%; flex: 1; min-height: 320px; padding: 1rem 1.1rem; font-family: 'Inter', -apple-system, sans-serif; font-size: 0.95rem; line-height: 1.7; color: #18181b; border: none; outline: none; box-sizing: border-box; resize: none; background: #fff;">${escapeHtml(cleanBody)}</textarea>
                 </div>
             `;
             if (typeof lucide !== 'undefined') lucide.createIcons();
