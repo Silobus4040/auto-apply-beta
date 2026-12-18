@@ -163,32 +163,30 @@
         .faq-item p { padding: 0 2.25rem 1.75rem; color: #52525B; font-weight: 500; font-size: 0.98rem; line-height: 1.65; }
         
         .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2.5rem; align-items: stretch; }
-        .price-card { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 20px; padding: 4rem 3rem; display: flex; flex-direction: column; position: relative; box-shadow: 0 20px 44px rgba(15, 23, 42, 0.14); transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
-        .price-card.starter-tier { background: linear-gradient(135deg, #064e3b 0%, #022c22 100%); border-color: rgba(52, 211, 153, 0.35); box-shadow: 0 24px 50px rgba(2, 44, 34, 0.25); }
+        .price-card { background: linear-gradient(135deg, #0f766e 0%, #115e59 100%); border: 1px solid rgba(94, 234, 212, 0.28); border-radius: 20px; padding: 4rem 3rem; display: flex; flex-direction: column; position: relative; box-shadow: 0 20px 44px rgba(15, 118, 110, 0.22); transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .price-card.starter-tier { background: linear-gradient(135deg, #065f46 0%, #022c22 100%); border-color: rgba(52, 211, 153, 0.35); box-shadow: 0 24px 50px rgba(2, 44, 34, 0.28); }
         .price-card.starter-tier .price-name { color: #6ee7b7; }
         .price-card.starter-tier .price-amount span { color: #a7f3d0; }
-        .price-card.starter-tier .price-credits-pill { background: rgba(16, 185, 129, 0.22); color: #ecfdf5; border: 1px solid rgba(52, 211, 153, 0.4); }
-        .price-card.starter-tier .price-features li { border-bottom-color: rgba(255, 255, 255, 0.12); color: #ecfdf5; }
+        .price-card.starter-tier .price-credits-pill { background: rgba(16, 185, 129, 0.22); color: #ffffff; border: 1px solid rgba(52, 211, 153, 0.4); }
+        .price-card.starter-tier .price-features li { border-bottom-color: rgba(255, 255, 255, 0.14); color: rgba(255, 255, 255, 0.92); }
         .price-card.starter-tier .price-zero-badge { background: rgba(52, 211, 153, 0.22); color: #ffffff; border-color: rgba(52, 211, 153, 0.5); }
-        .price-card:hover { transform: translateY(-6px); border-color: rgba(52, 211, 153, 0.55); box-shadow: 0 28px 56px rgba(15, 23, 42, 0.22); }
-        .price-card .price-name { font-size: 1.5rem; font-weight: 900; text-transform: uppercase; color: #f8fafc; margin-bottom: 0.5rem; letter-spacing: -0.5px; }
+        .price-card:hover { transform: translateY(-6px); border-color: rgba(0, 255, 204, 0.55); box-shadow: 0 28px 56px rgba(15, 23, 42, 0.25); }
+        .price-card .price-name { font-size: 1.5rem; font-weight: 900; text-transform: uppercase; color: #99f6e4; margin-bottom: 0.5rem; letter-spacing: -0.5px; }
         .price-card .price-amount { font-size: 4.5rem; font-weight: 950; color: #ffffff; margin-bottom: 0.75rem; line-height: 1; letter-spacing: -2px; }
-        .price-card .price-amount span { font-size: 1.5rem; color: #94a3b8; font-weight: 600; letter-spacing: 0; vertical-align: baseline; }
+        .price-card .price-amount span { font-size: 1.5rem; color: #99f6e4; font-weight: 600; letter-spacing: 0; vertical-align: baseline; }
         .price-card .price-amount span#price-starter-val,
         .price-card .price-amount span#price-val { font-size: inherit; color: inherit; font-weight: inherit; letter-spacing: inherit; }
-        .price-credits-pill { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.38rem 0.9rem; border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: #f1f5f9; border: 1px solid rgba(255, 255, 255, 0.16); font-size: 0.8rem; font-weight: 700; margin: 0.25rem auto 1.75rem; }
+        .price-credits-pill { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.38rem 0.9rem; border-radius: 999px; background: rgba(255, 255, 255, 0.14); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.24); font-size: 0.8rem; font-weight: 700; margin: 0.25rem auto 1.75rem; }
         .price-card.popular .price-credits-pill { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.3); }
-        .price-zero-badge { display: inline-block; margin-left: 0.35rem; padding: 0.12rem 0.5rem; border-radius: 999px; background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); font-size: 0.72rem; font-weight: 700; vertical-align: middle; white-space: nowrap; }
+        .price-zero-badge { display: inline-block; margin-left: 0.35rem; padding: 0.12rem 0.5rem; border-radius: 999px; background: rgba(255, 255, 255, 0.18); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.35); font-size: 0.72rem; font-weight: 700; vertical-align: middle; white-space: nowrap; }
         .price-card.popular .price-zero-badge { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); }
-        .price-card .price-features li { padding: 0.9rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); color: #e2e8f0; font-weight: 450; font-size: 0.95rem; }
-        .price-card .price-features li::before { color: #34d399; }
+        .price-card .price-features { list-style: none; margin-bottom: 3rem; flex-grow: 1; }
+        .price-card .price-features li { padding: 0.9rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.14); color: rgba(255, 255, 255, 0.92); font-weight: 450; font-size: 0.95rem; }
+        .price-card .price-features li::before { content: none; }
         .price-card .price-features li strong { color: #ffffff; font-weight: 700; }
         .price-card.popular .price-features li strong { color: #ffffff; font-weight: 700; }
         #price-val { font-size: 4.5rem; font-weight: 950; letter-spacing: -2px; color: #ffffff; }
-        .price-card .price-sub { color: #52525b; font-size: 0.9rem; margin-bottom: 2.5rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
-        .price-card .price-features { list-style: none; margin-bottom: 3rem; flex-grow: 1; }
-        .price-card .price-features li { padding: 0.9rem 0; border-bottom: 1px solid #f4f4f5; color: #3f3f46; font-weight: 500; font-size: 0.95rem; }
-        .price-card .price-features li::before { content: "✓"; color: #00FFCC; margin-right: 0.75rem; font-weight: 900; }
+        .price-card .price-sub { color: #99f6e4; font-size: 0.9rem; margin-bottom: 2.5rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
 
         /* Popular Card Redesign (Premium Dark Theme) */
         .price-card.popular { background: linear-gradient(135deg, #09090b 0%, #18181b 100%); border: 1px solid rgba(255, 255, 255, 0.04); box-shadow: 0 30px 60px rgba(0, 0, 0, 0.2), 0 0 40px rgba(212, 255, 51, 0.05); transform: scale(1.02); z-index: 2; }
@@ -197,8 +195,8 @@
         .price-card.popular .price-amount { color: #ffffff; }
         .price-card.popular .price-amount span { color: #a1a1aa; }
         .price-card.popular .price-sub { color: var(--primary); }
-        .price-card.popular .price-features li { border-bottom: 1px solid #27272a; color: #e4e4e7; }
-        .price-card.popular .price-features li::before { content: "✓"; color: var(--primary); }
+        .price-card.popular .price-features li { border-bottom: 1px solid #27272a; color: rgba(255, 255, 255, 0.9); }
+        .price-card.popular .price-features li::before { content: none; }
         .popular-badge { position: absolute; top: -1.25rem; left: 50%; transform: translateX(-50%); background: var(--primary); color: #000; padding: 0.5rem 1.5rem; font-weight: 800; text-transform: uppercase; border-radius: 30px; font-size: 0.8rem; box-shadow: 0 10px 20px rgba(212, 255, 51, 0.25); border: none; letter-spacing: 0.5px; white-space: nowrap; }
 
         /* Mockup Dashboard Preview */
