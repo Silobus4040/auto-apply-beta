@@ -9111,11 +9111,11 @@
             if (livePane) livePane.style.display = tab === 'live' ? 'flex' : 'none';
             if (editPane) editPane.style.display = tab === 'edit' ? 'flex' : 'none';
             if (liveBtn) {
-                liveBtn.style.background = tab === 'live' ? '#18181b' : '#f4f4f5';
+                liveBtn.style.background = tab === 'live' ? '#059669' : '#f4f4f5';
                 liveBtn.style.color = tab === 'live' ? '#fff' : '#3f3f46';
             }
             if (editBtn) {
-                editBtn.style.background = tab === 'edit' ? '#18181b' : '#f4f4f5';
+                editBtn.style.background = tab === 'edit' ? '#059669' : '#f4f4f5';
                 editBtn.style.color = tab === 'edit' ? '#fff' : '#3f3f46';
             }
             if (tab === 'edit' && copilotCurrentSession) {
@@ -10437,7 +10437,7 @@
                 </div>
             </div>
             <div style="display:flex;gap:0.4rem;padding:0.45rem 0.75rem;border-bottom:1px solid #e4e4e7;background:#fafafa;flex-shrink:0;">
-                <button type="button" id="copilot-tab-live" onclick="switchCopilotTab('live')" style="flex:1;border:none;border-radius:8px;padding:0.45rem;font-size:0.8rem;font-weight:700;cursor:pointer;background:#18181b;color:#fff;">Watch Rover</button>
+                <button type="button" id="copilot-tab-live" onclick="switchCopilotTab('live')" style="flex:1;border:none;border-radius:8px;padding:0.45rem;font-size:0.8rem;font-weight:700;cursor:pointer;background:#059669;color:#fff;">Watch Rover</button>
                 <button type="button" id="copilot-tab-edit" onclick="switchCopilotTab('edit')" style="flex:1;border:none;border-radius:8px;padding:0.45rem;font-size:0.8rem;font-weight:700;cursor:pointer;background:#f4f4f5;color:#3f3f46;">Review & Edit (0)</button>
             </div>
             <div id="copilot-otp-banner" style="display:none;align-items:center;gap:0.5rem;padding:0.55rem 0.85rem;background:#eff6ff;border-bottom:1px solid #bfdbfe;color:#1e40af;font-size:0.78rem;font-weight:600;flex-shrink:0;">
@@ -10625,7 +10625,7 @@
                     const eBtn = document.createElement('button');
                     eBtn.type = 'button';
                     eBtn.textContent = 'Edit';
-                    eBtn.style.cssText = 'border:none;background:#18181b;color:#fff;border-radius:7px;padding:0.28rem 0.62rem;font-size:0.74rem;font-weight:700;cursor:pointer;';
+                    eBtn.style.cssText = 'border:none;background:#059669;color:#fff;border-radius:7px;padding:0.28rem 0.62rem;font-size:0.74rem;font-weight:700;cursor:pointer;';
                     eBtn.onclick = () => openCopilotDocEditor(docType);
                     btns.appendChild(eBtn);
                 }
