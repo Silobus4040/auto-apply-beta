@@ -517,7 +517,7 @@
                             <button type="button" class="rr-btn apply" data-dir="apply"><svg class="rr-bico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Apply</button>
                         </div>
                     </div>
-                    <div id="rr-copilot-demo" aria-hidden="true" style="display:none;position:absolute;inset:24px 0 0 0;background:#fff;z-index:30;flex-direction:column;font-family:inherit;border-top-left-radius:14px;border-top-right-radius:14px;overflow:hidden;">
+                    <div id="rr-copilot-demo" aria-hidden="true" style="display:none;position:absolute;inset:0;padding-top:26px;background:#fff;z-index:999;flex-direction:column;font-family:inherit;overflow:hidden;">
                         <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #e4e4e7;flex-shrink:0;">
                             <div style="font-weight:700;font-size:11px;color:#18181b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:6px;">Moniepoint — Staff Product...</div>
                             <button type="button" id="rr-cp-keep" style="border:none;background:#059669;color:#fff;border-radius:6px;padding:4px 8px;font-size:9.5px;font-weight:700;cursor:pointer;white-space:nowrap;">Keep Swiping</button>
@@ -526,18 +526,29 @@
                             <button type="button" id="rr-cp-tab-live" style="flex:1;border:none;border-radius:6px;padding:5px;font-size:10px;font-weight:700;cursor:pointer;background:#059669;color:#fff;">Watch Rover</button>
                             <button type="button" id="rr-cp-tab-edit" style="flex:1;border:none;border-radius:6px;padding:5px;font-size:10px;font-weight:700;cursor:pointer;background:#f4f4f5;color:#3f3f46;">Review &amp; Edit (22)</button>
                         </div>
-                        <div id="rr-cp-pane-live" style="flex:1;min-height:0;background:#18181b;padding:10px;display:flex;flex-direction:column;justify-content:center;gap:6px;">
-                            <div id="rr-cp-wait" style="text-align:center;color:#fff;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:6px;">
+                        <div id="rr-cp-pane-live" style="flex:1;min-height:0;background:#fff;display:flex;flex-direction:column;overflow:hidden;">
+                            <div id="rr-cp-wait" style="flex:1;background:#18181b;text-align:center;color:#fff;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;">
                                 <div style="font-size:10px;font-weight:800;color:#10b981;background:rgba(16,185,129,0.14);padding:3px 8px;border-radius:999px;">✓ Resume &amp; Cover Letter Tailored</div>
                                 <div style="font-size:11px;font-weight:700;color:#fff;">Opening Application Form...</div>
                             </div>
-                            <div id="rr-cp-live-card" style="display:none;background:#fff;border-radius:8px;padding:9px;flex-direction:column;gap:5px;box-shadow:0 6px 18px rgba(0,0,0,0.35);">
-                                <div style="font-size:9.5px;font-weight:800;color:#059669;text-transform:uppercase;letter-spacing:0.04em;">Rover filling live form...</div>
-                                <div class="rr-cp-step" style="font-size:9.5px;color:#27272a;padding:4px 6px;border-radius:5px;background:#f4f4f5;display:flex;justify-content:space-between;gap:6px;"><span>Full Name</span><strong style="color:#059669;">John Doe</strong></div>
-                                <div class="rr-cp-step" style="font-size:9.5px;color:#27272a;padding:4px 6px;border-radius:5px;background:#f4f4f5;display:flex;justify-content:space-between;gap:6px;"><span>Phone</span><strong style="color:#059669;">803 175 3354</strong></div>
-                                <div class="rr-cp-step" style="font-size:9.5px;color:#27272a;padding:4px 6px;border-radius:5px;background:#f4f4f5;display:flex;justify-content:space-between;gap:6px;"><span>Why Moniepoint?</span><strong style="color:#059669;text-align:right;">Led fintech checkout UX</strong></div>
-                                <div class="rr-cp-step" style="font-size:9.5px;color:#27272a;padding:4px 6px;border-radius:5px;background:#f4f4f5;display:flex;justify-content:space-between;gap:6px;"><span>Resume</span><strong style="color:#059669;font-size:8.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">John_Doe_Resume_Staff_Product_Designer_Moniepoint.pdf</strong></div>
-                                <div class="rr-cp-step" style="font-size:9.5px;color:#27272a;padding:4px 6px;border-radius:5px;background:#f4f4f5;display:flex;justify-content:space-between;gap:6px;"><span>Cover Letter</span><strong style="color:#059669;">Tailored PDF attached</strong></div>
+                            <div id="rr-cp-live-card" style="display:none;flex:1;flex-direction:column;background:#fff;overflow:hidden;">
+                                <div style="background:#0f172a;color:#fff;padding:10px 10px 8px;flex-shrink:0;">
+                                    <div style="font-size:8px;text-transform:uppercase;letter-spacing:0.06em;color:#94a3b8;font-weight:700;">Moniepoint · Global Remote</div>
+                                    <div style="font-size:11.5px;font-weight:800;margin-top:1px;">Staff Product Designer</div>
+                                </div>
+                                <div style="flex:1;padding:8px 10px;display:flex;flex-direction:column;gap:6px;overflow:hidden;background:#f8fafc;">
+                                    <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:6px;padding:5px 7px;display:flex;align-items:center;justify-content:space-between;gap:4px;">
+                                        <span style="font-size:8.5px;font-weight:700;color:#065f46;">Resume attached</span>
+                                        <span style="font-size:8px;font-weight:700;color:#059669;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">John_Doe_Resume_Staff_Product_Designer_Moniepoint.pdf</span>
+                                    </div>
+                                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+                                        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:5px;padding:4px 6px;"><div style="font-size:7.5px;color:#64748b;">First Name *</div><div style="font-size:9.5px;font-weight:600;color:#0f172a;">John</div></div>
+                                        <div style="background:#fff;border:1px solid #e2e8f0;border-radius:5px;padding:4px 6px;"><div style="font-size:7.5px;color:#64748b;">Last Name *</div><div style="font-size:9.5px;font-weight:600;color:#0f172a;">Doe</div></div>
+                                    </div>
+                                    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:5px;padding:4px 6px;"><div style="font-size:7.5px;color:#64748b;">Phone *</div><div style="font-size:9.5px;font-weight:600;color:#0f172a;">803 175 3354</div></div>
+                                    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:5px;padding:4px 6px;"><div style="font-size:7.5px;color:#64748b;">Why Moniepoint? *</div><div style="font-size:9px;color:#0f172a;line-height:1.3;">Led fintech checkout UX that lifted conversion 18%.</div></div>
+                                    <div style="background:#fff;border:1px solid #e2e8f0;border-radius:5px;padding:4px 6px;display:flex;justify-content:space-between;align-items:center;"><span style="font-size:8px;color:#64748b;">Cover Letter *</span><span style="font-size:8.5px;font-weight:700;color:#059669;">✓ Tailored PDF attached</span></div>
+                                </div>
                             </div>
                         </div>
                         <div id="rr-cp-pane-edit" style="display:none;flex:1;min-height:0;flex-direction:column;background:#fff;overflow:hidden;">
@@ -545,7 +556,7 @@
                                 <div style="font-size:8.5px;font-weight:800;color:#71717a;text-transform:uppercase;">Tailored Documents</div>
                                 <div style="display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #e4e4e7;border-radius:6px;padding:4px 6px;">
                                     <span style="font-size:8.5px;font-weight:700;color:#18181b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:4px;">John_Doe_Resume_Staff_Product_Designer_Moniepoint.pdf</span>
-                                    <span style="display:flex;gap:3px;"><span style="border:1px solid #d4d4d8;border-radius:4px;padding:2px 5px;font-size:8.5px;font-weight:700;color:#18181b;">View PDF</span><span style="background:#059669;color:#fff;border-radius:4px;padding:2px 5px;font-size:8.5px;font-weight:700;">Edit</span></span>
+                                    <span style="display:flex;gap:3px;flex-shrink:0;"><span style="border:1px solid #d4d4d8;border-radius:4px;padding:2px 5px;font-size:8.5px;font-weight:700;color:#18181b;">View PDF</span><span style="background:#059669;color:#fff;border-radius:4px;padding:2px 5px;font-size:8.5px;font-weight:700;">Edit</span></span>
                                 </div>
                                 <div style="display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #e4e4e7;border-radius:6px;padding:4px 6px;">
                                     <span style="font-size:9.5px;font-weight:700;color:#18181b;">Cover Letter</span>
@@ -554,7 +565,7 @@
                             </div>
                             <div style="flex:1;padding:7px 9px;display:flex;flex-direction:column;gap:5px;overflow:hidden;">
                                 <div><div style="font-size:8.5px;font-weight:700;color:#52525b;">Why Moniepoint? *</div><div style="border:1px solid #d4d4d8;border-radius:5px;padding:4px 6px;font-size:9.5px;color:#18181b;">Led fintech checkout UX that lifted conversion 18%.</div></div>
-                                <div><div style="font-size:8.5px;font-weight:700;color:#52525b;">Authorized to work? *</div><div style="border:1px solid #d4d4d8;border-radius:5px;padding:4px 6px;font-size:9.5px;color:#18181b;">Yes</div></div>
+                                <div><div style="font-size:8.5px;font-weight:700;color:#52525b;">Years of product design experience? *</div><div style="border:1px solid #d4d4d8;border-radius:5px;padding:4px 6px;font-size:9.5px;color:#18181b;">6 years</div></div>
                             </div>
                             <div style="padding:7px 9px;border-top:1px solid #e4e4e7;background:#fff;">
                                 <button type="button" id="rr-cp-submit" style="width:100%;border:none;background:#059669;color:#fff;border-radius:7px;padding:6px;font-size:10px;font-weight:700;cursor:pointer;">✓ Submit Application</button>
@@ -1571,6 +1582,7 @@
         function resetToSwipe() {
             clearCpTimers();
             if (cpOverlay) cpOverlay.style.display = 'none';
+            if (deck) deck.style.visibility = '';
             if (cpSubmit) cpSubmit.textContent = '✓ Submit Application';
             setCpTab('live');
             layout();
@@ -1585,6 +1597,7 @@
             if (cpWait) cpWait.style.display = 'flex';
             if (cpLiveCard) cpLiveCard.style.display = 'none';
             if (cpSubmit) cpSubmit.textContent = '✓ Submit Application';
+            if (deck) deck.style.visibility = 'hidden';
             cpOverlay.style.display = 'flex';
             cpTimers.push(setTimeout(function () {
                 if (cpWait) cpWait.style.display = 'none';
