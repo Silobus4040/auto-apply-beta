@@ -8051,36 +8051,27 @@
 
             pane.innerHTML = `
                 <div style="display: flex; flex-direction: column; height: 100%; background: #fff; overflow-y: auto;">
-                    <div style="padding: 1.5rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
-                        <div>
-                            <div style="margin-bottom: 0.85rem;" class="email-mobile-back-row">
-                                <button class="email-content-back-btn" onclick="backToDraftsList()"><i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i> Back to Drafts</button>
-                            </div>
-                            <div style="display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.4rem;">
-                                <span style="background: #fef3c7; color: #b45309; font-size: 0.75rem; font-weight: 800; padding: 0.2rem 0.65rem; border-radius: 50px; text-transform: uppercase;">Application Draft</span>
-                                <span style="font-size: 0.75rem; color: #71717A;">Generated ${dateStr}</span>
-                            </div>
-                            <h2 style="font-size: 1.3rem; font-weight: 800; margin: 0; color: #000;">${escapeHtml(subject)}</h2>
-                            <div style="font-size: 0.85rem; color: #52525b; margin-top: 0.35rem;">
+                    <div style="padding: 1rem 1.25rem 0;">
+                        <div style="margin-bottom: 0.75rem;" class="email-mobile-back-row">
+                            <button class="email-content-back-btn" onclick="backToDraftsList()"><i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i> Back to Drafts</button>
+                        </div>
+                        <div id="draft-verification-banner-container"></div>
+                    </div>
+                    <div style="padding: 1rem 1.25rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+                        <div style="flex: 1; min-width: 240px;">
+                            <input id="draft-subject-${index}" type="text" value="${escapeHtml(subject)}" aria-label="Email subject" style="width: 100%; font-size: 1.2rem; font-weight: 800; margin: 0 0 0.25rem; color: #000; border: 1px solid transparent; border-radius: 8px; padding: 0.3rem 0.45rem; margin-left: -0.45rem; background: transparent; font-family: inherit; box-sizing: border-box; outline: none;" onfocus="this.style.borderColor='#d4d4d8'; this.style.background='#fafafa';" onblur="this.style.borderColor='transparent'; this.style.background='transparent';" />
+                            <div style="font-size: 0.85rem; color: #52525b;">
                                 <strong>To Recruiter:</strong> <span style="color: #2563eb; font-weight: 600;">${escapeHtml(recipient)}</span>
                             </div>
                         </div>
-                        <div style="display: flex; align-items: center; gap: 0.6rem;">
+                        <div style="display: flex; align-items: center;">
                             <button id="send-draft-btn-${index}" onclick="sendDraftApplication(${index})" style="background: #059669; color: #fff; border: none; padding: 0.75rem 1.6rem; border-radius: 8px; font-weight: 800; font-size: 0.95rem; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; box-shadow: 0 4px 14px rgba(5,150,105,0.25); transition: opacity 0.2s;">
                                 <i data-lucide="send"></i> Send Application
-                            </button>
-                            <button id="edit-draft-btn-${index}" onclick="toggleEditDraft(${index})" style="background: #f4f4f5; color: #18181b; border: 1px solid #e4e4e7; padding: 0.75rem 1.1rem; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 0.4rem;">
-                                <i data-lucide="edit-3" style="width: 14px; height: 14px;"></i> Edit text
-                            </button>
-                            <button type="button" onclick="backToDraftsList()" style="background: #f4f4f5; color: #3f3f46; border: 1px solid #e4e4e7; padding: 0.75rem 1.1rem; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 0.4rem; transition: background 0.15s;" onmouseover="this.style.background='#e4e4e7'" onmouseout="this.style.background='#f4f4f5'">
-                                <i data-lucide="arrow-left" style="width: 14px; height: 14px;"></i> Back to Drafts
                             </button>
                         </div>
                     </div>
 
-                    <div id="draft-verification-banner-container"></div>
-
-                    <div style="padding: 1.5rem; flex: 1;">
+                    <div style="padding: 1.25rem; flex: 1;">
                         <div style="display:flex;flex-direction:column;gap:0.45rem;margin-bottom:1.25rem;max-width:520px;background:#fff;border:1px solid #e4e4e7;border-radius:10px;padding:0.65rem 0.8rem;">
                             <div style="font-size:0.7rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:#71717a;">Tailored Documents</div>
                             <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;background:#fafafa;border:1px solid #e4e4e7;border-radius:8px;padding:0.45rem 0.65rem;">
@@ -8095,15 +8086,7 @@
                             </div>
                         </div>
 
-                        <div id="draft-body-view-${index}" style="font-family: 'Inter', -apple-system, sans-serif; font-size: 0.95rem; line-height: 1.7; color: #18181b; white-space: pre-wrap; background: #fff; padding: 1.2rem; border: 1px solid var(--border); border-radius: 8px;">${escapeHtml(cleanBody)}</div>
-
-                        <div id="draft-body-edit-${index}" style="display: none; flex-direction: column; gap: 0.75rem;">
-                            <textarea id="draft-textarea-${index}" style="width: 100%; min-height: 280px; padding: 1rem; font-family: inherit; font-size: 0.95rem; line-height: 1.6; border: 1px solid #3b82f6; border-radius: 8px; outline: none; box-sizing: border-box;">${escapeHtml(cleanBody)}</textarea>
-                            <div style="display: flex; gap: 0.5rem;">
-                                <button onclick="saveDraftEdits(${index})" style="background: #2563eb; color: #fff; border: none; padding: 0.5rem 1.2rem; border-radius: 6px; font-weight: 700; cursor: pointer;">Save Changes</button>
-                                <button onclick="toggleEditDraft(${index})" style="background: #f4f4f5; color: #52525b; border: none; padding: 0.5rem 1rem; border-radius: 6px; font-weight: 600; cursor: pointer;">Cancel</button>
-                            </div>
-                        </div>
+                        <textarea id="draft-textarea-${index}" aria-label="Email body" style="width: 100%; min-height: 300px; padding: 1.1rem; font-family: 'Inter', -apple-system, sans-serif; font-size: 0.95rem; line-height: 1.7; color: #18181b; border: 1px solid var(--border); border-radius: 8px; outline: none; box-sizing: border-box; resize: vertical; background: #fff;" onfocus="this.style.borderColor='#059669';" onblur="this.style.borderColor='var(--border)';">${escapeHtml(cleanBody)}</textarea>
                     </div>
                 </div>
             `;
@@ -8208,6 +8191,18 @@
         async function sendDraftApplication(index) {
             const email = currentEmails[index];
             if (!email) return;
+            const subjInput = document.getElementById(`draft-subject-${index}`);
+            const bodyTextarea = document.getElementById(`draft-textarea-${index}`);
+            const liveSubject = subjInput ? subjInput.value.trim() : (email.subject || '');
+            const liveBody = bodyTextarea ? bodyTextarea.value.trim() : (email.full_html || email.body_preview || '');
+            if (!liveBody) {
+                alert('Email body cannot be empty.');
+                return;
+            }
+            email.subject = liveSubject || email.subject;
+            email.full_html = liveBody;
+            email.body_preview = liveBody.substring(0, 150);
+
             const sendBtn = document.getElementById(`send-draft-btn-${index}`);
             if (sendBtn) {
                 sendBtn.disabled = true;
@@ -8231,13 +8226,16 @@
                         user_id: uid,
                         to: email.recipient,
                         subject: email.subject,
-                        body: email.full_html || email.body_preview,
+                        body: liveBody,
                         matched_job_id: email.matched_job_id
                     })
                 });
 
                 // Update category to sent
                 await supabaseClient.from('emails').update({
+                    subject: email.subject,
+                    body_preview: email.body_preview,
+                    full_html: liveBody,
                     category: 'sent',
                     type: 'outbound',
                     created_at: new Date().toISOString()
@@ -8326,7 +8324,7 @@
                         ` : ''}
                         ${leadId ? `
                             <button type="button" onclick="window.openDraftDossier('${escapeHtml(leadId)}')" style="display: inline-flex; align-items: center; gap: 4px; background: #ffffff; border: 1px solid #86efac; color: #166534; padding: 5px 10px; border-radius: 6px; font-weight: 700; font-size: 0.75rem; cursor: pointer;">
-                                View Dossier
+                                Verify Employer
                             </button>
                         ` : ''}
                     </div>
