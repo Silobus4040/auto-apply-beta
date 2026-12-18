@@ -8094,11 +8094,19 @@
                     <div id="draft-verification-banner-container"></div>
 
                     <div style="padding: 1.5rem; flex: 1;">
-                        <a href="${resumeUrl}" target="_blank" rel="noopener noreferrer" onclick="handleDraftResumeClick(event, '${resumeUrl}', '${baseResumeUrl}')" style="display: inline-flex; align-items: center; gap: 0.5rem; background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 0.85rem; font-size: 0.85rem; font-weight: 600; color: #18181b; text-decoration: none; margin-bottom: 1.5rem; transition: all 0.15s ease;" onmouseover="this.style.borderColor='#3b82f6';this.style.background='#f8fafc';" onmouseout="this.style.borderColor='var(--border)';this.style.background='#fff';" title="Click to view attached resume">
-                            <i data-lucide="paperclip" style="width: 15px; height: 15px; color: #2563eb;"></i>
-                            <span style="color: #2563eb; text-decoration: underline;">${escapeHtml(atsResumeFilename)}</span>
-                            
-                        </a>
+                        <div style="display:flex;flex-direction:column;gap:0.45rem;margin-bottom:1.25rem;max-width:520px;background:#fff;border:1px solid #e4e4e7;border-radius:10px;padding:0.65rem 0.8rem;">
+                            <div style="font-size:0.7rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:#71717a;">Tailored Documents</div>
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;background:#fafafa;border:1px solid #e4e4e7;border-radius:8px;padding:0.45rem 0.65rem;">
+                                <div style="min-width:0;">
+                                    <div style="font-size:0.8rem;font-weight:700;color:#18181b;">📄 Tailored Resume (PDF)</div>
+                                    <div style="font-size:0.7rem;color:#71717a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(atsResumeFilename)}</div>
+                                </div>
+                                <div style="display:flex;gap:0.4rem;flex-shrink:0;">
+                                    <a id="draft-resume-view-${index}" href="${resumeUrl}" target="_blank" rel="noopener noreferrer" onclick="handleDraftResumeClick(event, this.href, '${baseResumeUrl}')" style="border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:7px;padding:0.28rem 0.62rem;font-size:0.74rem;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;" title="View attached resume PDF">View PDF</a>
+                                    <button type="button" id="draft-resume-edit-${index}" onclick="openDraftResumeEditor(${index}, '${resumeUrl}', '${baseResumeUrl}')" style="border:none;background:#059669;color:#fff;border-radius:7px;padding:0.28rem 0.62rem;font-size:0.74rem;font-weight:700;cursor:pointer;">Edit</button>
+                                </div>
+                            </div>
+                        </div>
 
                         <div id="draft-body-view-${index}" style="font-family: 'Inter', -apple-system, sans-serif; font-size: 0.95rem; line-height: 1.7; color: #18181b; white-space: pre-wrap; background: #fff; padding: 1.2rem; border: 1px solid var(--border); border-radius: 8px;">${escapeHtml(cleanBody)}</div>
 
@@ -10639,10 +10647,12 @@
         let copilotDocsCache = null;
         let copilotDocsSessionId = null;
         let copilotActiveEditDocType = null;
+        let draftResumeEditContext = null;
 
         function closeCopilotDocModal() {
             const m = document.getElementById('copilot-doc-modal');
             if (m) m.classList.remove('active');
+            draftResumeEditContext = null;
         }
 
         function renderCopilotDocsBar() {
@@ -10959,8 +10969,44 @@
             if (m) m.classList.add('active');
         }
 
+        async function openDraftResumeEditor(index, resumeUrl, baseResumeUrl) {
+            const btn = document.getElementById(`draft-resume-edit-${index}`);
+            if (btn) { btn.disabled = true; btn.textContent = 'Loading...'; }
+            try {
+                const { data: { session } } = await supabaseClient.auth.getSession();
+                const jwt = session ? session.access_token : '';
+                if (!jwt) throw new Error('Please sign in again to edit your resume.');
+                const res = await window.rrAuth.fetch('https://n8n.leadscompass.ai/copilot-doc-info', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${jwt}`,
+                    },
+                    body: JSON.stringify({
+                        draftResumeUrl: resumeUrl,
+                        fallbackResumeUrl: baseResumeUrl || '',
+                    }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || 'Could not load resume text');
+                draftResumeEditContext = { index, resumeUrl, baseResumeUrl };
+                copilotDocsCache = {
+                    resumeUrl: data.resumeUrl || resumeUrl,
+                    resumeText: data.resumeText || '',
+                };
+                openCopilotDocEditor('resume');
+                const st = document.getElementById('copilot-doc-edit-status');
+                if (st) st.textContent = 'Edits will regenerate the PDF attached to this draft.';
+            } catch (e) {
+                alert(e.message || 'Could not open resume editor.');
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = 'Edit'; }
+            }
+        }
+
         async function saveAndRegenerateCopilotDoc() {
-            if (!copilotCurrentSession || !copilotActiveEditDocType) return;
+            const isDraftMode = Boolean(draftResumeEditContext && copilotActiveEditDocType === 'resume');
+            if ((!copilotCurrentSession && !isDraftMode) || !copilotActiveEditDocType) return;
             const ta = document.getElementById('copilot-doc-textarea');
             const btn = document.getElementById('copilot-doc-save-btn');
             const st = document.getElementById('copilot-doc-edit-status');
@@ -10971,17 +11017,36 @@
             if (btn) { btn.disabled = true; btn.textContent = 'Regenerating PDF...'; }
             if (st) st.textContent = 'Building updated PDF...';
             try {
-                const res = await fetch('https://n8n.leadscompass.ai/copilot-regenerate-doc', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        sessionId: copilotCurrentSession.id,
-                        userId: cachedUserId,
-                        streamToken: copilotCurrentSession.stream_token,
-                        docType: copilotActiveEditDocType,
-                        contentText,
-                    }),
-                });
+                let res;
+                if (isDraftMode) {
+                    const { data: { session } } = await supabaseClient.auth.getSession();
+                    const jwt = session ? session.access_token : '';
+                    if (!jwt) throw new Error('Please sign in again.');
+                    res = await window.rrAuth.fetch('https://n8n.leadscompass.ai/copilot-regenerate-doc', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${jwt}`,
+                        },
+                        body: JSON.stringify({
+                            draftResumeUrl: draftResumeEditContext.resumeUrl,
+                            docType: 'resume',
+                            contentText,
+                        }),
+                    });
+                } else {
+                    res = await fetch('https://n8n.leadscompass.ai/copilot-regenerate-doc', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            sessionId: copilotCurrentSession.id,
+                            userId: cachedUserId,
+                            streamToken: copilotCurrentSession.stream_token,
+                            docType: copilotActiveEditDocType,
+                            contentText,
+                        }),
+                    });
+                }
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok || !data.pdfBase64) throw new Error(data.error || 'Failed to regenerate PDF');
 
@@ -10993,6 +11058,14 @@
                 } else {
                     copilotDocsCache.resumeText = contentText;
                     copilotDocsCache.resumeUrl = data.updatedUrl || blobUrl;
+                }
+
+                if (isDraftMode) {
+                    const viewEl = document.getElementById(`draft-resume-view-${draftResumeEditContext.index}`);
+                    if (viewEl) viewEl.href = data.updatedUrl || blobUrl;
+                    if (st) st.textContent = '✓ Resume PDF updated for this draft!';
+                    setTimeout(() => closeCopilotDocModal(), 900);
+                    return;
                 }
 
                 if (copilotWs && copilotWs.readyState === 1) {
