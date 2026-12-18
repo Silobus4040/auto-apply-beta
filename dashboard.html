@@ -1968,15 +1968,13 @@
 
                 <!-- Company Career Pages: Single item with Auto-Apply and Apply Manually sub-links -->
                 <div class="sidebar-nav-group" id="sidebar-career-pages-group" style="display: flex; flex-direction: column;">
-                    <div class="sidebar-nav-item" id="sidebar-career-pages-parent" onclick="toggleCareerSubnav()" style="cursor: pointer; display: flex; align-items: center; justify-content: space-between; text-decoration: none; color: inherit;">
-                        <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <div class="sidebar-nav-item" id="sidebar-career-pages-parent" onclick="toggleCareerSubnav()" style="cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; text-decoration: none; color: inherit; width: 100%;">
+                        <div style="display: flex; align-items: center; gap: 0.75rem; min-width: 0;">
                             <i data-lucide="building-2" class="sidebar-nav-icon"></i>
                             <span style="font-weight: 700;">Company Career Pages</span>
+                            <i data-lucide="chevron-down" id="career-chevron" style="width: 14px; height: 14px; color: #71717a; transition: transform 0.2s; flex-shrink: 0;"></i>
                         </div>
-                        <div style="display: flex; align-items: center; gap: 0.35rem;">
-                            <span class="sidebar-badge" id="sidebar-career-count" style="background: rgba(0,0,0,0.06); color: var(--text-heading); font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 6px;">158</span>
-                            <i data-lucide="chevron-down" id="career-chevron" style="width: 14px; height: 14px; color: #71717a; transition: transform 0.2s;"></i>
-                        </div>
+                        <span class="sidebar-badge" id="sidebar-career-count" style="margin-left: auto; background: transparent; border: none; padding: 0; color: #71717a; font-size: 0.78rem; font-weight: 600; font-variant-numeric: tabular-nums;">158</span>
                     </div>
                     <div class="sidebar-subnav" id="sidebar-career-pages-subnav" style="padding-left: 2rem; display: flex; flex-direction: column; gap: 2px; margin-top: 2px; margin-bottom: 6px;">
                         <a href="swipe.html" id="subnav-auto-apply" class="sidebar-subnav-item" style="padding: 0.35rem 0.65rem; border-radius: 6px; font-size: 0.8rem; font-weight: 600; text-decoration: none; color: #52525b; display: flex; align-items: center; gap: 0.4rem; transition: all 0.15s;">
@@ -1993,16 +1991,19 @@
                 </div>
 
                 <!-- Social Posts -->
-                <a class="sidebar-nav-item" id="sidebar-hiring-posts-link" href="swipe.html?mode=hiring" style="text-decoration: none; color: inherit; display: flex; align-items: center; justify-content: space-between;">
-                    <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <a class="sidebar-nav-item" id="sidebar-hiring-posts-link" href="swipe.html?mode=hiring" style="text-decoration: none; color: inherit; display: flex; align-items: center; justify-content: space-between; width: 100%;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; min-width: 0;">
                         <i data-lucide="smartphone" class="sidebar-nav-icon"></i>
                         <span>Hiring Posts (Social Media)</span>
                     </div>
-                    <span class="badge" style="font-size:0.68rem; background:#E6FBF6; color:var(--success-ink); border:1px solid rgba(0, 255, 204, 0.4); padding:2px 7px; border-radius:6px; font-weight:800;">40</span>
+                    <span class="badge" style="margin-left: auto; background: transparent; border: none; padding: 0; color: #71717a; font-size: 0.78rem; font-weight: 600; font-variant-numeric: tabular-nums;">40</span>
                 </a>
-                <button class="sidebar-nav-item" onclick="openEmailClient(); if(window.innerWidth<=768) toggleSidebar();">
-                    <i data-lucide="mail" class="sidebar-nav-icon"></i> Dedicated mailbox
-                    <span class="sidebar-badge" id="sidebar-inbox-badge" style="display:none;">0</span>
+                <button class="sidebar-nav-item" onclick="openEmailClient(); if(window.innerWidth<=768) toggleSidebar();" style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; min-width: 0;">
+                        <i data-lucide="mail" class="sidebar-nav-icon"></i>
+                        <span>Dedicated mailbox</span>
+                    </div>
+                    <span class="sidebar-badge" id="sidebar-inbox-badge" style="display:none; margin-left: auto; background: transparent; border: none; padding: 0; color: #71717a; font-size: 0.78rem; font-weight: 600; font-variant-numeric: tabular-nums;">0</span>
                 </button>
                 </div>
 
@@ -2010,7 +2011,7 @@
                     <i data-lucide="sliders" class="sidebar-nav-icon"></i> Job Filters
                 </button>
                 <button class="sidebar-nav-item" onclick="goToMarketIntel(); if(window.innerWidth<=768) toggleSidebar();">
-                    <i data-lucide="trending-up" class="sidebar-nav-icon"></i> Market Intelligence
+                    <i data-lucide="trending-up" class="sidebar-nav-icon"></i> Job Market Intelligence
                 </button>
                 <button class="sidebar-nav-item" onclick="openFounderChat(); if(window.innerWidth<=768) toggleSidebar();" style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
                     <div style="display: flex; align-items: center; gap: 0.75rem;">
