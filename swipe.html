@@ -9243,10 +9243,7 @@
                 sub.textContent = `${roleTitle}${co ? ` • Tailored for ${co}` : ''}`;
                 const proxyEmail = userProfile?.Application_email || userProfile?.application_email || '';
                 const regEmail = userProfile?.email || '';
-                let rawResume = cleanDocHtmlToText((copilotDocsCache && copilotDocsCache.resumeText)
-                    || userProfile?.master_resume
-                    || userProfile?.resume_text
-                    || '');
+                let rawResume = cleanDocHtmlToText((copilotDocsCache && copilotDocsCache.resumeText) || '');
                 if (proxyEmail && regEmail && proxyEmail.toLowerCase() !== regEmail.toLowerCase()) {
                     const escapedReg = regEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
                     rawResume = rawResume.replace(new RegExp(escapedReg, 'gi'), proxyEmail);
@@ -9260,22 +9257,18 @@
                 const filtered = (rawLines[0] && rawLines[0].toLowerCase() === fullName.toLowerCase()) ? rawLines.slice(1) : rawLines;
                 const displayLines = filtered.slice(0, 26);
                 body.innerHTML = '';
-                if (!displayLines.length) {
-                    body.textContent = `SUMMARY\nAligning key achievements, tools, and domain experience for ${roleTitle}${co ? ` at ${co}` : ''}.\n\nCORE SKILLS & IMPACT\n• Quantifiable outcomes matched to job requirements\n• ATS-optimized keywords & role alignment`;
-                } else {
-                    displayLines.forEach(line => {
-                        const div = document.createElement('div');
-                        div.textContent = line;
-                        if (line.length <= 44 && line === line.toUpperCase() && /[A-Z]/.test(line)) {
-                            div.style.cssText = 'font-size:0.68rem;font-weight:800;letter-spacing:0.04em;color:#0f172a;border-bottom:1px solid #e2e8f0;padding-bottom:2px;margin:7px 0 3px;';
-                        } else if (/^[-•*]/.test(line)) {
-                            div.style.cssText = 'margin:0 0 2px 6px;';
-                        } else {
-                            div.style.cssText = 'margin:0 0 3px;';
-                        }
-                        body.appendChild(div);
-                    });
-                }
+                displayLines.forEach(line => {
+                    const div = document.createElement('div');
+                    div.textContent = line;
+                    if (line.length <= 44 && line === line.toUpperCase() && /[A-Z]/.test(line)) {
+                        div.style.cssText = 'font-size:0.68rem;font-weight:800;letter-spacing:0.04em;color:#0f172a;border-bottom:1px solid #e2e8f0;padding-bottom:2px;margin:7px 0 3px;';
+                    } else if (/^[-•*]/.test(line)) {
+                        div.style.cssText = 'margin:0 0 2px 6px;';
+                    } else {
+                        div.style.cssText = 'margin:0 0 3px;';
+                    }
+                    body.appendChild(div);
+                });
             } else {
                 head.textContent = co ? `TO: ${co.toUpperCase()} HIRING TEAM` : 'COVER LETTER';
                 sub.textContent = `RE: ${roleTitle} • From ${fullName}`;
@@ -9286,11 +9279,10 @@
                     .map(l => l.trim())
                     .filter(Boolean)
                     .slice(0, 18);
-                body.textContent = coverLines.length
-                    ? coverLines.join('\n\n')
-                    : `Dear ${co || 'Hiring'} Team,\n\nI am excited to apply for the ${roleTitle} position${co ? ` at ${co}` : ''}. Drawing on my relevant experience and measurable results, I am confident in my ability to add immediate value to your team.\n\nSincerely,\n${fullName}`;
+                body.textContent = coverLines.join('\n\n');
             }
         }
+        let copilotDocsFlashStartedAt = 0;
         function renderCopilotWaitStage() {
             const waitEl = document.getElementById('copilot-waiting-overlay');
             if (!waitEl) return;
@@ -9298,12 +9290,19 @@
             const waitMsg = waitEl.querySelector('div:nth-child(2)');
             const waitSub = waitEl.querySelector('div:nth-child(3)');
             const elapsedSec = (Date.now() - copilotWaitStartedAt) / 1000;
+            const fmtTimer = (s) => {
+                const sec = Math.max(0, Math.floor(s));
+                return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+            };
             const co = (copilotCurrentSession && copilotCurrentSession.company_name) || copilotPendingCompany || '';
+            const resumeTimer = fmtTimer(Math.max(0, elapsedSec - 5));
+            const docsElapsed = copilotDocsFlashStartedAt ? (Date.now() - copilotDocsFlashStartedAt) / 1000 : 0;
+            const coverTimer = fmtTimer(Math.max(0, docsElapsed - 1));
             const stages = [
                 { icon: '🔒', msg: 'Rover is locking in your application...', sub: 'Tap Keep Swiping above to browse more roles while Rover works.' },
                 { icon: '🔍', msg: 'Rover is reading the job description...', sub: 'Matching your profile and experience to this role.' },
-                { icon: '📄', msg: 'Rover is tailoring your resume...', sub: 'Highlighting your most relevant wins for this role.' },
-                { icon: '✍️', msg: 'Rover is tailoring your cover letter...', sub: co ? `Crafting a tailored cover letter for ${co}.` : 'Crafting a tailored cover letter for this role.' },
+                { icon: '📄', msg: 'Rover is tailoring your resume...', sub: `Usually within 1 minute · ${resumeTimer}` },
+                { icon: '✍️', msg: 'Rover is tailoring your cover letter...', sub: `Usually within 1 minute · ${coverTimer}` },
                 { icon: '✅', msg: 'Tailored resume & cover letter created', sub: 'Opening your live application now.' },
                 { icon: '✅', msg: 'Tailored cover letter created', sub: co ? `Tailored cover letter for ${co} is ready.` : 'Your customized cover letter is ready.' },
                 { icon: '🌐', msg: 'Opening browser...', sub: 'Launching a live browser session for your application.' },
@@ -9316,21 +9315,35 @@
                 if (!copilotDocsCache && copilotDocsSessionId !== copilotCurrentSession.id) {
                     loadCopilotDocs(copilotCurrentSession);
                 }
-                const readyElapsed = (Date.now() - copilotSessionReadyAt) / 1000;
-                if (readyElapsed < 0.8) stageIdx = 4;
-                else if (readyElapsed < 1.8) stageIdx = 6;
-                else stageIdx = 7;
+                const hasRealDocs = Boolean(copilotDocsCache && (copilotDocsCache.resumeText || copilotDocsCache.coverLetterText));
+                if (hasRealDocs) {
+                    if (!copilotDocsFlashStartedAt) copilotDocsFlashStartedAt = Date.now();
+                    const dEl = (Date.now() - copilotDocsFlashStartedAt) / 1000;
+                    if (dEl < 1.0) {
+                        stageIdx = 2;
+                        showScanFlash = Boolean(copilotDocsCache.resumeText);
+                    } else if (dEl < 3.2) {
+                        stageIdx = 3;
+                    } else if (dEl < 4.2) {
+                        stageIdx = 3;
+                        showScanFlash = Boolean(copilotDocsCache.coverLetterText);
+                    } else if (dEl < 5.0) {
+                        stageIdx = 6;
+                    } else {
+                        stageIdx = 7;
+                    }
+                } else {
+                    const readyElapsed = (Date.now() - copilotSessionReadyAt) / 1000;
+                    if (readyElapsed < 1.5) stageIdx = 2;
+                    else if (readyElapsed < 3.0) stageIdx = 6;
+                    else stageIdx = 7;
+                }
             } else {
                 copilotSessionReadyAt = 0;
-                if (elapsedSec < 3) stageIdx = 0;
-                else if (elapsedSec < 6) stageIdx = 1;
-                else if (elapsedSec < 9.2) {
-                    stageIdx = 2;
-                    showScanFlash = elapsedSec >= 8.0; // text first (6-8s), then 1.2s quick scan flash
-                } else {
-                    stageIdx = 3;
-                    showScanFlash = elapsedSec >= 11.2 && elapsedSec < 12.4; // text first (9.2-11.2s), then 1.2s quick scan flash
-                }
+                copilotDocsFlashStartedAt = 0;
+                if (elapsedSec < 2.5) stageIdx = 0;
+                else if (elapsedSec < 5.0) stageIdx = 1;
+                else stageIdx = 2;
             }
 
             const st = stages[stageIdx];
@@ -9354,7 +9367,7 @@
                     void waitSub.offsetWidth;
                     waitSub.classList.add('copilot-stage-slide');
                 }
-            } else if (stageIdx === 4 && waitSub) {
+            } else if ((stageIdx === 2 || stageIdx === 3 || stageIdx === 4) && waitSub) {
                 waitSub.textContent = st.sub;
             }
             updateCopilotDocScannerCard(stageIdx, co, showScanFlash);
@@ -9363,6 +9376,7 @@
             if (reset || !copilotWaitStartedAt) {
                 copilotWaitStartedAt = Date.now();
                 copilotSessionReadyAt = 0;
+                copilotDocsFlashStartedAt = 0;
                 copilotLastWaitStage = -1;
             }
             renderCopilotWaitStage();
