@@ -5938,7 +5938,7 @@
             if (typeof lucide !== 'undefined') lucide.createIcons();
             loadDraftDocInfo(index, resumeUrl, baseResumeUrl).then(doc => {
                 const vEl = document.getElementById(`draft-resume-view-${index}`);
-                if (vEl && doc && doc.resumeUrl) {
+                if (vEl && doc && doc.resumeUrl && doc.pdfReady !== false) {
                     vEl.href = doc.resumeUrl;
                     vEl.dataset.ready = '1';
                 }
@@ -7660,7 +7660,7 @@
                 const data = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(data.error || 'Could not load resume');
                 draftResumeEditContext = { index, resumeUrl: data.resumeUrl || resumeUrl, baseResumeUrl };
-                copilotDocsCache = { resumeUrl: data.resumeUrl || resumeUrl, resumeText: data.resumeText || '' };
+                copilotDocsCache = { resumeUrl: data.resumeUrl || resumeUrl, resumeText: data.resumeText || '', pdfReady: data.pdfReady !== false };
                 return copilotDocsCache;
             })();
             draftDocInFlight.set(key, p);
@@ -7677,7 +7677,10 @@
             if (el) el.textContent = 'Opening...';
             loadDraftDocInfo(index, resumeUrl, baseResumeUrl)
                 .then(doc => {
-                    const finalUrl = (doc && doc.resumeUrl) || resumeUrl;
+                    if (!doc || doc.pdfReady === false) {
+                        throw new Error('Resume PDF is still generating. Please try again in a few seconds.');
+                    }
+                    const finalUrl = doc.resumeUrl || resumeUrl;
                     if (el) {
                         el.href = finalUrl;
                         el.dataset.ready = '1';
@@ -7766,7 +7769,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '20261218_2050';
+            const RR_APP_BUILD = '20261219_0030';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
