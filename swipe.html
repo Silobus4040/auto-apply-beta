@@ -7876,7 +7876,7 @@
                 }
                 
                 const prefix = isOutbound ? 'To: ' : '';
-                const icon = isOutbound ? '↗️ ' : '';
+                const icon = '';
                 
                 let preview = email.body_preview || 'No preview available...';
                 if (!email.body_preview && email.full_html) {
@@ -8371,7 +8371,7 @@
 
             const displayAddress = isOutbound ? (email.recipient || 'Unknown Recipient') : email.sender;
             const directionLabel = isOutbound ? 'To:' : 'From:';
-            const icon = isOutbound ? '↗️ ' : '';
+            const icon = '';
 
             // DEMO UI override: use friendly name + email address in detail view header
             let demoDetailSender = null;
@@ -8424,6 +8424,52 @@
                     ? rawDisplayHtml
                     : escapeHtml(rawDisplayHtml.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n')).replace(/\r?\n/g, '<br>'));
 
+            let sentAttachmentHtml = '';
+            let sentResumeUrl = '';
+            let sentBaseResumeUrl = '';
+            if (isOutbound && (email.matched_job_id || /Application\s+for\s+/i.test(email.subject || ''))) {
+                let firstName = 'Applicant', lastName = 'Resume';
+                if (typeof userProfile !== 'undefined' && userProfile) {
+                    if (userProfile.first_name) firstName = userProfile.first_name.trim();
+                    if (userProfile.last_name) lastName = userProfile.last_name.trim();
+                }
+                const uid = (typeof userProfile !== 'undefined' && userProfile?.id) ? userProfile.id : (email.user_id || cachedUserId);
+                let roleTitle = 'Role';
+                let companyName = email.matched_company || '';
+                if (email.subject) {
+                    const subj = email.subject.trim();
+                    const appForMatch = subj.match(/Application\s+for\s+(.+?)(?:\s+at\s+(.+))?$/i);
+                    if (appForMatch) {
+                        roleTitle = appForMatch[1].trim();
+                        if (appForMatch[2] && !companyName) {
+                            const parsedComp = appForMatch[2].trim();
+                            if (!['facebook group', 'facebook', 'company'].includes(parsedComp.toLowerCase())) companyName = parsedComp;
+                        }
+                    } else {
+                        roleTitle = subj;
+                    }
+                }
+                const genericCompanies = ['no company name on post', 'facebook group', 'facebook', 'company', 'unknown', 'n/a', 'none', 'undefined', 'null', 'direct recruiter'];
+                const safeCompany = (companyName && !genericCompanies.includes(companyName.toLowerCase().trim()))
+                    ? companyName.replace(/[^a-z0-9]/gi, '_').substring(0, 30) : '';
+                const safeTitle = roleTitle.replace(/[^a-z0-9]/gi, '_').substring(0, 30);
+                const atsResumeFilename = safeCompany
+                    ? `${firstName}_${lastName}_${safeTitle}_${safeCompany}.pdf`
+                    : `${firstName}_${lastName}_${safeTitle}.pdf`;
+                sentResumeUrl = `https://core-ffnrirrrrnwoo3837q2b9x.myrolerover.com/storage/v1/object/public/tailored-resumes/${uid}/${atsResumeFilename}`;
+                sentBaseResumeUrl = (typeof userProfile !== 'undefined' && userProfile?.resume_url) ? userProfile.resume_url : sentResumeUrl;
+                sentAttachmentHtml = `
+                    <div style="margin: 0 1.25rem 1.25rem; padding: 0.65rem 0.85rem; background: #fafafa; border: 1px solid #e4e4e7; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap;">
+                        <div style="display: flex; align-items: center; gap: 0.45rem; min-width: 0; flex: 1;">
+                            <span style="font-size: 0.9rem; flex-shrink: 0;">📎</span>
+                            <span style="font-size: 0.78rem; font-weight: 700; color: #52525b; flex-shrink: 0;">Attached Resume:</span>
+                            <span style="font-size: 0.78rem; color: #18181b; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(atsResumeFilename)}</span>
+                        </div>
+                        <a id="draft-resume-view-${index}" href="${sentResumeUrl}" target="_blank" rel="noopener noreferrer" onclick="return openDraftResumeDirect(event, ${index}, '${sentResumeUrl}', '${sentBaseResumeUrl}')" style="border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:7px;padding:0.25rem 0.65rem;font-size:0.74rem;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;flex-shrink:0;">View PDF</a>
+                    </div>
+                `;
+            }
+
             pane.innerHTML = `
                 <div style="display: flex; flex-direction: column; min-height: 100%; background: #fff;">
                     <div class="email-content-header">
@@ -8451,6 +8497,7 @@
                     <div id="email-verification-banner-container"></div>
                     ${isOutbound ? `
                         <div id="email-body-outbound" style="padding: 1.25rem; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-size: 14px; line-height: 1.65; color: #27272a; word-break: break-word;">${formattedDisplayHtml}</div>
+                        ${sentAttachmentHtml}
                     ` : `
                         <div class="email-iframe-container" style="flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch;">
                             <iframe id="email-body-iframe" class="email-iframe" sandbox=""></iframe>
@@ -8460,6 +8507,15 @@
                 </div>
             `;
             if (typeof lucide !== 'undefined') lucide.createIcons();
+            if (sentResumeUrl && typeof loadDraftDocInfo === 'function') {
+                loadDraftDocInfo(index, sentResumeUrl, sentBaseResumeUrl).then(doc => {
+                    const vEl = document.getElementById(`draft-resume-view-${index}`);
+                    if (vEl && doc && doc.resumeUrl) {
+                        vEl.href = doc.resumeUrl;
+                        vEl.dataset.ready = '1';
+                    }
+                }).catch(() => {});
+            }
 
             // Populate verification banner if this email corresponds to a social hiring lead
             const matchedJobId = email.matched_job_id;
