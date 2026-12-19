@@ -7768,10 +7768,22 @@
             try { return await p; } finally { draftDocInFlight.delete(key); }
         }
 
+        // Cache buster: the tailored PDF is re-uploaded to the SAME storage path on every regeneration and the
+        // storage server tells browsers to cache it for 4h, so phones/PWAs kept showing an old PDF. Append a fresh
+        // ?v= only to the URL we NAVIGATE to; the link's stored href stays clean (Send Application reads it).
+        function bustResumeUrl(u) {
+            if (!u) return u;
+            try { const x = new URL(u, location.href); x.searchParams.set('v', String(Date.now())); return x.toString(); }
+            catch (_) { return u + (String(u).includes('?') ? '&' : '?') + 'v=' + Date.now(); }
+        }
+
         function openDraftResumeDirect(e, index, resumeUrl, baseResumeUrl) {
             const el = document.getElementById(`draft-resume-view-${index}`);
             if (el && el.dataset.ready === '1' && el.href) {
-                return true;
+                e.preventDefault();
+                const freshUrl = bustResumeUrl(el.href);
+                if (!window.open(freshUrl, '_blank')) window.location.href = freshUrl;
+                return false;
             }
             e.preventDefault();
             const win = window.open('about:blank', '_blank');
@@ -7786,8 +7798,8 @@
                         el.href = finalUrl;
                         el.dataset.ready = '1';
                     }
-                    if (win) win.location.replace(finalUrl);
-                    else window.open(finalUrl, '_blank');
+                    if (win) win.location.replace(bustResumeUrl(finalUrl));
+                    else window.open(bustResumeUrl(finalUrl), '_blank');
                 })
                 .catch(err => {
                     if (win) try { win.close(); } catch {}
@@ -7870,7 +7882,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '20261219_1645';
+            const RR_APP_BUILD = '20261219_1749';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
