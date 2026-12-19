@@ -11452,7 +11452,12 @@
             } else {
                 toast.style.background = '#18181b';
                 toast.onclick = reopenSocialDraftModal;
-                toast.textContent = `✉️ Drafting Email & Tailoring resume... · ${secs}s (Tap to view)`;
+                const countdown = Math.max(1, 60 - Math.max(0, secs - 6));
+                toast.textContent = secs < 3
+                    ? '✉️ Drafting Email... (Tap to view)'
+                    : secs < 6
+                        ? '📄 Tailoring your Resume... (Tap to view)'
+                        : `⏳ This usually takes within a minute · ${countdown}s (Tap to view)`;
             }
         }
 
