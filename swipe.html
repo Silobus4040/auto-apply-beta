@@ -10611,9 +10611,17 @@
                 <button type="button" onclick="minimizeSocialDraftModal()" title="Minimize and keep swiping" style="border:none;background:#059669;color:#fff;border-radius:8px;padding:0.45rem 0.85rem;cursor:pointer;font-size:0.8rem;font-weight:700;white-space:nowrap;flex-shrink:0;">Keep Swiping</button>
             </div>
             <div id="social-draft-waiting-body" style="flex:1;min-height:0;padding:2rem 1.25rem;background:rgba(24,24,27,0.96);color:#e4e4e7;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:0.45rem;">
-                <div style="font-size:1.5rem;">✉️</div>
-                <div style="font-weight:700;font-size:0.96rem;color:#fff;">Drafting Email and Tailoring your resume...</div>
-                <div id="social-draft-modal-timer" style="font-size:0.78rem;color:#a1a1aa;">This typically takes within 1 minute &middot; 0s</div>
+                <div id="social-draft-modal-icon" style="font-size:1.5rem;">✉️</div>
+                <div id="social-draft-modal-status" style="font-weight:700;font-size:0.96rem;color:#fff;">Drafting Email...</div>
+                <div id="social-draft-modal-timer" style="font-size:0.78rem;color:#a1a1aa;min-height:1.1em;"></div>
+            </div>
+            <div id="social-draft-error-body" style="display:none;flex:1;min-height:0;padding:1.5rem 1.25rem;background:#fff;flex-direction:column;justify-content:center;gap:0.85rem;text-align:center;overflow-y:auto;">
+                <div style="display:inline-flex;align-items:center;justify-content:center;align-self:center;background:#fef2f2;color:#b91c1c;font-size:0.74rem;font-weight:800;padding:0.25rem 0.7rem;border-radius:999px;">Could Not Generate Draft</div>
+                <div id="social-draft-error-msg" style="font-size:0.86rem;color:#3f3f46;line-height:1.45;">Something went wrong while drafting your email and resume. Please try again.</div>
+                <div style="display:flex;gap:0.5rem;margin-top:0.25rem;">
+                    <button type="button" id="social-draft-retry-btn" style="flex:1;border:none;background:#059669;color:#fff;border-radius:10px;padding:0.7rem 1rem;font-size:0.88rem;font-weight:800;cursor:pointer;">Retry</button>
+                    <button type="button" onclick="closeSocialDraftError()" style="border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:10px;padding:0.7rem 1rem;font-size:0.88rem;font-weight:700;cursor:pointer;">Close</button>
+                </div>
             </div>
             <div id="social-draft-ready-body" style="display:none;flex:1;min-height:0;padding:1.5rem 1.25rem;background:#fff;flex-direction:column;justify-content:center;gap:0.85rem;text-align:center;overflow-y:auto;">
                 <div style="display:inline-flex;align-items:center;justify-content:center;align-self:center;background:#ecfdf5;color:#047857;font-size:0.74rem;font-weight:800;padding:0.25rem 0.7rem;border-radius:999px;">✓ Application Draft Ready</div>
@@ -11430,12 +11438,38 @@
             openEmailClient('drafts');
         }
 
+        function closeSocialDraftError() {
+            if (socialDraftState && socialDraftState.timer) {
+                clearInterval(socialDraftState.timer);
+            }
+            socialDraftState = null;
+            const existingToast = document.getElementById('social-draft-toast');
+            if (existingToast) existingToast.remove();
+            const m = document.getElementById('social-draft-modal');
+            if (m) m.style.display = 'none';
+        }
+
         function updateSocialDraftToast() {
             if (!socialDraftState) return;
             const secs = Math.floor((Date.now() - socialDraftState.startMs) / 1000);
+            const countdown = Math.max(1, 60 - Math.max(0, secs - 6));
+            const modalIcon = document.getElementById('social-draft-modal-icon');
+            const modalStatus = document.getElementById('social-draft-modal-status');
             const modalTimer = document.getElementById('social-draft-modal-timer');
-            if (modalTimer) {
-                modalTimer.textContent = `This typically takes within 1 minute · ${secs}s`;
+            if (modalIcon && modalStatus && modalTimer) {
+                if (secs < 3) {
+                    modalIcon.textContent = '✉️';
+                    modalStatus.textContent = 'Drafting Email...';
+                    modalTimer.textContent = '';
+                } else if (secs < 6) {
+                    modalIcon.textContent = '📄';
+                    modalStatus.textContent = 'Tailoring your Resume...';
+                    modalTimer.textContent = '';
+                } else {
+                    modalIcon.textContent = '⏳';
+                    modalStatus.textContent = 'Drafting Email & Tailoring your Resume...';
+                    modalTimer.textContent = `This usually takes within a minute · ${countdown}s`;
+                }
             }
             if (!socialDraftState.minimized) return;
             let toast = document.getElementById('social-draft-toast');
@@ -11452,7 +11486,6 @@
             } else {
                 toast.style.background = '#18181b';
                 toast.onclick = reopenSocialDraftModal;
-                const countdown = Math.max(1, 60 - Math.max(0, secs - 6));
                 toast.textContent = secs < 3
                     ? '✉️ Drafting Email... (Tap to view)'
                     : secs < 6
@@ -11502,11 +11535,13 @@
             const titleEl = document.getElementById('social-draft-modal-title');
             const waitBody = document.getElementById('social-draft-waiting-body');
             const readyBody = document.getElementById('social-draft-ready-body');
+            const errorBody = document.getElementById('social-draft-error-body');
             const modal = document.getElementById('social-draft-modal');
             const headerLabel = [job.company_name, job.title].filter(Boolean).join(' — ') || 'Application Draft';
             if (titleEl) titleEl.textContent = headerLabel;
             if (waitBody) waitBody.style.display = 'flex';
             if (readyBody) readyBody.style.display = 'none';
+            if (errorBody) errorBody.style.display = 'none';
 
             socialDraftState = {
                 startMs: Date.now(),
@@ -11534,10 +11569,10 @@
                 showSocialDraftReady(subj, prev);
             })
             .catch(async err => {
-                console.warn('Webhook draft generation fallback:', err);
+                console.error('Social draft webhook failed:', err);
                 try {
-                    // Wait briefly in case the server webhook completed after connection drop,
-                    // then check emails before inserting a fallback draft so 1 swipe never creates 2 drafts.
+                    // Wait briefly in case the server webhook completed after a mobile connection drop,
+                    // then check emails read-only. Never insert a generic client-side fallback draft.
                     await new Promise(resolve => setTimeout(resolve, 1500));
                     const { data: existingDrafts } = await supabaseClient
                         .from('emails')
@@ -11553,39 +11588,29 @@
                         showSocialDraftReady(existing.subject || `Application for ${job.title || 'Role'}`, existingPrev);
                         return;
                     }
-
-                    const recipient = job.contact_email || 'recruiter@facebook-post.com';
-                    const candName = (userProfile && (userProfile.first_name || userProfile.last_name))
-                        ? [userProfile.first_name, userProfile.last_name].filter(Boolean).join(' ')
-                        : 'Applicant';
-                    const dynamicSubject = `Application for ${job.title || 'Role'} - ${candName}`;
-                    const plainBody = `Dear Hiring Team,\n\nI am reaching out regarding the ${job.title || 'open'} position posted on Facebook by ${job.company_name || 'your team'}.\n\nWith my relevant background and proven hands-on experience, I am confident in delivering immediate value to your operations. I have attached my resume for your review and consideration.\n\nI welcome the opportunity to discuss how my qualifications align with your requirements.\n\nBest regards,\n${candName}`;
-                    const userSender = (userProfile && userProfile.Application_email) ? userProfile.Application_email : (user.email || 'user@myrolerover.com');
-
-                    await supabaseClient.from('emails').insert({
-                        user_id: user.id,
-                        sender: userSender,
-                        recipient: recipient,
-                        subject: dynamicSubject,
-                        body_preview: plainBody.substring(0, 140),
-                        full_html: plainBody,
-                        category: 'draft',
-                        type: 'outbound',
-                        is_read: true,
-                        matched_job_id: job.id
-                    });
-                    await supabaseClient
-                        .from('social_hiring_lead_matches')
-                        .update({ decision: 'draft', decided_at: new Date().toISOString() })
-                        .eq('id', job.match_id);
-
-                    showSocialDraftReady(dynamicSubject, plainBody.replace(/\s+/g, ' ').slice(0, 180));
-                } catch (e) {
-                    console.error('Fallback draft failed', e);
-                    if (socialDraftState && socialDraftState.timer) clearInterval(socialDraftState.timer);
-                    socialDraftState = null;
-                    if (modal) modal.style.display = 'none';
+                } catch (lookupErr) {
+                    console.error('Draft lookup after error failed:', lookupErr);
                 }
+
+                if (socialDraftState && socialDraftState.timer) clearInterval(socialDraftState.timer);
+                socialDraftState = null;
+                const toastEl = document.getElementById('social-draft-toast');
+                if (toastEl) toastEl.remove();
+                const msgEl = document.getElementById('social-draft-error-msg');
+                const retryBtn = document.getElementById('social-draft-retry-btn');
+                if (msgEl) {
+                    msgEl.textContent = `Could not generate your draft right now (${err && err.message ? err.message : 'server error'}). No fake draft was saved — tap Retry to try again.`;
+                }
+                if (retryBtn) {
+                    retryBtn.onclick = () => {
+                        if (matchKey) socialDraftInFlightMatches.delete(matchKey);
+                        openSocialDraftFlow(job, user);
+                    };
+                }
+                if (waitBody) waitBody.style.display = 'none';
+                if (readyBody) readyBody.style.display = 'none';
+                if (errorBody) errorBody.style.display = 'flex';
+                if (modal) modal.style.display = 'flex';
             })
             .finally(() => {
                 if (matchKey) socialDraftInFlightMatches.delete(matchKey);
@@ -11593,7 +11618,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '20261219_0145';
+            const RR_APP_BUILD = '20261219_1515';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
