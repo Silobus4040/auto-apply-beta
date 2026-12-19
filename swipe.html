@@ -11483,7 +11483,13 @@
             }
         }
 
+        const socialDraftInFlightMatches = new Set();
+
         function openSocialDraftFlow(job, user) {
+            const matchKey = String((job && (job.match_id || job.id)) || '');
+            if (matchKey && socialDraftInFlightMatches.has(matchKey)) return;
+            if (matchKey) socialDraftInFlightMatches.add(matchKey);
+
             if (socialDraftState && socialDraftState.timer) clearInterval(socialDraftState.timer);
             const existingToast = document.getElementById('social-draft-toast');
             if (existingToast) existingToast.remove();
@@ -11513,7 +11519,10 @@
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ match_id: job.match_id })
             })
-            .then(r => r.json())
+            .then(async r => {
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                return r.json();
+            })
             .then(data => {
                 const subj = (data && data.subject) || `Application for ${job.title || 'Role'}`;
                 const prev = (data && data.body) ? String(data.body).replace(/\s+/g, ' ').slice(0, 180) : 'Tap below to review your tailored email & resume in Drafts.';
@@ -11522,6 +11531,24 @@
             .catch(async err => {
                 console.warn('Webhook draft generation fallback:', err);
                 try {
+                    // Wait briefly in case the server webhook completed after connection drop,
+                    // then check emails before inserting a fallback draft so 1 swipe never creates 2 drafts.
+                    await new Promise(resolve => setTimeout(resolve, 1500));
+                    const { data: existingDrafts } = await supabaseClient
+                        .from('emails')
+                        .select('id, subject, body_preview, full_html')
+                        .eq('user_id', user.id)
+                        .eq('matched_job_id', job.id)
+                        .eq('category', 'draft')
+                        .order('created_at', { ascending: false })
+                        .limit(1);
+                    if (existingDrafts && existingDrafts.length > 0) {
+                        const existing = existingDrafts[0];
+                        const existingPrev = (existing.full_html || existing.body_preview || '').replace(/\s+/g, ' ').slice(0, 180);
+                        showSocialDraftReady(existing.subject || `Application for ${job.title || 'Role'}`, existingPrev);
+                        return;
+                    }
+
                     const recipient = job.contact_email || 'recruiter@facebook-post.com';
                     const candName = (userProfile && (userProfile.first_name || userProfile.last_name))
                         ? [userProfile.first_name, userProfile.last_name].filter(Boolean).join(' ')
@@ -11554,11 +11581,14 @@
                     socialDraftState = null;
                     if (modal) modal.style.display = 'none';
                 }
+            })
+            .finally(() => {
+                if (matchKey) socialDraftInFlightMatches.delete(matchKey);
             });
         }
 
         (function () {
-            const RR_APP_BUILD = '20261219_0030';
+            const RR_APP_BUILD = '20261219_0145';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
