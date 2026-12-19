@@ -5338,6 +5338,27 @@
                     
                 if (error) throw error;
                 currentEmails = data || [];
+                // Resolve real company_name from social_hiring_leads so View PDF / Edit / Send
+                // always target the exact tailored PDF filename (even when subject omits "at <Company>").
+                const matchedLeadIds = [...new Set(currentEmails.map(e => e && e.matched_job_id).filter(Boolean))];
+                if (matchedLeadIds.length) {
+                    try {
+                        const { data: leadRows } = await supabaseClient
+                            .from('social_hiring_leads')
+                            .select('id, company_name')
+                            .in('id', matchedLeadIds);
+                        if (Array.isArray(leadRows)) {
+                            const companyById = new Map(leadRows.map(l => [String(l.id), String(l.company_name || '').trim()]));
+                            currentEmails.forEach(e => {
+                                if (e && e.matched_job_id && !e.matched_company) {
+                                    e.matched_company = companyById.get(String(e.matched_job_id)) || '';
+                                }
+                            });
+                        }
+                    } catch (leadErr) {
+                        console.warn('Could not hydrate matched_company for social drafts:', leadErr);
+                    }
+                }
                 renderEmailList();
                 // Don't auto-open draft 0; preserve draft list overview
                 
@@ -7849,7 +7870,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '20261219_1625';
+            const RR_APP_BUILD = '20261219_1645';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
