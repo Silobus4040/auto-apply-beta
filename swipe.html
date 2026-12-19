@@ -5247,6 +5247,87 @@
             const pendingKey = `${job.id || jobIndex}:${normalized}`;
             if (pendingSkillWrites.has(pendingKey)) return pendingSkillWrites.get(pendingKey);
 
+            if (job.is_social) {
+                // Optimistic instant UI for Social Hiring (~0 ms): flip chip, badge & local cache
+                // immediately on tap, then save both DB rows in parallel in the background.
+                // openSocialDraftFlow() awaits any pending write for this job before calling n8n.
+                const prevClaims = Array.isArray(job.confirmed_claims) ? [...job.confirmed_claims] : [];
+                const prevMissing = Array.isArray(job.fit_missing_skills) ? [...job.fit_missing_skills] : [];
+                const prevUserConfirmed = [...userConfirmedSkills];
+                const cleanSkill = String(skill || '').trim();
+                const remaining = normalizeFitGaps(job.fit_missing_skills).filter(g => normalizeSkillName(g.label) !== normalized);
+                const newClaim = {
+                    skill_name: cleanSkill,
+                    normalized_skill_name: normalized,
+                    gap_category: gapCategory,
+                    job_pool_id: job.id
+                };
+
+                job.confirmed_claims = getJobConfirmedClaims(job).filter(claim => claim.normalized_skill_name !== normalized);
+                job.confirmed_claims.push(newClaim);
+                userConfirmedSkills.push(newClaim);
+                job.fit_missing_skills = remaining;
+
+                const optimisticConfirmedNames = getJobConfirmedClaimNames(job);
+                const optimisticRemainingCount = normalizeFitGaps(job.fit_missing_skills)
+                    .filter(g => !optimisticConfirmedNames.has(normalizeSkillName(g.label))).length;
+
+                updateGapChipState(job.id, normalized, 'added');
+                updateGapSummaryAfterConfirm(jobIndex, optimisticRemainingCount);
+                if (cachedUserId) {
+                    cacheDeckJobs(cachedUserId, pooledJobs, pooledJobIndex);
+                }
+                showGapToast((cleanSkill || 'Skill') + ' confirmed — that\'s one less gap for this role.');
+
+                const bgPromise = (async () => {
+                    let uid = cachedUserId || null;
+                    if (!uid) {
+                        const { data: { session } } = await supabaseClient.auth.getSession();
+                        uid = session && session.user ? session.user.id : null;
+                    }
+                    if (!uid) {
+                        const { data: { user } } = await supabaseClient.auth.getUser();
+                        uid = user ? user.id : null;
+                    }
+                    if (!uid) throw new Error('No signed-in user');
+
+                    const [claimRes, gapRes] = await Promise.all([
+                        supabaseClient.from('profile_confirmed_skills').insert({
+                            user_id: uid,
+                            skill_name: cleanSkill,
+                            normalized_skill_name: normalized,
+                            gap_category: gapCategory,
+                            source: 'swipe_gap_chip',
+                            job_pool_id: job.id
+                        }),
+                        supabaseClient.from('social_hiring_lead_matches')
+                            .update({ fit_missing_skills: remaining })
+                            .eq('id', job.match_id)
+                    ]);
+                    if (claimRes && claimRes.error) throw new Error('Saving the skill failed');
+                    if (gapRes && gapRes.error) console.error('Could not update remaining gaps', gapRes.error);
+                })().catch(err => {
+                    console.error('Failed to add confirmed skill', err);
+                    job.confirmed_claims = prevClaims;
+                    job.fit_missing_skills = prevMissing;
+                    userConfirmedSkills.length = 0;
+                    userConfirmedSkills.push(...prevUserConfirmed);
+                    const revertedConfirmedNames = getJobConfirmedClaimNames(job);
+                    const revertedCount = normalizeFitGaps(job.fit_missing_skills)
+                        .filter(g => !revertedConfirmedNames.has(normalizeSkillName(g.label))).length;
+                    updateGapSummaryAfterConfirm(jobIndex, revertedCount);
+                    if (cachedUserId) {
+                        cacheDeckJobs(cachedUserId, pooledJobs, pooledJobIndex);
+                    }
+                    updateGapChipState(job.id, normalized, 'error');
+                }).finally(() => {
+                    pendingSkillWrites.delete(pendingKey);
+                });
+
+                pendingSkillWrites.set(pendingKey, bgPromise);
+                return;
+            }
+
             const writePromise = (async () => {
                 const { data: { user } } = await supabaseClient.auth.getUser();
                 if (!user) throw new Error('No signed-in user');
@@ -5258,30 +5339,6 @@
                 // process happened to refresh it. The webhook does both the
                 // upsert and the missing_skills reduction in one call and
                 // hands back the already-updated list.
-                let result;
-                if (job.is_social) {
-                    // Facebook leads have no job_pool row or job_fit_scores row, so
-                    // the Confirm Job Skill webhook (which reduces
-                    // job_fit_scores.missing_skills) does not apply. Same end result
-                    // done directly: save the claim (job_pool_id holds the social
-                    // lead id -- that column has no foreign key) and drop the gap
-                    // from this match's own list. The Social Lead Auto-Apply
-                    // workflow reads these claims when it builds the resume.
-                    const { error: claimErr } = await supabaseClient.from('profile_confirmed_skills').insert({
-                        user_id: user.id,
-                        skill_name: String(skill || '').trim(),
-                        normalized_skill_name: normalized,
-                        gap_category: gapCategory,
-                        source: 'swipe_gap_chip',
-                        job_pool_id: job.id
-                    });
-                    if (claimErr) throw new Error('Saving the skill failed');
-                    const remaining = normalizeFitGaps(job.fit_missing_skills).filter(g => normalizeSkillName(g.label) !== normalized);
-                    const { error: gapErr } = await supabaseClient.from('social_hiring_lead_matches')
-                        .update({ fit_missing_skills: remaining }).eq('id', job.match_id);
-                    if (gapErr) console.error('Could not update remaining gaps', gapErr);
-                    result = { ok: true, missing_skills: remaining };
-                } else {
                 const res = await fetch(CONFIRM_SKILL_WEBHOOK_URL, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -5293,9 +5350,8 @@
                     })
                 });
                 if (!res.ok) throw new Error('Confirm skill webhook failed: ' + res.status);
-                result = await res.json();
+                const result = await res.json();
                 if (!result || result.ok !== true) throw new Error('Confirm skill webhook returned an error');
-                }
 
                 const newClaim = {
                     skill_name: String(skill || '').trim(),
@@ -11467,8 +11523,8 @@
                     modalTimer.textContent = '';
                 } else {
                     modalIcon.textContent = '⏳';
-                    modalStatus.textContent = 'Drafting Email & Tailoring your Resume...';
-                    modalTimer.textContent = `This usually takes within a minute · ${countdown}s`;
+                    modalStatus.textContent = 'This usually takes within a minute';
+                    modalTimer.textContent = `${countdown}s`;
                 }
             }
             if (!socialDraftState.minimized) return;
@@ -11554,11 +11610,19 @@
             socialDraftState.timer = setInterval(updateSocialDraftToast, 1000);
             if (modal) modal.style.display = 'flex';
 
-            fetch('https://n8n.leadscompass.ai/webhook/generate-social-draft', {
+            const inflightSkillPromises = [];
+            if (typeof pendingSkillWrites !== 'undefined' && pendingSkillWrites instanceof Map && job && job.id) {
+                const prefix = `${job.id}:`;
+                for (const [k, p] of pendingSkillWrites.entries()) {
+                    if (k.startsWith(prefix)) inflightSkillPromises.push(p);
+                }
+            }
+            (inflightSkillPromises.length ? Promise.allSettled(inflightSkillPromises) : Promise.resolve())
+            .then(() => fetch('https://n8n.leadscompass.ai/webhook/generate-social-draft', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ match_id: job.match_id })
-            })
+            }))
             .then(async r => {
                 if (!r.ok) throw new Error(`HTTP ${r.status}`);
                 return r.json();
@@ -11618,7 +11682,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '20261219_1515';
+            const RR_APP_BUILD = '20261219_1625';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
