@@ -853,7 +853,7 @@
                 padding: 0 !important;
                 margin: 0 !important;
                 overflow: hidden !important;
-                touch-action: none;
+                touch-action: pan-y;
                 z-index: 2000 !important;
             }
             .email-client-container {
@@ -897,7 +897,7 @@
             .email-content { display: none; }
             .email-client-container.show-detail .email-sidebar,
             .email-client-container.mobile-show-content .email-sidebar { display: none !important; }
-            .email-client-container.mobile-show-content .email-content { display: flex !important; flex: 1 1 0% !important; min-height: 0 !important; height: 100% !important; overflow-y: auto !important; -webkit-overflow-scrolling: touch !important; overscroll-behavior-y: contain !important; }
+            .email-client-container.mobile-show-content .email-content { display: flex !important; flex: 1 1 0% !important; min-height: 0 !important; height: 100% !important; overflow-y: auto !important; overflow-x: hidden !important; -webkit-overflow-scrolling: touch !important; overscroll-behavior-y: contain !important; touch-action: pan-y !important; }
             .email-content-back-btn {
                 display: inline-flex; align-items: center; gap: 0.3rem;
                 background: none; border: none; color: #000; font-weight: 700;

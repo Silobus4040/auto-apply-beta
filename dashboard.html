@@ -724,7 +724,7 @@
                 padding: 0 !important;
                 margin: 0 !important;
                 overflow: hidden !important;
-                touch-action: none;
+                touch-action: pan-y;
                 z-index: 2000 !important;
             }
             .email-client-container {
@@ -1311,7 +1311,7 @@
                 padding: 0 !important;
                 margin: 0 !important;
                 overflow: hidden !important;
-                touch-action: none;
+                touch-action: pan-y;
                 z-index: 2000 !important;
             }
             #email-client-modal .email-client-container {
@@ -1326,12 +1326,20 @@
                 margin: 0 !important;
                 padding: 0 !important;
             }
-            #email-client-modal .email-sidebar,
-            #email-client-modal .email-content {
+            #email-client-modal .email-sidebar {
                 width: 100% !important;
                 height: 100% !important;
                 min-width: 0;
                 overflow: hidden !important;
+            }
+            #email-client-modal .email-content {
+                width: 100% !important;
+                height: 100% !important;
+                min-width: 0;
+                overflow-y: auto !important;
+                overflow-x: hidden !important;
+                -webkit-overflow-scrolling: touch !important;
+                touch-action: pan-y !important;
             }
             .email-sidebar-header {
                 padding: 0.85rem 1rem !important;
