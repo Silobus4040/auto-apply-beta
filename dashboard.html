@@ -2267,8 +2267,13 @@
                 </div>
                 <div id="mi-tab-panel-salary" class="mi-tab-panel" style="display: none;">
                     <h4 style="font-size: 0.75rem; text-transform: uppercase; font-weight: 800; color: #71717A; margin-bottom: 1rem; letter-spacing: 0.5px;">Typical Salary</h4>
-                    <div id="mi-salary-chips" style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem;">
+                    <div id="mi-salary-chips" style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.75rem;">
                         <!-- JS injected country chips -->
+                    </div>
+                    <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
+                        <input id="mi-salary-country-search" list="mi-country-datalist" placeholder="Compare another country..." style="flex: 1; min-width: 0; padding: 0.45rem 0.75rem; border: 1px solid var(--border); border-radius: 8px; font-size: 0.8rem; color: #000;" />
+                        <datalist id="mi-country-datalist"><!-- JS injected country options --></datalist>
+                        <button onclick="searchSalaryCountry()" style="background: var(--surface-color); border: 1px solid var(--border); border-radius: 8px; padding: 0.45rem 0.9rem; font-size: 0.8rem; font-weight: 700; cursor: pointer; color: #000;">Go</button>
                     </div>
                     <div id="mi-salary-card">
                         <!-- JS injected salary card / insufficient-data message -->
@@ -3814,13 +3819,47 @@
             }
         }
 
-        // Covers the real distinct values seen in profiles.country, plus the
-        // 4 comparison markets (not every candidate's own country) -- not a
-        // general-purpose country library, just what this chip row needs.
+        // Full country name -> ISO2 map (2026-12-21: expanded from the original
+        // 10-entry list so users can type/search any country to compare, not just
+        // the 4 fixed chips -- backend RPC already accepts any ISO2 code).
         const COUNTRY_ISO2 = {
-            'nigeria': 'NG', 'canada': 'CA', 'ghana': 'GH', 'kenya': 'KE',
-            'niger': 'NE', 'poland': 'PL', 'cameroon': 'CM', 'united states': 'US',
-            'united kingdom': 'GB', 'australia': 'AU'
+            'afghanistan': 'AF', 'albania': 'AL', 'algeria': 'DZ', 'andorra': 'AD', 'angola': 'AO',
+            'argentina': 'AR', 'armenia': 'AM', 'australia': 'AU', 'austria': 'AT', 'azerbaijan': 'AZ',
+            'bahamas': 'BS', 'bahrain': 'BH', 'bangladesh': 'BD', 'barbados': 'BB', 'belarus': 'BY',
+            'belgium': 'BE', 'belize': 'BZ', 'benin': 'BJ', 'bhutan': 'BT', 'bolivia': 'BO',
+            'bosnia and herzegovina': 'BA', 'botswana': 'BW', 'brazil': 'BR', 'brunei': 'BN', 'bulgaria': 'BG',
+            'burkina faso': 'BF', 'burundi': 'BI', 'cambodia': 'KH', 'cameroon': 'CM', 'canada': 'CA',
+            'cape verde': 'CV', 'central african republic': 'CF', 'chad': 'TD', 'chile': 'CL', 'china': 'CN',
+            'colombia': 'CO', 'comoros': 'KM', 'congo': 'CG', 'costa rica': 'CR', 'croatia': 'HR',
+            'cuba': 'CU', 'cyprus': 'CY', 'czech republic': 'CZ', 'czechia': 'CZ', 'denmark': 'DK',
+            'djibouti': 'DJ', 'dominica': 'DM', 'dominican republic': 'DO', 'drc': 'CD', 'democratic republic of the congo': 'CD',
+            'ecuador': 'EC', 'egypt': 'EG', 'el salvador': 'SV', 'equatorial guinea': 'GQ', 'eritrea': 'ER',
+            'estonia': 'EE', 'eswatini': 'SZ', 'ethiopia': 'ET', 'fiji': 'FJ', 'finland': 'FI',
+            'france': 'FR', 'gabon': 'GA', 'gambia': 'GM', 'georgia': 'GE', 'germany': 'DE',
+            'ghana': 'GH', 'greece': 'GR', 'grenada': 'GD', 'guatemala': 'GT', 'guinea': 'GN',
+            'guinea-bissau': 'GW', 'guyana': 'GY', 'haiti': 'HT', 'honduras': 'HN', 'hungary': 'HU',
+            'iceland': 'IS', 'india': 'IN', 'indonesia': 'ID', 'iran': 'IR', 'iraq': 'IQ',
+            'ireland': 'IE', 'israel': 'IL', 'italy': 'IT', 'ivory coast': 'CI', "cote d'ivoire": 'CI',
+            'jamaica': 'JM', 'japan': 'JP', 'jordan': 'JO', 'kazakhstan': 'KZ', 'kenya': 'KE',
+            'kiribati': 'KI', 'kosovo': 'XK', 'kuwait': 'KW', 'kyrgyzstan': 'KG', 'laos': 'LA',
+            'latvia': 'LV', 'lebanon': 'LB', 'lesotho': 'LS', 'liberia': 'LR', 'libya': 'LY',
+            'liechtenstein': 'LI', 'lithuania': 'LT', 'luxembourg': 'LU', 'madagascar': 'MG', 'malawi': 'MW',
+            'malaysia': 'MY', 'maldives': 'MV', 'mali': 'ML', 'malta': 'MT', 'mauritania': 'MR',
+            'mauritius': 'MU', 'mexico': 'MX', 'moldova': 'MD', 'monaco': 'MC', 'mongolia': 'MN',
+            'montenegro': 'ME', 'morocco': 'MA', 'mozambique': 'MZ', 'myanmar': 'MM', 'namibia': 'NA',
+            'nepal': 'NP', 'netherlands': 'NL', 'new zealand': 'NZ', 'nicaragua': 'NI', 'niger': 'NE',
+            'nigeria': 'NG', 'north macedonia': 'MK', 'norway': 'NO', 'oman': 'OM', 'pakistan': 'PK',
+            'panama': 'PA', 'papua new guinea': 'PG', 'paraguay': 'PY', 'peru': 'PE', 'philippines': 'PH',
+            'poland': 'PL', 'portugal': 'PT', 'qatar': 'QA', 'romania': 'RO', 'russia': 'RU',
+            'rwanda': 'RW', 'saudi arabia': 'SA', 'senegal': 'SN', 'serbia': 'RS', 'seychelles': 'SC',
+            'sierra leone': 'SL', 'singapore': 'SG', 'slovakia': 'SK', 'slovenia': 'SI', 'somalia': 'SO',
+            'south africa': 'ZA', 'south korea': 'KR', 'south sudan': 'SS', 'spain': 'ES', 'sri lanka': 'LK',
+            'sudan': 'SD', 'suriname': 'SR', 'sweden': 'SE', 'switzerland': 'CH', 'syria': 'SY',
+            'taiwan': 'TW', 'tajikistan': 'TJ', 'tanzania': 'TZ', 'thailand': 'TH', 'togo': 'TG',
+            'trinidad and tobago': 'TT', 'tunisia': 'TN', 'turkey': 'TR', 'turkmenistan': 'TM', 'uganda': 'UG',
+            'ukraine': 'UA', 'united arab emirates': 'AE', 'united kingdom': 'GB', 'united states': 'US',
+            'uruguay': 'UY', 'uzbekistan': 'UZ', 'venezuela': 'VE', 'vietnam': 'VN', 'yemen': 'YE',
+            'zambia': 'ZM', 'zimbabwe': 'ZW'
         };
         const SALARY_COMPARE_MARKETS = [
             { iso2: 'US', label: 'United States' },
@@ -3864,6 +3903,19 @@
             document.getElementById('mi-salary-chips').innerHTML = chips.map(c => `
                 <button onclick="fetchSalaryForCountry('${c.iso2}', {})" id="mi-chip-${c.iso2}" style="background: var(--surface-color); border: 1px solid var(--border); border-radius: 20px; padding: 0.35rem 0.9rem; font-size: 0.8rem; font-weight: 700; cursor: pointer; color: #000;">${escapeHtml(c.label)}</button>
             `).join('');
+
+            const dl = document.getElementById('mi-country-datalist');
+            if (dl) {
+                dl.innerHTML = Object.keys(COUNTRY_ISO2)
+                    .map((name) => name.replace(/\b\w/g, (c) => c.toUpperCase()))
+                    .sort()
+                    .map((label) => `<option value="${escapeHtml(label)}"></option>`)
+                    .join('');
+            }
+            const searchInput = document.getElementById('mi-salary-country-search');
+            if (searchInput) {
+                searchInput.onkeydown = (e) => { if (e.key === 'Enter') searchSalaryCountry(); };
+            }
 
             // Try the candidate's own country first; only auto-fall-back to the
             // US on THIS initial load (never on a manual chip click -- if someone
@@ -3919,6 +3971,23 @@
                 btn.style.background = isActive ? 'var(--primary)' : 'var(--surface-color)';
                 btn.style.borderColor = isActive ? 'var(--primary)' : 'var(--border)';
             });
+        }
+
+        // Free-type country compare (2026-12-21): reuses fetchSalaryForCountry +
+        // get_role_market_match_by_country exactly as the 4 fixed chips do -- the
+        // backend has always accepted any ISO2 code, this just exposes it in the UI.
+        function searchSalaryCountry() {
+            const input = document.getElementById('mi-salary-country-search');
+            const typed = (input && input.value || '').trim();
+            if (!typed) return;
+            const iso2 = countryNameToIso2(typed);
+            const cardEl = document.getElementById('mi-salary-card');
+            if (!iso2) {
+                setSalaryChipActive(null);
+                cardEl.innerHTML = `<p style="color: #71717A; font-size: 0.85rem;">"${escapeHtml(typed)}" isn't a recognized country -- pick one from the suggestions.</p>`;
+                return;
+            }
+            fetchSalaryForCountry(iso2, {});
         }
 
         async function fetchSalaryForCountry(iso2, opts) {
