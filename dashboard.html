@@ -2273,6 +2273,10 @@
                     <div id="mi-salary-card">
                         <!-- JS injected salary card / insufficient-data message -->
                     </div>
+                    <h4 style="font-size: 0.75rem; text-transform: uppercase; font-weight: 800; color: #71717A; margin: 1.25rem 0 0.75rem; letter-spacing: 0.5px;">Global Market (All Countries)</h4>
+                    <div id="mi-salary-global-card">
+                        <!-- JS injected global salary card / insufficient-data message -->
+                    </div>
                 </div>
             </div>
 
@@ -3869,6 +3873,43 @@
                 fetchSalaryForCountry(detectedIso2, { autoFallbackToUs: true });
             } else {
                 fetchSalaryForCountry('US', {});
+            }
+
+            // Global card always loads alongside the country card, not chip-triggered
+            // (2026-12-20 founder decision: role+level pooled worldwide in USD, shown
+            // next to -- not instead of -- the local/comparison country card).
+            fetchGlobalSalary();
+        }
+
+        async function fetchGlobalSalary() {
+            const cardEl = document.getElementById('mi-salary-global-card');
+            if (!cardEl) return;
+            cardEl.innerHTML = '<p style="color: #A1A1AA; font-size: 0.85rem;">Loading...</p>';
+            try {
+                const { data, error } = await supabaseClient.rpc('get_role_market_match_global', {});
+                if (error) throw error;
+
+                const g = data && data.global;
+                if (!g || !g.jobs_analyzed) {
+                    cardEl.innerHTML = '<p style="color: #71717A; font-size: 0.85rem;">Not enough tracked postings worldwide for your target role yet.</p>';
+                    return;
+                }
+
+                const s = g.salary;
+                if (!s || s.insufficient_data) {
+                    cardEl.innerHTML = `<p style="color: #71717A; font-size: 0.85rem;">${s ? s.jobs_with_salary : 0} of ${g.jobs_analyzed} postings worldwide disclose pay -- too few yet for a reliable typical salary.</p>`;
+                    return;
+                }
+
+                cardEl.innerHTML = `
+                    <div style="background: #ffffff; padding: 1rem 1.25rem; border: 1px solid var(--border); border-radius: 8px;">
+                        <div style="font-size: 1.4rem; font-weight: 900; color: #000;">${formatUsd(s.median_annualized_usd)} <span style="font-size: 0.8rem; font-weight: 700; color: #71717A;">/ year (median, USD)</span></div>
+                        <div style="font-size: 0.8rem; color: #71717A; margin-top: 0.35rem;">Based on ${s.jobs_with_salary} of ${g.jobs_analyzed} postings worldwide that disclose pay (${s.pct_disclosed}%)</div>
+                    </div>
+                `;
+            } catch (err) {
+                console.error("Error fetching global salary:", err);
+                cardEl.innerHTML = '<p style="color: #A1A1AA; font-size: 0.85rem;">Could not load global salary data.</p>';
             }
         }
 
