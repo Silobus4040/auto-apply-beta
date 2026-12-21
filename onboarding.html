@@ -2518,35 +2518,41 @@
             }
         }
 
-        if (isManualTrack && detailsOnly) {
-            // Manual-apply track: only Name + Phone are needed on this page --
-            // target role(s)/workplace type are collected next on the Preferences
-            // page (unaffected by this branch), and nothing else here applies to
-            // someone who's just going to apply themselves. The visible heading
-            // here is form-step 2's own .card-title (NOT .header-section h1,
-            // which is always display:none -- setting that silently did nothing).
-            const cardTitle = document.querySelector('.form-step:last-child .card-title');
-            if (cardTitle) cardTitle.innerHTML = '<div class="num">2</div> Just Your Name & Phone';
-            ['city', 'state', 'country', 'nationality', 'date-of-birth', 'linkedin',
-             'portfolio', 'salary', 'target-currency', 'industry', 'notice-period', 'start-date']
-                .forEach((id) => {
-                    const el = document.getElementById(id);
-                    if (!el) return;
-                    el.removeAttribute('required');
-                    const group = el.closest('.form-group');
-                    if (group) group.style.display = 'none';
-                });
-            const eeo = document.getElementById('eeo-section');
-            if (eeo) eeo.style.display = 'none';
-            const salaryHint = document.getElementById('salary-currency-hint');
-            if (salaryHint) salaryHint.style.display = 'none';
+        // Manual-apply track (2026-12-21, one page per founder): clicking "Continue
+        // without a resume for now" morphs THIS page in place -- no navigation --
+        // into a single combined card: Name + Phone (moved here from form-step 2)
+        // on top of the existing Target Roles / Workplace Type section. Moving the
+        // real #first-name/#last-name/#phone-code/#phone inputs (not cloning) keeps
+        // their values wired straight into completeOnboarding() unchanged.
+        function applyManualTrackCombinedView() {
+            const uploadTitle = document.querySelector('.form-step:first-child > .card > .card-title');
+            if (uploadTitle) uploadTitle.style.display = 'none';
+            document.querySelector('.info-box')?.style.setProperty('display', 'none');
+            document.getElementById('resume-file')?.closest('.form-group')?.style.setProperty('display', 'none');
+            document.getElementById('btn-finish-later')?.style.setProperty('display', 'none');
+
+            const profileReview = document.getElementById('profile-review');
+            const nameRow = document.getElementById('first-name')?.closest('.row-grid');
+            const phoneGroup = document.getElementById('phone')?.closest('.form-group');
+            const targetRolesGroup = document.getElementById('role-slots-container')?.closest('.form-group');
+            if (profileReview && nameRow && phoneGroup && targetRolesGroup) {
+                profileReview.insertBefore(nameRow, targetRolesGroup);
+                profileReview.insertBefore(phoneGroup, targetRolesGroup);
+            }
+            document.getElementById('linkedin')?.closest('.form-group')?.style.setProperty('display', 'none');
+
+            profileReview?.classList.add('is-visible');
+            if (btnNext) btnNext.innerHTML = 'Complete Setup &rarr;';
+        }
+
+        if (isManualTrack && !profileOnly && !detailsOnly) {
+            applyManualTrackCombinedView();
         }
 
         document.getElementById('btn-finish-later').addEventListener('click', async () => {
-            // This link is the fork into the minimal manual-apply (Free Job Deck)
-            // signup -- see isManualTrack above.
             localStorage.setItem('onb_track', 'manual');
-            window.location.href = 'onboarding.html?step=details&track=manual';
+            applyManualTrackCombinedView();
+            document.querySelector('.profile-review')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
 
         btnNext.addEventListener('click', async () => {
@@ -2555,7 +2561,7 @@
             const savedResumeUrl = localStorage.getItem('onb_resume_url');
 
             // On Step 1 (initial upload), resume is required unless user chose 'Continue without a resume for now'
-            if (!profileOnly && !file && !savedResumeUrl) {
+            if (!profileOnly && !isManualTrack && !file && !savedResumeUrl) {
                 errorMsg.textContent = "Please upload your resume before continuing, or click 'Continue without a resume for now'.";
                 errorMsg.style.display = 'block';
                 document.getElementById('resume-file')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -2648,10 +2654,13 @@
                 localStorage.setItem('onb_job-titles', validJobTitles.join(' | '));
             }
             errorMsg.style.display = 'none';
-            if (!profileOnly) {
+            if (!profileOnly && !isManualTrack) {
                 window.location.href = 'onboarding.html?step=details';
                 return;
             }
+            // Manual track: Name + Phone are already on this same page (moved in by
+            // applyManualTrackCombinedView), so Role/Workplace passing validation
+            // above means everything needed is filled in -- finish right here.
             // Job search preferences is now the last step -- this is the real
             // "finish onboarding" action, not a further navigation.
             completeOnboarding();
