@@ -824,13 +824,25 @@
         // loop back into the resume-skipping view via "Continue without a
         // resume for now" (founder 2026-12-21, after a resume-less manual
         // account reached Copilot Apply with no resume -- see swipe.html).
-        const isUpgradeFromManual = new URLSearchParams(window.location.search).get('upgrade') === '1';
+        // Persisted in localStorage, not just the URL -- every later step in this
+        // flow (step=details, step=profile, the validation-failure bounce-backs)
+        // navigates to a bare onboarding.html?step=... with no query params
+        // carried over, and onboarding_complete is already true for this group
+        // from the start, so a URL-only flag would hit the onboarding_complete ->
+        // dashboard redirect below on the very next page load (real bug
+        // 2026-12-22: resume uploaded, then straight to dashboard, skipping
+        // every other required field).
+        const isUpgradeFromManual = new URLSearchParams(window.location.search).get('upgrade') === '1'
+            || localStorage.getItem('onb_upgrade') === '1';
         const isManualTrack = !isUpgradeFromManual && (
             new URLSearchParams(window.location.search).get('track') === 'manual'
             || localStorage.getItem('onb_track') === 'manual'
         );
         if (isManualTrack) localStorage.setItem('onb_track', 'manual');
-        else if (isUpgradeFromManual) localStorage.removeItem('onb_track');
+        else if (isUpgradeFromManual) {
+            localStorage.removeItem('onb_track');
+            localStorage.setItem('onb_upgrade', '1');
+        }
 
         let currentUserId = null;
         let currentUserEmail = null;
