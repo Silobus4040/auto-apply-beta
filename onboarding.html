@@ -818,9 +818,19 @@
         // themselves -- Name + Phone + target role(s)/workplace type only, no
         // resume and no Auto-Apply compliance fields. Persisted in localStorage
         // (not just the URL) so it survives every later redirect/reload in this flow.
-        const isManualTrack = new URLSearchParams(window.location.search).get('track') === 'manual'
-            || localStorage.getItem('onb_track') === 'manual';
+        // A manual-track user clicking into Auto-Apply gets sent back here
+        // (swipe.html's resume gate) to actually collect what Auto-Apply needs --
+        // this always wins over any stored manual-track state, so they can't
+        // loop back into the resume-skipping view via "Continue without a
+        // resume for now" (founder 2026-12-21, after a resume-less manual
+        // account reached Copilot Apply with no resume -- see swipe.html).
+        const isUpgradeFromManual = new URLSearchParams(window.location.search).get('upgrade') === '1';
+        const isManualTrack = !isUpgradeFromManual && (
+            new URLSearchParams(window.location.search).get('track') === 'manual'
+            || localStorage.getItem('onb_track') === 'manual'
+        );
         if (isManualTrack) localStorage.setItem('onb_track', 'manual');
+        else if (isUpgradeFromManual) localStorage.removeItem('onb_track');
 
         let currentUserId = null;
         let currentUserEmail = null;
@@ -2226,7 +2236,7 @@
             }
 
             const { data: profile } = await supabaseClient.from('profiles').select('*').eq('id', currentUserId).single();
-            if (profile && profile.onboarding_complete && !window.location.search.includes('edit=true')) { window.location.href = 'dashboard.html'; return; }
+            if (profile && profile.onboarding_complete && !window.location.search.includes('edit=true') && !isUpgradeFromManual) { window.location.href = 'dashboard.html'; return; }
             const { data: launchState } = await supabaseClient.from('profiles').select('launch_waitlisted_at').eq('id', currentUserId).maybeSingle();
             if (launchState?.launch_waitlisted_at) { window.location.href = 'waitlist.html'; return; }
 
@@ -2608,11 +2618,19 @@
             applyManualTrackCombinedView();
         }
 
-        document.getElementById('btn-finish-later').addEventListener('click', async () => {
-            localStorage.setItem('onb_track', 'manual');
-            applyManualTrackCombinedView();
-            document.querySelector('.profile-review')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        });
+        // Upgrading from manual: resume is the whole point of being back here,
+        // so there's no "skip it" escape hatch this time.
+        if (isUpgradeFromManual) {
+            document.getElementById('btn-finish-later')?.style.setProperty('display', 'none');
+            const uploadTitle = document.querySelector('.form-step:first-child > .card > .card-title');
+            if (uploadTitle) uploadTitle.textContent = 'Add Your Resume to Unlock Auto-Apply';
+        } else {
+            document.getElementById('btn-finish-later').addEventListener('click', async () => {
+                localStorage.setItem('onb_track', 'manual');
+                applyManualTrackCombinedView();
+                document.querySelector('.profile-review')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        }
 
         btnNext.addEventListener('click', async () => {
             const workplaces = Array.from(workplaceSelectEl.selectedOptions).map(opt => opt.value);
