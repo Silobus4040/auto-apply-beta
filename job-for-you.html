@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <script>if (window.location.hostname === 'jobs.leadscompass.ai') window.location.replace('https://myrolerover.com' + window.location.pathname + window.location.search);</script>
+  <script>if (window.location.hostname === 'jobs.leadscompass.ai' || (window.location.protocol === 'http:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1')) window.location.replace('https://myrolerover.com' + window.location.pathname + window.location.search + window.location.hash);</script>
+  <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Jobs for you | RoleRover</title>
@@ -11,6 +12,7 @@
   <link rel="canonical" href="https://myrolerover.com/job-for-you.html">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Outfit:wght@800;900&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="auth-renew.js?v=1"></script>
   <style>
     :root {
       --bg-color: #ffffff;
@@ -308,7 +310,8 @@
   <script>
     const SUPABASE_URL = 'https://core-ffnrirrrrnwoo3837q2b9x.myrolerover.com';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzkzNjM1MjQxLCJleHAiOjE5NTEzMTUyNDF9.fBMO3bKfgpe2o-Y87baP1PHbgN14BBosx75QdAAQL0k';
-    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { fetch: window.rrAuth.fetch } });
+    window.rrAuth.attach(supabaseClient, SUPABASE_ANON_KEY);
     let allJobs = [];
     let activeScope = 'all';
 

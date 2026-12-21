@@ -1,0 +1,23 @@
+/sw.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/dashboard.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/dashboard
+  Cache-Control: public, max-age=0, must-revalidate
+
+/swipe.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/swipe
+  Cache-Control: public, max-age=0, must-revalidate
+
+/version.json
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/
+  Cache-Control: public, max-age=0, must-revalidate

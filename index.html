@@ -1,11 +1,18 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
-    <script>if (window.location.hostname === 'jobs.leadscompass.ai') window.location.replace('https://myrolerover.com' + window.location.pathname + window.location.search);</script>
+    <script>if (window.location.hostname === 'jobs.leadscompass.ai' || (window.location.protocol === 'http:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1')) window.location.replace('https://myrolerover.com' + window.location.pathname + window.location.search + window.location.hash);</script>
+    <meta http-equiv="Content-Security-Policy" content="upgrade-insecure-requests">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RoleRover | AI Job Search & Application Assistant</title>
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+    <link rel="manifest" href="/manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Role Rover">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+    <meta name="theme-color" content="#FFFFFF">
     <meta name="description" content="RoleRover is an AI job search and application assistant that finds relevant roles, tailors ATS-friendly resumes and cover letters, and automates repetitive job applications.">
     <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1">
     <link rel="canonical" href="https://myrolerover.com/">
@@ -60,9 +67,9 @@
             --text-body: #27272A;
             --border: #e4e4e7;
         }
-        html { scroll-behavior: smooth; }
+        html { scroll-behavior: smooth; width: 100%; max-width: 100%; overflow-x: hidden; overflow-x: clip; overscroll-behavior-x: none; }
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
-        body { background-color: var(--bg-color); color: var(--text-body); overflow-x: hidden; line-height: 1.6; position: relative; }
+        body { background-color: var(--bg-color); color: var(--text-body); width: 100%; max-width: 100%; overflow-x: hidden; overflow-x: clip; overscroll-behavior-x: none; line-height: 1.6; position: relative; }
         
         /* Soft background glows */
         body::before {
@@ -156,16 +163,30 @@
         .faq-item p { padding: 0 2.25rem 1.75rem; color: #52525B; font-weight: 500; font-size: 0.98rem; line-height: 1.65; }
         
         .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2.5rem; align-items: stretch; }
-        .price-card { background: #ffffff; border: 1px solid rgba(212, 255, 51, 0.3); border-radius: 20px; padding: 4rem 3rem; display: flex; flex-direction: column; position: relative; box-shadow: 0 20px 40px rgba(212, 255, 51, 0.04); transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
-        .price-card:hover { transform: translateY(-6px); border-color: #D4FF33; box-shadow: 0 30px 60px rgba(212, 255, 51, 0.15); }
-        .price-card .price-name { font-size: 1.5rem; font-weight: 900; text-transform: uppercase; color: #000000; margin-bottom: 0.5rem; letter-spacing: -0.5px; }
-        .price-card .price-amount { font-size: 4.5rem; font-weight: 950; color: #000000; margin-bottom: 0.75rem; line-height: 1; letter-spacing: -2px; }
-        .price-card .price-amount span { font-size: 1.5rem; color: #71717a; font-weight: 600; letter-spacing: 0; }
-        #price-val { font-size: 4.5rem; font-weight: 950; letter-spacing: -2px; color: #ffffff; }
-        .price-card .price-sub { color: #52525b; font-size: 0.9rem; margin-bottom: 2.5rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+        .price-card { background: linear-gradient(135deg, #0f766e 0%, #115e59 100%); border: 1px solid rgba(94, 234, 212, 0.28); border-radius: 20px; padding: 4rem 3rem; display: flex; flex-direction: column; position: relative; box-shadow: 0 20px 44px rgba(15, 118, 110, 0.22); transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .price-card.starter-tier { background: linear-gradient(135deg, #065f46 0%, #022c22 100%); border-color: rgba(52, 211, 153, 0.35); box-shadow: 0 24px 50px rgba(2, 44, 34, 0.28); }
+        .price-card.starter-tier .price-name { color: #6ee7b7; }
+        .price-card.starter-tier .price-amount span { color: #a7f3d0; }
+        .price-card.starter-tier .price-credits-pill { background: rgba(16, 185, 129, 0.22); color: #ffffff; border: 1px solid rgba(52, 211, 153, 0.4); }
+        .price-card.starter-tier .price-features li { border-bottom-color: rgba(255, 255, 255, 0.14); color: rgba(255, 255, 255, 0.92); }
+        .price-card.starter-tier .price-zero-badge { background: rgba(52, 211, 153, 0.22); color: #ffffff; border-color: rgba(52, 211, 153, 0.5); }
+        .price-card:hover { transform: translateY(-6px); border-color: rgba(0, 255, 204, 0.55); box-shadow: 0 28px 56px rgba(15, 23, 42, 0.25); }
+        .price-card .price-name { font-size: 1.5rem; font-weight: 900; text-transform: uppercase; color: #99f6e4; margin-bottom: 0.5rem; letter-spacing: -0.5px; }
+        .price-card .price-amount { font-size: 4.5rem; font-weight: 950; color: #ffffff; margin-bottom: 0.75rem; line-height: 1; letter-spacing: -2px; }
+        .price-card .price-amount span { font-size: 1.5rem; color: #99f6e4; font-weight: 600; letter-spacing: 0; vertical-align: baseline; }
+        .price-card .price-amount span#price-starter-val,
+        .price-card .price-amount span#price-val { font-size: inherit; color: inherit; font-weight: inherit; letter-spacing: inherit; }
+        .price-credits-pill { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.38rem 0.9rem; border-radius: 999px; background: rgba(255, 255, 255, 0.14); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.24); font-size: 0.8rem; font-weight: 700; margin: 0.25rem auto 1.75rem; }
+        .price-card.popular .price-credits-pill { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .price-zero-badge { display: inline-block; margin-left: 0.35rem; padding: 0.12rem 0.5rem; border-radius: 999px; background: rgba(255, 255, 255, 0.18); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.35); font-size: 0.72rem; font-weight: 700; vertical-align: middle; white-space: nowrap; }
+        .price-card.popular .price-zero-badge { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); }
         .price-card .price-features { list-style: none; margin-bottom: 3rem; flex-grow: 1; }
-        .price-card .price-features li { padding: 0.9rem 0; border-bottom: 1px solid #f4f4f5; color: #3f3f46; font-weight: 500; font-size: 0.95rem; }
-        .price-card .price-features li::before { content: "✓"; color: #00FFCC; margin-right: 0.75rem; font-weight: 900; }
+        .price-card .price-features li { padding: 0.9rem 0; border-bottom: 1px solid rgba(255, 255, 255, 0.14); color: rgba(255, 255, 255, 0.92); font-weight: 450; font-size: 0.95rem; }
+        .price-card .price-features li::before { content: none; }
+        .price-card .price-features li strong { color: #ffffff; font-weight: 700; }
+        .price-card.popular .price-features li strong { color: #ffffff; font-weight: 700; }
+        #price-val { font-size: 4.5rem; font-weight: 950; letter-spacing: -2px; color: #ffffff; }
+        .price-card .price-sub { color: #99f6e4; font-size: 0.9rem; margin-bottom: 2.5rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
 
         /* Popular Card Redesign (Premium Dark Theme) */
         .price-card.popular { background: linear-gradient(135deg, #09090b 0%, #18181b 100%); border: 1px solid rgba(255, 255, 255, 0.04); box-shadow: 0 30px 60px rgba(0, 0, 0, 0.2), 0 0 40px rgba(212, 255, 51, 0.05); transform: scale(1.02); z-index: 2; }
@@ -174,9 +195,9 @@
         .price-card.popular .price-amount { color: #ffffff; }
         .price-card.popular .price-amount span { color: #a1a1aa; }
         .price-card.popular .price-sub { color: var(--primary); }
-        .price-card.popular .price-features li { border-bottom: 1px solid #27272a; color: #e4e4e7; }
-        .price-card.popular .price-features li::before { content: "✓"; color: var(--primary); }
-        .popular-badge { position: absolute; top: -1.25rem; left: 50%; transform: translateX(-50%); background: var(--primary); color: #000; padding: 0.5rem 2rem; font-weight: 800; text-transform: uppercase; border-radius: 30px; font-size: 0.85rem; box-shadow: 0 10px 20px rgba(212, 255, 51, 0.25); border: none; letter-spacing: 0.5px; }
+        .price-card.popular .price-features li { border-bottom: 1px solid #27272a; color: rgba(255, 255, 255, 0.9); }
+        .price-card.popular .price-features li::before { content: none; }
+        .popular-badge { position: absolute; top: -1.25rem; left: 50%; transform: translateX(-50%); background: var(--primary); color: #000; padding: 0.5rem 1.5rem; font-weight: 800; text-transform: uppercase; border-radius: 30px; font-size: 0.8rem; box-shadow: 0 10px 20px rgba(212, 255, 51, 0.25); border: none; letter-spacing: 0.5px; white-space: nowrap; }
 
         /* Mockup Dashboard Preview */
         .mockup-section { max-width: 1400px; margin: 8rem auto; padding: 0 5%; }
@@ -398,7 +419,7 @@
         .mobile-nav-panel a { color: #000; text-decoration: none; font-weight: 700; font-size: 1rem; padding: 0.75rem 0; border-bottom: 1px solid #f0f0f0; }
         .mobile-nav-panel .mobile-nav-cta { background: linear-gradient(135deg, #D4FF33, #00FFCC); color: #000; text-align: center; border: none; border-radius: 8px; padding: 0.75rem; font-weight: 800; margin-top: 0.5rem; }
     </style>
-    <link rel="stylesheet" href="assets/tokens.css">
+    <link rel="stylesheet" href="assets/tokens.css?v=20261218_2">
     <noscript><style>.reveal { opacity: 1 !important; transform: none !important; }</style></noscript>
     <!-- Cloudflare Web Analytics -->
     <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "e283f8a57d564d11a0e493125628363a"}'></script>
@@ -431,7 +452,7 @@
   <a href="#pricing">Pricing</a>
   <!-- <a href="job-for-you.html">Jobs for you</a> -->
   <a href="login.html" onclick="toggleMobileNav()">Log in</a>
-  <a href="signup.html" onclick="toggleMobileNav()" class="mobile-nav-cta">Try for free</a>
+  <a href="signup.html" onclick="toggleMobileNav()" class="mobile-nav-cta">Try 10 applications free</a>
 </div>
 
         <div class="nav-links">
@@ -445,23 +466,29 @@
             </div>
             <div class="nav-actions">
                 <a href="login.html" class="nav-link">Log in</a>
-                <a href="signup.html" class="btn btn-primary btn-nav">Try for free</a>
+                <a href="signup.html" class="btn btn-primary btn-nav" style="white-space: nowrap; flex-shrink: 0;">Try 10 applications free</a>
             </div>
         </div>
     </nav>
 
     <section class="hero hero-grid">
         <div class="hero-left">
-            <h1><span class="highlight">Your job search,</span><br>on autopilot.</h1>
-            <p style="font-size: 1.05rem; line-height: 1.6; color: #52525B; margin-bottom: 2rem; max-width: 32rem;">
-                Spend your time preparing for interviews not filling out Job applications. Rover finds matching roles on career pages and in recruiters' posts on LinkedIn, X and Facebook, tailors your résumé, and applies for you.
+            <h1>Rover handles the job hunt.<br><span class="highlight">You take the interview.</span></h1>
+            <p style="font-size: 1.05rem; line-height: 1.6; color: #52525B; margin-bottom: 2rem; max-width: 34rem;">
+                24/7 job search across company career pages and social media hiring posts from
+                <span style="display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; margin: 0 2px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface);" aria-label="Facebook, X, and LinkedIn">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="#0866FF" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="#0A0A0A" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="#0A66C2" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+                </span>.
+                With 1 swipe, it tailors your résumé and cover letter per role and applies for you. Watch the application live and edit in <strong>Co-Pilot mode</strong>, or run hands-free in <strong>Auto-Pilot mode</strong>.
             </p>
             <div class="cta-group">
-                <a href="signup.html" class="btn btn-primary">Try for free</a>
+                <a href="signup.html" class="btn btn-primary">Try 10 applications free</a>
                 <a href="#how-it-works" class="btn" style="background: #ffffff; color: #000; border: 1px solid rgba(0,0,0,0.12);">See how it works</a>
             </div>
-            <p style="font-size: 0.8rem; color: #71717A; margin-top: 0.5rem; display: flex; gap: 1rem; flex-wrap: wrap;">
-                <span>✓ Free to start</span> <span>✓ No credit card required</span> <span>✓ Set up in 2 minutes</span> <span>✓ Or browse &amp; apply yourself, free forever</span>
+            <p style="font-size: 0.82rem; color: #71717A; margin-top: 0.65rem; display: flex; gap: 1rem; flex-wrap: wrap;">
+                <span>✓ 10 free applications</span> <span>✓ No credit card required</span> <span>✓ Zero invented skills</span> <span>✓ Verify Employer scam check</span> <span>✓ Or browse &amp; apply yourself, free forever</span>
             </p>
         </div>
         <div class="hero-right">
@@ -478,7 +505,7 @@
                         </div>
                         <div class="rr-appbar" aria-hidden="true">
                             <span class="rr-appbar-left"><svg class="rr-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><strong>Career Pages</strong></span>
-                            <span class="rr-auto"><svg class="rr-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg><span>Auto-Apply</span><span class="rr-switch"></span></span>
+                            <span class="rr-auto is-on" style="color:#059669;font-weight:700;"><svg class="rr-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg><span>Co-Pilot</span><span class="rr-switch" style="background:#059669;border-color:#059669;display:inline-flex;align-items:center;justify-content:flex-end;padding:2px;"><span style="width:11px;height:11px;border-radius:50%;background:#fff;display:block;"></span></span></span>
                         </div>
                         <span class="rr-swiped-toast" id="rr-swiped-toast" aria-hidden="true">Swiped</span>
                     <div class="rr-deck" id="rr-deck" aria-label="Example job cards, tap Apply or Decline to swipe">
@@ -486,56 +513,14 @@
                         <div class="rr-card" data-i="0">
                             <div class="rr-stamp pass">Decline</div>
                             <div class="rr-stamp apply">Apply</div>
-                            <div class="rr-head"><span class="rr-logo" aria-hidden="true">M</span><div class="rr-company">Moniepoint</div></div>
+                            <div class="rr-head"><span class="rr-logo" aria-hidden="true">A</span><div class="rr-company">Acme Corp</div></div>
                             <div class="rr-title">Staff Product Designer</div>
                             <div class="rr-info">
-                                <div class="rr-row"><svg class="rr-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>Remote, Nigeria</span></div>
+                                <div class="rr-row"><svg class="rr-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>Global Remote</span></div>
                                 <div class="rr-row"><svg class="rr-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg><span class="rr-salary">Salary not stated</span></div>
                             </div>
-                            <div class="rr-geo"><svg class="rr-gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Remote — open to Nigeria (checked)</div>
+                            <div class="rr-geo"><svg class="rr-gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Remote · Worldwide (checked)</div>
                             <div class="rr-fit"><span class="rr-fit-score">90%</span><span class="rr-fit-reason">Your product design background matches the core responsibilities of this role, including… <span class="rr-more">more</span></span></div>
-                            <div class="rr-gaps">2 gaps →</div>
-                            <div class="rr-jd">Job Description →</div>
-                        </div>
-                        <div class="rr-card" data-i="1">
-                            <div class="rr-stamp pass">Decline</div>
-                            <div class="rr-stamp apply">Apply</div>
-                            <div class="rr-head"><span class="rr-logo" aria-hidden="true">W</span><div class="rr-company">Wikimedia Foundation</div></div>
-                            <div class="rr-title">Senior UX Designer</div>
-                            <div class="rr-info">
-                                <div class="rr-row"><svg class="rr-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>Remote</span></div>
-                                <div class="rr-row"><svg class="rr-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg><span class="rr-salary">$116,633-$181,243/yr</span></div>
-                            </div>
-                            <div class="rr-geo"><svg class="rr-gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Remote — open to Kenya (checked)</div>
-                            <div class="rr-fit"><span class="rr-fit-score">92%</span><span class="rr-fit-reason">Your UX research and design systems experience lines up closely with what this role needs… <span class="rr-more">more</span></span></div>
-                            <div class="rr-gaps">1 gap →</div>
-                            <div class="rr-jd">Job Description →</div>
-                        </div>
-                        <div class="rr-card" data-i="2">
-                            <div class="rr-stamp pass">Decline</div>
-                            <div class="rr-stamp apply">Apply</div>
-                            <div class="rr-head"><span class="rr-logo" aria-hidden="true">F</span><div class="rr-company">Figma</div></div>
-                            <div class="rr-title">Product Designer, AI Models</div>
-                            <div class="rr-info">
-                                <div class="rr-row"><svg class="rr-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>United States · Remote</span></div>
-                                <div class="rr-row"><svg class="rr-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg><span class="rr-salary">$169,000 — $303,000 USD</span></div>
-                            </div>
-                            <div class="rr-geo"><svg class="rr-gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Remote — US only</div>
-                            <div class="rr-fit"><span class="rr-fit-score">94%</span><span class="rr-fit-reason">Your end-to-end product design work and portfolio are a strong match for this team… <span class="rr-more">more</span></span></div>
-                            <div class="rr-gaps">3 gaps →</div>
-                            <div class="rr-jd">Job Description →</div>
-                        </div>
-                        <div class="rr-card" data-i="3">
-                            <div class="rr-stamp pass">Decline</div>
-                            <div class="rr-stamp apply">Apply</div>
-                            <div class="rr-head"><span class="rr-logo" aria-hidden="true">C</span><div class="rr-company">Canonical</div></div>
-                            <div class="rr-title">UX Designer - Design systems</div>
-                            <div class="rr-info">
-                                <div class="rr-row"><svg class="rr-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>Home based - EMEA</span></div>
-                                <div class="rr-row"><svg class="rr-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg><span class="rr-salary">Salary not stated</span></div>
-                            </div>
-                            <div class="rr-geo"><svg class="rr-gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Remote — EMEA only</div>
-                            <div class="rr-fit"><span class="rr-fit-score">91%</span><span class="rr-fit-reason">Your design systems and component library experience matches the core of this role… <span class="rr-more">more</span></span></div>
                             <div class="rr-gaps">2 gaps →</div>
                             <div class="rr-jd">Job Description →</div>
                         </div>
@@ -544,6 +529,84 @@
                             <button type="button" class="rr-btn pass" data-dir="pass"><svg class="rr-bico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg> Decline</button>
                             <button type="button" class="rr-btn later" data-dir="later"><svg class="rr-bico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 17 5-5-5-5M13 17l5-5-5-5"/></svg> Skip for now</button>
                             <button type="button" class="rr-btn apply" data-dir="apply"><svg class="rr-bico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg> Apply</button>
+                        </div>
+                    </div>
+                    <div id="rr-copilot-demo" aria-hidden="true" style="display:none;position:absolute;inset:0;padding-top:26px;background:#fff;z-index:999;flex-direction:column;font-family:inherit;overflow:hidden;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #e4e4e7;flex-shrink:0;">
+                            <div style="font-weight:700;font-size:11px;color:#18181b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:6px;">Acme Corp — Staff Product...</div>
+                            <button type="button" id="rr-cp-keep" style="border:none;background:#059669;color:#fff;border-radius:6px;padding:4px 8px;font-size:9.5px;font-weight:700;cursor:pointer;white-space:nowrap;">Keep Swiping</button>
+                        </div>
+                        <div style="display:flex;gap:5px;padding:6px 8px;border-bottom:1px solid #e4e4e7;background:#fafafa;flex-shrink:0;">
+                            <button type="button" id="rr-cp-tab-live" style="flex:1;border:none;border-radius:6px;padding:5px;font-size:10px;font-weight:700;cursor:pointer;background:#059669;color:#fff;">Watch Rover</button>
+                            <button type="button" id="rr-cp-tab-edit" style="flex:1;border:none;border-radius:6px;padding:5px;font-size:10px;font-weight:700;cursor:pointer;background:#f4f4f5;color:#3f3f46;">Review &amp; Edit (22)</button>
+                        </div>
+                        <div id="rr-cp-pane-live" style="flex:1;min-height:0;background:#fff;display:flex;flex-direction:column;overflow:hidden;">
+                            <div id="rr-cp-wait" style="flex:1;background:#18181b;text-align:center;color:#fff;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;">
+                                <div style="font-size:10px;font-weight:800;color:#10b981;background:rgba(16,185,129,0.14);padding:3px 8px;border-radius:999px;">✓ Resume &amp; Cover Letter Tailored</div>
+                                <div style="font-size:11px;font-weight:700;color:#fff;">Opening Application Form...</div>
+                            </div>
+                            <div id="rr-cp-submitted" style="display:none;flex:1;background:#18181b;text-align:center;color:#fff;padding:14px 12px;flex-direction:column;align-items:center;justify-content:center;gap:7px;">
+                                <div style="width:34px;height:34px;border-radius:999px;background:rgba(16,185,129,0.2);color:#10b981;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;">✓</div>
+                                <div style="font-size:12.5px;font-weight:800;color:#fff;">Application Submitted!</div>
+                                <div style="font-size:9.5px;color:#a1a1aa;">Acme Corp — Staff Product Designer</div>
+                                <div style="font-size:9px;color:#10b981;font-weight:600;margin-top:2px;">Returning to your deck...</div>
+                            </div>
+                            <div id="rr-cp-live-card" style="display:none;flex:1;flex-direction:column;background:#fff;overflow:hidden;">
+                                <div style="flex:1;padding:7px 10px;display:flex;flex-direction:column;gap:4.5px;overflow:hidden;background:#f8fafc;">
+                                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+                                        <div id="rr-cp-f1" style="background:#fff;border:1px solid #cbd5e1;border-radius:5px;padding:3.5px 6px;"><div style="font-size:7.5px;color:#64748b;">First Name *</div><div id="rr-cp-v1" style="font-size:9px;font-weight:600;color:#0f172a;min-height:12px;"></div></div>
+                                        <div id="rr-cp-f2" style="background:#fff;border:1px solid #cbd5e1;border-radius:5px;padding:3.5px 6px;"><div style="font-size:7.5px;color:#64748b;">Last Name *</div><div id="rr-cp-v2" style="font-size:9px;font-weight:600;color:#0f172a;min-height:12px;"></div></div>
+                                    </div>
+                                    <div id="rr-cp-f3" style="background:#fff;border:1px solid #cbd5e1;border-radius:5px;padding:3.5px 6px;"><div style="font-size:7.5px;color:#64748b;">Email *</div><div id="rr-cp-v3" style="font-size:9px;font-weight:600;color:#0f172a;min-height:12px;"></div></div>
+                                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+                                        <div id="rr-cp-f4" style="background:#fff;border:1px solid #cbd5e1;border-radius:5px;padding:3.5px 6px;"><div style="font-size:7.5px;color:#64748b;">Phone *</div><div id="rr-cp-v4" style="font-size:9px;font-weight:600;color:#0f172a;min-height:12px;"></div></div>
+                                        <div id="rr-cp-f5" style="background:#fff;border:1px solid #cbd5e1;border-radius:5px;padding:3.5px 6px;"><div style="font-size:7.5px;color:#64748b;">Experience *</div><div id="rr-cp-v5" style="font-size:9px;font-weight:600;color:#0f172a;min-height:12px;"></div></div>
+                                    </div>
+                                    <div id="rr-cp-f6" style="background:#fff;border:1px solid #cbd5e1;border-radius:5px;padding:3.5px 6px;"><div style="font-size:7.5px;color:#64748b;">LinkedIn Profile *</div><div id="rr-cp-v6" style="font-size:9px;font-weight:600;color:#0f172a;min-height:12px;"></div></div>
+                                    <div id="rr-cp-f7" style="background:#fff;border:1px solid #cbd5e1;border-radius:5px;padding:3.5px 6px;"><div style="font-size:7.5px;color:#64748b;">Portfolio / Website *</div><div id="rr-cp-v7" style="font-size:9px;font-weight:600;color:#0f172a;min-height:12px;"></div></div>
+                                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+                                        <div id="rr-cp-f8" style="background:#fff;border:1px solid #cbd5e1;border-radius:5px;padding:3.5px 6px;"><div style="font-size:7.5px;color:#64748b;">Salary Expectation *</div><div id="rr-cp-v8" style="font-size:9px;font-weight:600;color:#0f172a;min-height:12px;"></div></div>
+                                        <div id="rr-cp-f9" style="background:#fff;border:1px solid #cbd5e1;border-radius:5px;padding:3.5px 6px;"><div style="font-size:7.5px;color:#64748b;">Notice Period *</div><div id="rr-cp-v9" style="font-size:9px;font-weight:600;color:#0f172a;min-height:12px;"></div></div>
+                                    </div>
+                                    <div id="rr-cp-f10" style="background:#fff;border:1px solid #cbd5e1;border-radius:5px;padding:3.5px 6px;"><div style="font-size:7.5px;color:#64748b;">Why Acme Corp? *</div><div id="rr-cp-v10" style="font-size:8.2px;color:#0f172a;line-height:1.28;min-height:32px;"></div></div>
+                                    <div id="rr-cp-f11" style="background:#fff;border:1px solid #cbd5e1;border-radius:5px;padding:3.5px 6px;"><div style="font-size:7.5px;color:#64748b;">Primary Design Tools *</div><div id="rr-cp-v11" style="font-size:8.8px;font-weight:600;color:#0f172a;min-height:12px;"></div></div>
+                                    <div id="rr-cp-f12" style="background:#fff;border:1px solid #cbd5e1;border-radius:5px;padding:3.5px 6px;"><div style="font-size:7.5px;color:#64748b;">Worked with distributed teams? *</div><div id="rr-cp-v12" style="font-size:8.8px;font-weight:600;color:#0f172a;min-height:12px;"></div></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="rr-cp-pane-edit" style="display:none;flex:1;min-height:0;flex-direction:column;background:#fff;overflow:hidden;">
+                            <div style="padding:5px 9px;border-bottom:1px solid #e4e4e7;background:#fafafa;display:flex;flex-direction:column;gap:3px;">
+                                <div style="font-size:7.5px;font-weight:800;color:#71717a;text-transform:uppercase;">Tailored Documents</div>
+                                <div style="display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #e4e4e7;border-radius:6px;padding:3px 6px;">
+                                    <span style="font-size:9px;font-weight:700;color:#18181b;white-space:nowrap;">Tailored Resume</span>
+                                    <span style="display:flex;gap:3px;flex-shrink:0;"><span style="border:1px solid #d4d4d8;border-radius:4px;padding:1.5px 5px;font-size:8px;font-weight:700;color:#18181b;white-space:nowrap;">View PDF</span><span style="background:#059669;color:#fff;border-radius:4px;padding:1.5px 5px;font-size:8px;font-weight:700;">Edit</span></span>
+                                </div>
+                                <div style="display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #e4e4e7;border-radius:6px;padding:3px 6px;">
+                                    <span style="font-size:9px;font-weight:700;color:#18181b;white-space:nowrap;">Tailored Cover Letter</span>
+                                    <span style="display:flex;gap:3px;flex-shrink:0;"><span style="border:1px solid #d4d4d8;border-radius:4px;padding:1.5px 5px;font-size:8px;font-weight:700;color:#18181b;white-space:nowrap;">View PDF</span><span style="background:#059669;color:#fff;border-radius:4px;padding:1.5px 5px;font-size:8px;font-weight:700;">Edit</span></span>
+                                </div>
+                            </div>
+                            <div style="flex:1;padding:5px 9px;display:flex;flex-direction:column;gap:3.5px;overflow:hidden;">
+                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
+                                    <div><div style="font-size:7.5px;font-weight:700;color:#52525b;">First Name *</div><div style="border:1px solid #d4d4d8;border-radius:4px;padding:2.5px 5px;font-size:8.5px;color:#18181b;">John</div></div>
+                                    <div><div style="font-size:7.5px;font-weight:700;color:#52525b;">Last Name *</div><div style="border:1px solid #d4d4d8;border-radius:4px;padding:2.5px 5px;font-size:8.5px;color:#18181b;">Doe</div></div>
+                                </div>
+                                <div><div style="font-size:7.5px;font-weight:700;color:#52525b;">Email *</div><div style="border:1px solid #d4d4d8;border-radius:4px;padding:2.5px 5px;font-size:8.5px;color:#18181b;">john.doe@hireme.com</div></div>
+                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
+                                    <div><div style="font-size:7.5px;font-weight:700;color:#52525b;">Phone *</div><div style="border:1px solid #d4d4d8;border-radius:4px;padding:2.5px 5px;font-size:8.5px;color:#18181b;">803 175 3354</div></div>
+                                    <div><div style="font-size:7.5px;font-weight:700;color:#52525b;">Experience *</div><div style="border:1px solid #d4d4d8;border-radius:4px;padding:2.5px 5px;font-size:8.5px;color:#18181b;">6 years</div></div>
+                                </div>
+                                <div><div style="font-size:7.5px;font-weight:700;color:#52525b;">LinkedIn Profile *</div><div style="border:1px solid #d4d4d8;border-radius:4px;padding:2.5px 5px;font-size:8.5px;color:#18181b;">linkedin.com/in/johndoe</div></div>
+                                <div><div style="font-size:7.5px;font-weight:700;color:#52525b;">Portfolio / Website *</div><div style="border:1px solid #d4d4d8;border-radius:4px;padding:2.5px 5px;font-size:8.5px;color:#18181b;">johndoe.design</div></div>
+                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
+                                    <div><div style="font-size:7.5px;font-weight:700;color:#52525b;">Salary Expectation *</div><div style="border:1px solid #d4d4d8;border-radius:4px;padding:2.5px 5px;font-size:8.5px;color:#18181b;">$135,000 USD</div></div>
+                                    <div><div style="font-size:7.5px;font-weight:700;color:#52525b;">Notice Period *</div><div style="border:1px solid #d4d4d8;border-radius:4px;padding:2.5px 5px;font-size:8.5px;color:#18181b;">2 weeks</div></div>
+                                </div>
+                                <div><div style="font-size:7.5px;font-weight:700;color:#52525b;">Why Acme Corp? *</div><div style="border:1px solid #d4d4d8;border-radius:4px;padding:2.5px 5px;font-size:8px;line-height:1.25;color:#18181b;">Acme Corp's focus on fast, intuitive global products matches the exact work I've led over the last 6 years — scaling a multi-product design system across 12 squads and lifting checkout conversion by 18%.</div></div>
+                            </div>
+                            <div style="padding:7px 9px;border-top:1px solid #e4e4e7;background:#fff;">
+                                <button type="button" id="rr-cp-submit" style="width:100%;border:none;background:#059669;color:#fff;border-radius:7px;padding:6px;font-size:10px;font-weight:700;cursor:pointer;">✓ Submit Application</button>
+                            </div>
                         </div>
                     </div>
                     </div>
@@ -602,14 +665,21 @@
     <section id="how-it-works" class="how-it-works reveal">
         <div class="how-it-works-header">
             <h2 class="section-title">How Rover applies for you</h2>
-            <p class="section-sub">From a two-minute setup to an application landing somewhere — here is exactly what happens at each step, in order.</p>
+        </div>
+        <div class="tasks-bridge" style="margin: 1.5rem auto 2.5rem;">
+            <p class="tasks-bridge-eyebrow">
+                Job hunting involves multiple tasks: finding fresh roles early, avoiding fake jobs, tailoring your CV, writing cover letters, filling application forms, tracking applications, and catching recruiter replies.
+            </p>
+            <p class="tasks-bridge-payoff">
+                Rover handles the entire process so you focus on the part that gets you hired: <mark>preparing for interviews.</mark>
+            </p>
         </div>
 
         <div class="steps-grid">
             <div class="step-card wide setup">
                 <div class="step-text">
                     <div class="step-num">01</div>
-                    <h3>Set up your profile — once</h3>
+                    <h3>Set up your profile once</h3>
                     <p>Add your résumé, your target roles and the countries you want to work in. About two minutes, and you only do it once. Everything after this is Rover's job, not yours.</p>
                 </div>
             </div>
@@ -617,18 +687,18 @@
                 <div class="step-text">
                     <div class="step-num">02</div>
                     <h3>Two decks, each watching where roles actually get posted</h3>
-                    <p>The <strong>Career Pages</strong> deck watches company career pages around the clock. The <strong>Social Hiring Posts</strong> deck reads hiring posts recruiters put straight on LinkedIn, X and Facebook — most of which never reach a job board at all. You can't check both, all day, every day. Rover does, and shows you a match the moment one appears.</p>
+                    <p>The <strong>Career Pages</strong> deck watches company career pages around the clock. The <strong>Social Hiring Posts</strong> deck reads hiring posts with a direct application email on LinkedIn, X and Facebook, most of which never reach a job board at all. You can't check both, all day, every day. Rover does, and shows you a match the moment one appears.</p>
                 </div>
                 <div class="demo demo-sources" role="group" aria-label="Example: a card from the Career Pages deck, and a card from the Social Hiring Posts deck">
                     <div class="demo-sources-col">
                         <span class="demo-sources-label">Career Pages deck</span>
                         <div class="rr-card rr-static rr-mini">
-                            <div class="rr-head"><span class="rr-logo" aria-hidden="true">M</span><div class="rr-company">Moniepoint</div></div>
+                            <div class="rr-head"><span class="rr-logo" aria-hidden="true">A</span><div class="rr-company">Acme Corp</div></div>
                             <div class="rr-title">Staff Product Designer</div>
                             <div class="rr-info">
                                 <div class="rr-row"><svg class="rr-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>Remote, Nigeria</span></div>
                             </div>
-                            <div class="rr-geo"><svg class="rr-gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Remote — open to Nigeria (checked)</div>
+                            <div class="rr-geo"><svg class="rr-gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Remote · open to Nigeria (checked)</div>
                             <div class="rr-fit"><span class="rr-fit-score">90%</span><span class="rr-fit-reason">Matches your product design background… <span class="rr-more">more</span></span></div>
                         </div>
                     </div>
@@ -642,10 +712,37 @@
                             </div>
                             <div class="rr-badges">
                                 <span class="rr-tag"><svg class="rr-gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>View LinkedIn post</span>
-                                <button type="button" class="rr-verify" aria-haspopup="dialog" aria-controls="rr-verify-modal" onclick="RRVerifyDemo.open(this)"><svg class="rr-gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>1-Click Verify</button>
+                                <button type="button" class="rr-verify" aria-haspopup="dialog" aria-controls="rr-verify-modal" onclick="RRVerifyDemo.open(this)"><svg class="rr-gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Verify Employer</button>
                                 <span class="rr-fresh"><svg class="rr-gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>Found 12 min after posting</span>
                             </div>
                             <div class="rr-fit"><span class="rr-fit-reason">Matches what this recruiter is asking for… <span class="rr-more">more</span></span></div>
+                        </div>
+                    </div>
+                </div>
+                <div style="margin-top: 1.5rem; padding: 1.5rem; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg);">
+                    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
+                        <div style="max-width: 44rem;">
+                            <h4 style="font-size: 1.05rem; font-weight: 700; color: var(--ink); margin-bottom: 0.35rem;">Check Who&apos;s Behind the Post Before You Apply</h4>
+                            <p style="font-size: 0.9rem; line-height: 1.55; color: var(--text-muted); margin: 0;">Social hiring posts move fast, and fake ones look convincing. With one tap, RoleRover pulls together a quick background summary on the employer so you don&apos;t have to dig across tabs.</p>
+                        </div>
+                        <button type="button" class="rr-verify" aria-haspopup="dialog" aria-controls="rr-verify-modal" onclick="RRVerifyDemo.open(this)" style="flex-shrink: 0;">Preview sample report &rarr;</button>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.85rem;">
+                        <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 0.9rem 1rem; font-size: 0.84rem; line-height: 1.5; color: var(--text-muted);">
+                            <strong style="display: block; color: var(--ink); margin-bottom: 0.2rem;">Is the business real?</strong>
+                            See if the company shows up as an officially registered business.
+                        </div>
+                        <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 0.9rem 1rem; font-size: 0.84rem; line-height: 1.5; color: var(--text-muted);">
+                            <strong style="display: block; color: var(--ink); margin-bottom: 0.2rem;">Does the contact email match?</strong>
+                            Spot free-mail or lookalike addresses pretending to represent a real brand.
+                        </div>
+                        <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 0.9rem 1rem; font-size: 0.84rem; line-height: 1.5; color: var(--text-muted);">
+                            <strong style="display: block; color: var(--ink); margin-bottom: 0.2rem;">Do their pages check out?</strong>
+                            Open the company&apos;s website and official social profiles side by side.
+                        </div>
+                        <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 0.9rem 1rem; font-size: 0.84rem; line-height: 1.5; color: var(--text-muted);">
+                            <strong style="display: block; color: var(--ink); margin-bottom: 0.2rem;">Any public warnings?</strong>
+                            See if other job seekers have reported scams, application fees, or bad experiences with those details.
                         </div>
                     </div>
                 </div>
@@ -654,7 +751,7 @@
                 <div class="step-text">
                     <div class="step-num">03</div>
                     <h3>Swipe, and Rover rewrites your résumé for that exact role</h3>
-                    <p>No generic résumé sent to every job. The moment you tap Apply, Rover rewrites it around what this specific role is asking for — using only what's already true about you.</p>
+                    <p>No generic résumé sent to every job. The moment you tap Apply, Rover rewrites it around what this specific role is asking for, using only what's already true about you.</p>
                 </div>
                 <div class="demo demo-flow" role="group" aria-label="Example of a resume bullet before and after tailoring">
                     <div class="demo-col">
@@ -665,10 +762,12 @@
                     <div class="demo-col demo-out">
                         <span class="demo-label">Tailored for this role</span>
                         <div class="doc-viewer">
-                            <div class="doc-toolbar"><span class="doc-pdf-badge">PDF</span><span class="doc-filename">Ada_Okafor_Resume.pdf</span></div>
+                            <div class="doc-toolbar"><span class="doc-pdf-badge">PDF</span><span class="doc-filename">John_Doe_Resume_Staff_Product_Designer_Acme_Corp.pdf</span></div>
                             <div class="doc-canvas">
                                 <div class="doc-page">
                                     <div class="doc-page-body">
+                                        <p style="text-align:center;font-weight:800;font-size:0.86rem;letter-spacing:0.04em;margin-bottom:0.1rem;">JOHN DOE</p>
+                                        <p style="text-align:center;font-size:0.7rem;color:#52525b;margin-bottom:0.55rem;">Staff Product Designer · john.doe@hireme.com</p>
                                         <p class="doc-heading">Experience</p>
                                         <p class="doc-bullet">Led the <mark>design system</mark> rebuild and <mark>user research</mark> for a payments app; shipped <mark>accessible</mark>, <mark>mobile-first</mark> screens.</p>
                                     </div>
@@ -688,21 +787,24 @@
                 <div class="demo demo-flow demo-letter" role="group" aria-label="Example of a cover letter tailored to a job description">
                     <div class="demo-col">
                         <span class="demo-label">The job description</span>
-                        <p>We're hiring a Senior Product Designer to own our <mark>design system</mark> and lead <mark>user research</mark> for a payments app. You'll ship <mark>accessible</mark>, <mark>mobile-first</mark> experiences with our engineers across Nigeria and Kenya.</p>
+                        <p>Acme Corp is hiring a Staff Product Designer (Worldwide · Global Remote) to own our <mark>design system</mark> and lead <mark>user research</mark> for a fast-growing payments platform. You'll ship <mark>accessible</mark>, <mark>mobile-first</mark> experiences across global squads.</p>
                     </div>
                     <svg class="demo-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
                     <div class="demo-col demo-out">
                         <span class="demo-label">Your cover letter, written by Rover</span>
                         <div class="doc-viewer">
-                            <div class="doc-toolbar"><span class="doc-pdf-badge">PDF</span><span class="doc-filename">Ada_Okafor_Cover_Letter.pdf</span></div>
+                            <div class="doc-toolbar"><span class="doc-pdf-badge">PDF</span><span class="doc-filename">John_Doe_CoverLetter_Staff_Product_Designer_Acme_Corp.pdf</span></div>
                             <div class="doc-canvas">
                                 <div class="doc-page">
                                     <div class="doc-page-body">
-                                        <p class="doc-greeting">Dear Hiring Team,</p>
-                                        <p>At Flux Commerce, I rebuilt the <mark>design system</mark> for a <mark>payments</mark> app used across three countries — the kind of <mark>accessible</mark>, <mark>mobile-first</mark> work this role needs. It cut new-screen build time by 40%.</p>
-                                        <p>I haven't run formal user research studies, but I've led structured interviews with merchants myself, which gave my team the same evidence a dedicated research function would.</p>
-                                        <p>I'd welcome the chance to talk about bringing that to Northwind's payments team.</p>
-                                        <p class="doc-sign">Best,<br>Ada</p>
+                                        <p style="margin-bottom:0.45rem;line-height:1.35;"><strong>JOHN DOE</strong><br>Phone: 803 175 3354<br>Email: john.doe@hireme.com</p>
+                                        <p style="margin-bottom:0.45rem;">December 18, 2026</p>
+                                        <p style="margin-bottom:0.5rem;line-height:1.35;"><strong>Hiring Manager</strong><br>Acme Corp<br>Worldwide · Global Remote</p>
+                                        <p class="doc-greeting">Dear Hiring Manager,</p>
+                                        <p>At Flux Commerce, I rebuilt the <mark>design system</mark> for a <mark>payments</mark> app used globally, the kind of <mark>accessible</mark>, <mark>mobile-first</mark> work Acme Corp needs. It cut new-screen build time by 40%.</p>
+                                        <p>Leading structured <mark>user research</mark> interviews myself also gave my team direct evidence to ship faster across distributed squads.</p>
+                                        <p>I would welcome the chance to bring that craft to <mark>Acme Corp</mark>'s Staff Product Designer team.</p>
+                                        <p class="doc-sign">Sincerely,<br><strong>JOHN DOE</strong></p>
                                     </div>
                                     <div class="doc-page-foot">Page 1 of 1</div>
                                 </div>
@@ -714,23 +816,66 @@
             <div class="step-card wide stack">
                 <div class="step-text">
                     <div class="step-num">05</div>
-                    <h3>Then Rover finishes the job — differently for each deck</h3>
-                    <p>From the <strong>Career Pages</strong> deck, it fills in the form and submits the whole application automatically — nothing left for you to do. From the <strong>Social Hiring Posts</strong> deck, it drafts the email with your tailored résumé attached, and you read it over and hit send.</p>
+                    <h3>Watch Rover fill the form live in Co-Pilot, or run hands-free in Auto-Pilot</h3>
+                    <p>From the <strong>Career Pages</strong> deck, choose <strong>Co-Pilot</strong> to watch Rover fill the application live via streaming and review or edit any answer before you submit, or switch to <strong>Auto-Pilot</strong> to let it submit behind the scenes. From the <strong>Social Hiring Posts</strong> deck, Rover drafts the email with your tailored résumé attached so you review it and hit send.</p>
                 </div>
                 <div class="demo demo-finish" role="group" aria-label="Example: what happens after you swipe, for each deck">
                     <div class="finish-col">
-                        <span class="demo-sources-label">Career Pages</span>
-                        <div class="demo-field"><span>Resume</span><b>Ada_Okafor_Resume.pdf</b><svg class="demo-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>
-                        <div class="demo-field"><span>Why this role?</span><b>Answer drafted</b><svg class="demo-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>
-                        <div class="demo-field"><span>Authorized to work in Nigeria?</span><b>Yes</b><svg class="demo-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>
-                        <span class="finish-done"><svg class="demo-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Submitted automatically</span>
+                        <span class="demo-sources-label">Career Pages &middot; Co-Pilot</span>
+                        <div style="border:1px solid #e4e4e7;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 4px 16px rgba(0,0,0,0.06);">
+                            <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #e4e4e7;">
+                                <strong style="font-size:0.8rem;color:#18181b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Acme Corp — Staff Product Designer</strong>
+                                <span style="background:#059669;color:#fff;border-radius:6px;padding:3px 8px;font-size:0.7rem;font-weight:700;white-space:nowrap;">Keep Swiping</span>
+                            </div>
+                            <div style="display:flex;gap:5px;padding:6px 8px;border-bottom:1px solid #e4e4e7;background:#fafafa;">
+                                <span style="flex:1;text-align:center;border-radius:6px;padding:4px;font-size:0.72rem;font-weight:700;background:#f4f4f5;color:#3f3f46;">Watch Rover</span>
+                                <span style="flex:1;text-align:center;border-radius:6px;padding:4px;font-size:0.72rem;font-weight:700;background:#059669;color:#fff;">Review &amp; Edit (22)</span>
+                            </div>
+                            <div style="padding:8px 10px;display:flex;flex-direction:column;gap:5px;">
+                                <div style="display:flex;align-items:center;justify-content:space-between;border:1px solid #e4e4e7;border-radius:6px;padding:4px 7px;background:#fafafa;">
+                                    <span style="font-size:0.74rem;font-weight:700;color:#18181b;">Tailored Resume</span>
+                                    <span style="display:flex;gap:4px;"><span style="border:1px solid #d4d4d8;background:#fff;border-radius:4px;padding:2px 6px;font-size:0.68rem;font-weight:700;color:#18181b;">View PDF</span><span style="background:#059669;color:#fff;border-radius:4px;padding:2px 6px;font-size:0.68rem;font-weight:700;">Edit</span></span>
+                                </div>
+                                <div style="display:flex;align-items:center;justify-content:space-between;border:1px solid #e4e4e7;border-radius:6px;padding:4px 7px;background:#fafafa;">
+                                    <span style="font-size:0.74rem;font-weight:700;color:#18181b;">Tailored Cover Letter</span>
+                                    <span style="display:flex;gap:4px;"><span style="border:1px solid #d4d4d8;background:#fff;border-radius:4px;padding:2px 6px;font-size:0.68rem;font-weight:700;color:#18181b;">View PDF</span><span style="background:#059669;color:#fff;border-radius:4px;padding:2px 6px;font-size:0.68rem;font-weight:700;">Edit</span></span>
+                                </div>
+                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+                                    <div style="border:1px solid #d4d4d8;border-radius:5px;padding:4px 7px;font-size:0.74rem;color:#18181b;"><span style="display:block;font-size:0.64rem;color:#71717a;font-weight:700;">First Name *</span>John</div>
+                                    <div style="border:1px solid #d4d4d8;border-radius:5px;padding:4px 7px;font-size:0.74rem;color:#18181b;"><span style="display:block;font-size:0.64rem;color:#71717a;font-weight:700;">Last Name *</span>Doe</div>
+                                </div>
+                                <div style="border:1px solid #d4d4d8;border-radius:5px;padding:4px 7px;font-size:0.74rem;color:#18181b;"><span style="display:block;font-size:0.64rem;color:#71717a;font-weight:700;">Email *</span>john.doe@hireme.com</div>
+                                <div style="background:#059669;color:#fff;border-radius:7px;padding:6px;text-align:center;font-size:0.76rem;font-weight:700;margin-top:2px;">✓ Submit Application</div>
+                            </div>
+                        </div>
                     </div>
                     <div class="finish-col">
                         <span class="demo-sources-label">Social Hiring Posts</span>
-                        <div class="rr-draft rr-draft-mini">
-                            <div class="rr-draft-top"><span class="rr-draft-badge">Application draft</span></div>
-                            <h4 class="rr-draft-subject">Application for Senior Product Designer</h4>
-                            <div class="rr-draft-attach"><svg class="rr-gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg><span>Ada_Okafor_Senior_Product_Designer.pdf</span></div>
+                        <div style="border:1px solid #e4e4e7;border-radius:10px;background:#fff;padding:8px 10px;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
+                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
+                                <div style="display:flex;align-items:center;gap:6px;">
+                                    <span style="width:24px;height:24px;border-radius:50%;background:#1877f2;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:0.68rem;font-weight:800;">JD</span>
+                                    <div style="line-height:1.15;">
+                                        <div style="font-size:0.74rem;font-weight:700;color:#18181b;">Jane Doe</div>
+                                        <div style="font-size:0.62rem;color:#71717a;">2h · Acme Corp</div>
+                                    </div>
+                                </div>
+                                <span style="background:#1877f2;color:#fff;border-radius:4px;padding:1px 5px;font-size:0.62rem;font-weight:800;">Facebook</span>
+                            </div>
+                            <div style="font-size:0.71rem;line-height:1.4;color:#27272a;">We&apos;re hiring a <strong>Staff Product Designer</strong> at <strong>Acme Corp</strong> (Worldwide · Global Remote). Send your résumé to <span style="color:#059669;font-weight:600;">jane.doe@acmecorp.com</span>.</div>
+                        </div>
+                        <div style="display:flex;align-items:center;justify-content:center;gap:5px;margin:4px 0;font-size:0.66rem;font-weight:700;color:#059669;">
+                            <span>↓</span><span>Rover drafts tailored cover letter + résumé</span>
+                        </div>
+                        <div class="rr-draft rr-draft-mini" style="margin-top:0;">
+                            <div class="rr-draft-top" style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><span class="rr-draft-badge">Application draft</span><span style="font-size:0.65rem;color:#71717a;">To: jane.doe@acmecorp.com</span></div>
+                            <h4 class="rr-draft-subject">Application for Staff Product Designer — John Doe</h4>
+                            <div style="font-size:0.67rem;line-height:1.42;color:#27272a;background:#fafafa;border:1px solid #e4e4e7;border-radius:6px;padding:6px 8px;margin:6px 0;">
+                                <div style="font-weight:700;color:#18181b;margin-bottom:2px;">Dear Jane Doe,</div>
+                                <div style="color:#3f3f46;">At Flux Commerce, I rebuilt the design system for a payments app used across three countries — cutting new-screen build time by 40%...</div>
+                                <div style="margin-top:3px;color:#18181b;">Sincerely, <strong>JOHN DOE</strong> · <span style="color:#52525b;">john.doe@hireme.com</span></div>
+                            </div>
+                            <div class="rr-draft-attach"><svg class="rr-gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg><span>John_Doe_Resume_Staff_Product_Designer_Acme_Corp.pdf</span></div>
                             <div class="rr-draft-actions"><span class="rr-send"><svg class="rr-gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Send Application</span></div>
                         </div>
                         <span class="finish-review">You review this before it sends.</span>
@@ -740,8 +885,8 @@
             <div class="step-card wide">
                 <div class="step-text">
                     <div class="step-num">06</div>
-                    <h3>A dedicated inbox for your job hunt</h3>
-                    <p>Every reply a recruiter sends lands in your own Rover mailbox, not your personal email. Read it and reply from there, so every recruiter conversation stays in one place, separate from the rest of your inbox.</p>
+                    <h3>Your dedicated job-hunt email: sorted invites &amp; ready-to-send drafts</h3>
+                    <p>RoleRover gives you a dedicated job-hunt email that catches and sorts every interview invite, offer, and rejection into a clean tab so nothing ever gets buried in the crowd. Plus, when you swipe on a social hiring post, Rover puts the tailored email straight into your Drafts folder so you can review and send it from one place.</p>
                 </div>
                 <div class="demo inbox-demo" role="group" aria-label="Example of recruiter replies in a dedicated mailbox">
                     <div class="inbox-card">
@@ -749,7 +894,7 @@
                             <span class="inbox-dot" aria-hidden="true"></span>
                             <div class="inbox-row-main">
                                 <div class="inbox-row-top"><strong class="inbox-sender">A. Reyes</strong><span class="inbox-time">14:02</span></div>
-                                <p class="inbox-subject">Interview invitation: next steps<span class="inbox-preview"> · Good news — the hiring team would like to…</span></p>
+                                <p class="inbox-subject">Interview invitation: next steps<span class="inbox-preview"> · Good news: the hiring team would like to…</span></p>
                             </div>
                         </div>
                         <div class="inbox-row">
@@ -769,6 +914,7 @@
                         <div class="inbox-tabs">
                             <span class="inbox-tab active">Invites <span class="inbox-tab-count">9</span></span>
                             <span class="inbox-tab">Offers <span class="inbox-tab-count">1</span></span>
+                            <span class="inbox-tab">Drafts <span class="inbox-tab-count">4</span></span>
                             <span class="inbox-tab">Rejections</span>
                             <span class="inbox-tab">Sent</span>
                         </div>
@@ -787,102 +933,113 @@
             <div class="night-card is-night reveal">
                 <span class="night-time" style="background: #27272a; color: #D4FF33;">11:00 PM</span>
                 <h3>You close the laptop</h3>
-                <p>No more doom-scrolling job boards. You set your target roles and countries once — Rover takes the night shift from here.</p>
+                <p>No more doom-scrolling job boards. You set your target roles and countries once, and Rover takes the night shift from here.</p>
             </div>
             <div class="night-card is-night reveal">
                 <span class="night-time" style="background: #27272a; color: #00FFCC;">2:14 AM</span>
                 <h3>Rover strikes first</h3>
-                <p>A matching role goes live in another timezone. Rover rewrites your resume for its exact keywords, drafts a tailored cover letter, and submits — while the posting is minutes old.</p>
+                <p>A matching role goes live in another timezone. Rover rewrites your resume for its exact keywords, drafts a tailored cover letter, and submits while the posting is minutes old.</p>
             </div>
             <div class="night-card is-morning reveal">
                 <span class="night-time" style="background: #ffffff; color: #047857; border: 1px solid rgba(16,185,129,0.3);">7:00 AM</span>
                 <h3>You wake up ahead</h3>
-                <p>Applications submitted, each with its own tailored documents, all tracked on your dashboard. You didn't lift a finger — and you're at the top of the recruiter's pile.</p>
+                <p>Applications submitted, each with its own tailored documents, all tracked on your dashboard. You didn't lift a finger, and you're at the top of the recruiter's pile.</p>
             </div>
         </div>
     </section>
 
     <!-- Comparison Section -->
     <section class="comparison" style="max-width: 1400px; margin: 6rem auto; padding: 0 5%;">
-        <h2 class="section-title" style="text-align: center; margin-bottom: 1rem;">Why us?</h2>
-        <p style="font-size: 0.95rem; color: #52525B; text-align: center; margin-bottom: 4rem; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">How we compare to traditional applying and basic AI tools.</p>
-        
-        <div class="compare-wrapper" style="width: 100%; overflow-x: auto; border: 1px solid #e4e4e7; border-radius: 20px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.02); background: #ffffff;">
-            <table class="compare-table" style="width: 100%; border-collapse: collapse; text-align: left; min-width: 800px;">
-                <thead>
-                    <tr style="border-bottom: 1px solid #e4e4e7;">
-                        <th style="padding: 2rem 1.5rem; font-size: 0.85rem; font-weight: 800; text-transform: uppercase; color: #71717A; width: 28%;">Features</th>
-                        <th style="padding: 2rem 1.5rem; font-size: 1.1rem; font-weight: 800; color: #52525B; text-transform: uppercase; text-align: center; width: 24%;">
-                            <span style="display: block; font-size: 0.7rem; color: #71717A; letter-spacing: 1px; font-weight: 700; margin-bottom: 0.25rem;">MANUAL APPLYING</span>
-                            Traditional Way
-                        </th>
-                        <th style="padding: 2.3rem 1.5rem; font-size: 1.15rem; font-weight: 900; color: #0F766E; text-transform: uppercase; background: rgba(15, 118, 110, 0.05); position: relative; border-left: 1px solid rgba(15, 118, 110, 0.15); border-right: 1px solid rgba(15, 118, 110, 0.15); text-align: center; width: 24%;">
-                            Our Platform
-                        </th>
-                        <th style="padding: 2rem 1.5rem; font-size: 1.1rem; font-weight: 800; color: #52525B; text-transform: uppercase; text-align: center; width: 24%;">
-                            <span style="display: block; font-size: 0.7rem; color: #71717A; letter-spacing: 1px; font-weight: 700; margin-bottom: 0.25rem;">AI CHAT ENGINES</span>
-                            ChatGPT / Claude
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <!-- Row 1: Where Rover finds roles -->
-                    <tr style="border-bottom: 1px solid #f4f4f5;">
-                        <td style="padding: 1.5rem; font-weight: 700; color: #000000; font-size: 0.95rem;">Where it finds roles</td>
-                        <td data-label="Traditional Way" style="padding: 1.5rem; text-align: center; font-weight: 500; color: #a1a1aa; font-size: 0.9rem;">
-                            <span style="color: #ef4444; font-weight: 900; margin-right: 0.25rem;">✕</span> Manual search across a few job boards
-                        </td>
-                        <td data-label="Our Platform" style="padding: 1.5rem; background: rgba(15, 118, 110, 0.05); border-left: 1px solid rgba(15, 118, 110, 0.15); border-right: 1px solid rgba(15, 118, 110, 0.15); text-align: center; font-weight: 600; color: #115E59; font-size: 0.9rem;">
-                            <span style="color: #0F766E; font-weight: 900; margin-right: 0.25rem;">✓</span> Company career pages and recruiters' hiring posts, 24/7
-                        </td>
-                        <td data-label="ChatGPT / Claude" style="padding: 1.5rem; text-align: center; font-weight: 500; color: #a1a1aa; font-size: 0.9rem;">
-                            <span style="color: #ef4444; font-weight: 900; margin-right: 0.25rem;">✕</span> No internet/active search features
-                        </td>
-                    </tr>
+        <h2 class="section-title" style="text-align: center; margin-bottom: 0.75rem;">RoleRover vs. Manual Applying &amp; General AI</h2>
+        <p style="font-size: 1rem; color: #52525B; text-align: center; margin: 0 auto 2.5rem; max-width: 44rem;">
+            Manual applying burns hours every week, and general chat tools like ChatGPT, Claude, and Muse weren&apos;t built for job hunting. RoleRover is an AI Agent engineered specifically for the entire job hunt process.
+        </p>
 
-                    <!-- Row 2: Dynamic CV Customization -->
-                    <tr style="border-bottom: 1px solid #f4f4f5;">
-                        <td style="padding: 1.5rem; font-weight: 700; color: #000000; font-size: 0.95rem;">Dynamic CV & Resume Customization</td>
-                        <td data-label="Traditional Way" style="padding: 1.5rem; text-align: center; font-weight: 500; color: #a1a1aa; font-size: 0.9rem;">
-                            <span style="color: #ef4444; font-weight: 900; margin-right: 0.25rem;">✕</span> Single generic file for all roles
-                        </td>
-                        <td data-label="Our Platform" style="padding: 1.5rem; background: rgba(15, 118, 110, 0.05); border-left: 1px solid rgba(15, 118, 110, 0.15); border-right: 1px solid rgba(15, 118, 110, 0.15); text-align: center; font-weight: 600; color: #115E59; font-size: 0.9rem;">
-                            <span style="color: #0F766E; font-weight: 900; margin-right: 0.25rem;">✓</span> Custom-tailored for every single job
-                        </td>
-                        <td data-label="ChatGPT / Claude" style="padding: 1.5rem; text-align: center; font-weight: 500; color: #52525B; font-size: 0.9rem;">
-                            <span style="color: #10b981; font-weight: 900; margin-right: 0.25rem;">✓</span> Requires manual prompting & edits
-                        </td>
-                    </tr>
+        <div class="cmp-speed-strip">
+            <div class="cmp-speed-cell">
+                <span class="cmp-speed-lbl">Manual Applying</span>
+                <span class="cmp-speed-val">~45 min / job</span>
+            </div>
+            <div class="cmp-speed-cell">
+                <span class="cmp-speed-lbl">General AI Apps (Claude, ChatGPT)</span>
+                <span class="cmp-speed-val">~20 min &amp; CAPTCHAs</span>
+            </div>
+            <div class="cmp-speed-cell is-rover">
+                <span class="cmp-speed-lbl">RoleRover</span>
+                <span class="cmp-speed-val">1 Swipe</span>
+            </div>
+        </div>
 
-                    <!-- Row 3: Automated Cover Letter Generation -->
-                    <tr style="border-bottom: 1px solid #f4f4f5;">
-                        <td style="padding: 1.5rem; font-weight: 700; color: #000000; font-size: 0.95rem;">Automated Cover Letter Generation</td>
-                        <td data-label="Traditional Way" style="padding: 1.5rem; text-align: center; font-weight: 500; color: #a1a1aa; font-size: 0.9rem;">
-                            <span style="color: #ef4444; font-weight: 900; margin-right: 0.25rem;">✕</span> Written manually or completely skipped
-                        </td>
-                        <td data-label="Our Platform" style="padding: 1.5rem; background: rgba(15, 118, 110, 0.05); border-left: 1px solid rgba(15, 118, 110, 0.15); border-right: 1px solid rgba(15, 118, 110, 0.15); text-align: center; font-weight: 600; color: #115E59; font-size: 0.9rem;">
-                            <span style="color: #0F766E; font-weight: 900; margin-right: 0.25rem;">✓</span> Formatted & tailored on autopilot
-                        </td>
-                        <td data-label="ChatGPT / Claude" style="padding: 1.5rem; text-align: center; font-weight: 500; color: #52525B; font-size: 0.9rem;">
-                            <span style="color: #10b981; font-weight: 900; margin-right: 0.25rem;">✓</span> Copy-paste and manual edits required
-                        </td>
-                    </tr>
+        <div class="cmp-grid">
+            <div class="cmp-row cmp-row-head" aria-hidden="true">
+                <div class="cmp-cell">Capability</div>
+                <div class="cmp-cell">Manual Applying</div>
+                <div class="cmp-cell">General AI Apps (Claude, ChatGPT)</div>
+                <div class="cmp-cell is-rover">RoleRover</div>
+            </div>
 
-                    <!-- Row 4: End-to-End Autopilot Applying -->
-                    <tr>
-                        <td style="padding: 1.5rem; font-weight: 700; color: #000000; font-size: 0.95rem;">End-to-End Autopilot Applying</td>
-                        <td data-label="Traditional Way" style="padding: 1.5rem; text-align: center; font-weight: 500; color: #a1a1aa; font-size: 0.9rem;">
-                            <span style="color: #ef4444; font-weight: 900; margin-right: 0.25rem;">✕</span> Hours of typing and clicking forms
-                        </td>
-                        <td data-label="Our Platform" style="padding: 1.5rem; background: rgba(15, 118, 110, 0.05); border-left: 1px solid rgba(15, 118, 110, 0.15); border-right: 1px solid rgba(15, 118, 110, 0.15); text-align: center; font-weight: 600; color: #115E59; font-size: 0.9rem;">
-                            <span style="color: #0F766E; font-weight: 900; margin-right: 0.25rem;">✓</span> Completely automated form submissions
-                        </td>
-                        <td data-label="ChatGPT / Claude" style="padding: 1.5rem; text-align: center; font-weight: 500; color: #a1a1aa; font-size: 0.9rem;">
-                            <span style="color: #ef4444; font-weight: 900; margin-right: 0.25rem;">✕</span> Manual entry in browser is required
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+            <div class="cmp-row">
+                <div class="cmp-cell">Finding fresh jobs</div>
+                <div class="cmp-cell"><span class="cmp-cell-kicker">Manual Applying</span><span class="cmp-x">✕</span>Hunting crowded job boards hours or days late, and missing opportunities because you don&apos;t have the speed to find them</div>
+                <div class="cmp-cell"><span class="cmp-cell-kicker">General AI Apps (Claude, ChatGPT)</span><span class="cmp-x">✕</span>Sits idle until you wake up and prompt it, and relies on indexed posts on Google searches</div>
+                <div class="cmp-cell is-rover"><span class="cmp-cell-kicker">RoleRover</span>✓ Never sleeps: searches company career pages around the globe 24/7 including social media (Facebook, X, LinkedIn) so fresh roles are always waiting for you, even while you sleep</div>
+            </div>
+
+            <div class="cmp-row">
+                <div class="cmp-cell">Country &amp; remote check</div>
+                <div class="cmp-cell"><span class="cmp-cell-kicker">Manual Applying</span><span class="cmp-x">✕</span>Easy to miss location fine print buried in a wall of text</div>
+                <div class="cmp-cell"><span class="cmp-cell-kicker">General AI Apps (Claude, ChatGPT)</span><span class="cmp-x">✕</span>Hallucinates and still gives you jobs that are not open to you, even with the right prompt</div>
+                <div class="cmp-cell is-rover"><span class="cmp-cell-kicker">RoleRover</span>✓ Checks the real job post for your country or Worldwide before you swipe</div>
+            </div>
+
+            <div class="cmp-row">
+                <div class="cmp-cell">Checking if a social post is real</div>
+                <div class="cmp-cell"><span class="cmp-cell-kicker">Manual Applying</span><span class="cmp-x">✕</span>Guess if a social post is legit</div>
+                <div class="cmp-cell" style="display: flex; flex-direction: column; align-items: center; justify-content: center;"><span class="cmp-cell-kicker">General AI Apps (Claude, ChatGPT)</span><span class="cmp-x-only" aria-label="Not supported">✕</span></div>
+                <div class="cmp-cell is-rover"><span class="cmp-cell-kicker">RoleRover</span>✓ One-tap employer background check before you apply</div>
+            </div>
+
+            <div class="cmp-row">
+                <div class="cmp-cell">Missing qualifications</div>
+                <div class="cmp-cell"><span class="cmp-cell-kicker">Manual Applying</span><span class="cmp-x">✕</span>Read through a wall of job-post text yourself to figure out which requirements you&apos;re missing</div>
+                <div class="cmp-cell"><span class="cmp-cell-kicker">General AI Apps (Claude, ChatGPT)</span><span class="cmp-x">✕</span>Skips great-fit jobs over one minor gap, or leaves you digging through the posting yourself</div>
+                <div class="cmp-cell is-rover"><span class="cmp-cell-kicker">RoleRover</span>✓ Shows the exact missing qualifications in 1 tap</div>
+            </div>
+
+            <div class="cmp-row">
+                <div class="cmp-cell">Tailored résumé &amp; cover letter</div>
+                <div class="cmp-cell"><span class="cmp-cell-kicker">Manual Applying</span><span class="cmp-x">✕</span>One generic CV sent everywhere, or hours of rewriting until burnout</div>
+                <div class="cmp-cell"><span class="cmp-cell-kicker">General AI Apps (Claude, ChatGPT)</span><span class="cmp-x">✕</span>Endless prompting, copy-pasting, and fixing made-up skills</div>
+                <div class="cmp-cell is-rover"><span class="cmp-cell-kicker">RoleRover</span>✓ Custom résumé &amp; cover letter per job using only your real skills, with zero prompting</div>
+            </div>
+
+            <div class="cmp-row">
+                <div class="cmp-cell">1-click résumé &amp; PDF editing</div>
+                <div class="cmp-cell"><span class="cmp-cell-kicker">Manual Applying</span><span class="cmp-x">✕</span>Need a laptop and Word, Docs, or a PDF editor just to change one line, and one edit often breaks the layout</div>
+                <div class="cmp-cell"><span class="cmp-cell-kicker">General AI Apps (Claude, ChatGPT)</span><span class="cmp-x">✕</span>Can&apos;t edit your PDF on screen; you prompt back and forth, copy-paste into Word or Canva, fix formatting, and re-export the PDF yourself</div>
+                <div class="cmp-cell is-rover"><span class="cmp-cell-kicker">RoleRover</span>✓ Edit your résumé or cover letter in 1 click right on your screen, with no laptop, no copy-pasting, and no PDF app required</div>
+            </div>
+
+            <div class="cmp-row">
+                <div class="cmp-cell">Form filling &amp; CAPTCHAs</div>
+                <div class="cmp-cell"><span class="cmp-cell-kicker">Manual Applying</span><span class="cmp-x">✕</span>Typing every box and solving endless CAPTCHAs yourself</div>
+                <div class="cmp-cell"><span class="cmp-cell-kicker">General AI Apps (Claude, ChatGPT)</span><span class="cmp-x">✕</span>Slow browser autofill that misses fields, struggles with custom application questions, needs back-and-forth prompting, and stops dead at every CAPTCHA</div>
+                <div class="cmp-cell is-rover"><span class="cmp-cell-kicker">RoleRover</span>✓ Fills forms fast with the speed of light, maps more fields, answers custom questions automatically, solves CAPTCHAs, and lets you watch live in Co-Pilot mode or run Auto-Pilot mode</div>
+            </div>
+
+            <div class="cmp-row">
+                <div class="cmp-cell">Replies, invites &amp; social drafts</div>
+                <div class="cmp-cell"><span class="cmp-cell-kicker">Manual Applying</span><span class="cmp-x">✕</span>Interview invites buried under spam and newsletters</div>
+                <div class="cmp-cell" style="display: flex; flex-direction: column; align-items: center; justify-content: center;"><span class="cmp-cell-kicker">General AI Apps (Claude, ChatGPT)</span><span class="cmp-x-only" aria-label="Not supported">✕</span></div>
+                <div class="cmp-cell is-rover"><span class="cmp-cell-kicker">RoleRover</span>✓ Dedicated job-hunt email that sorts interview invites and holds your social drafts</div>
+            </div>
+
+            <div class="cmp-row">
+                <div class="cmp-cell">Application history &amp; interview prep</div>
+                <div class="cmp-cell"><span class="cmp-cell-kicker">Manual Applying</span><span class="cmp-x">✕</span>Scattered across folders or spreadsheets; hard to remember which CV or answers you sent</div>
+                <div class="cmp-cell"><span class="cmp-cell-kicker">General AI Apps (Claude, ChatGPT)</span><span class="cmp-x">✕</span>Buried across old chat threads with no application tracker or saved form answers</div>
+                <div class="cmp-cell is-rover"><span class="cmp-cell-kicker">RoleRover</span>✓ Saves every tailored résumé, cover letter, and exact submitted form in one dashboard for quick interview prep</div>
+            </div>
         </div>
     </section>
 
@@ -890,7 +1047,7 @@
     <section class="tracker reveal">
         <div class="tracker-head">
             <h2 class="section-title">Track every application in one place</h2>
-            <p class="section-sub">See what Rover found, what you've applied to, and where you stand — without a spreadsheet.</p>
+            <p class="section-sub">See what Rover found, what you've applied to, and where you stand, without a spreadsheet.</p>
         </div>
         <div class="tracker-stats">
             <div class="tracker-stat"><span class="tracker-stat-label">Jobs found</span><strong class="tracker-stat-val">212</strong></div>
@@ -952,61 +1109,79 @@
     </section>
 
 
-    <section id="countries" class="countries" style="max-width: 1400px; margin: 8rem auto; padding: 0 5%;">
-        <h2 class="section-title">Supported countries</h2>
-        <p style="font-size: 0.95rem; color: #52525B; margin-bottom: 3rem; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">Sourcing and applying dynamically in 50 countries.</p>
-        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 1rem; background: #ffffff; border: 1px solid rgba(0,0,0,0.06); border-radius: 20px; padding: 3rem; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.02); font-weight: 600; font-size: 0.9rem; color: #18181B;">
-            <div>Australia</div>
-            <div>Austria</div>
-            <div>Belgium</div>
-            <div>Brazil</div>
-            <div>Bulgaria</div>
-            <div>Canada</div>
-            <div>China</div>
-            <div>Colombia</div>
-            <div>Costa Rica</div>
-            <div>Czechia</div>
-            <div>Denmark</div>
-            <div>Egypt</div>
-            <div>Finland</div>
-            <div>France</div>
-            <div>Germany</div>
-            <div>Greece</div>
-            <div>Hungary</div>
-            <div>India</div>
-            <div>Indonesia</div>
-            <div>Ireland</div>
-            <div>Israel</div>
-            <div>Italy</div>
-            <div>Japan</div>
-            <div>Malaysia</div>
-            <div>Mexico</div>
-            <div>Netherlands</div>
-            <div>New Zealand</div>
-            <div>Nigeria</div>
-            <div>Norway</div>
-            <div>Pakistan</div>
-            <div>Philippines</div>
-            <div>Poland</div>
-            <div>Portugal</div>
-            <div>Romania</div>
-            <div>Saudi Arabia</div>
-            <div>Singapore</div>
-            <div>Slovakia</div>
-            <div>Slovenia</div>
-            <div>South Africa</div>
-            <div>South Korea</div>
-            <div>Spain</div>
-            <div>Sweden</div>
-            <div>Switzerland</div>
-            <div>Taiwan</div>
-            <div>Thailand</div>
-            <div>Turkey</div>
-            <div>UAE</div>
-            <div>United Kingdom</div>
+    <section id="countries" class="countries" style="max-width: 1400px; margin: 6rem auto; padding: 0 5%;">
+        <h2 class="section-title" style="text-align: center; margin-bottom: 0.75rem;">Supported countries</h2>
+        <p style="font-size: 0.95rem; color: #52525B; margin-bottom: 2rem; text-align: center; font-weight: 500;">Sourcing and checking remote &amp; local eligibility across 50 countries.</p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.85rem; background: #ffffff; border: 1px solid var(--border); border-radius: 20px; padding: 2rem; font-weight: 600; font-size: 0.9rem; color: #18181B;">
             <div>United States</div>
-            <div>Vietnam</div>
+            <div>United Kingdom</div>
+            <div>Canada</div>
+            <div>Nigeria</div>
+            <div>Germany</div>
+            <div>Netherlands</div>
+            <div>Australia</div>
+            <div>Singapore</div>
+            <div>UAE</div>
+            <div>South Africa</div>
+            <div>India</div>
+            <div>Ireland</div>
+            <div class="countries-more" hidden>Austria</div>
+            <div class="countries-more" hidden>Belgium</div>
+            <div class="countries-more" hidden>Brazil</div>
+            <div class="countries-more" hidden>Bulgaria</div>
+            <div class="countries-more" hidden>China</div>
+            <div class="countries-more" hidden>Colombia</div>
+            <div class="countries-more" hidden>Costa Rica</div>
+            <div class="countries-more" hidden>Czechia</div>
+            <div class="countries-more" hidden>Denmark</div>
+            <div class="countries-more" hidden>Egypt</div>
+            <div class="countries-more" hidden>Finland</div>
+            <div class="countries-more" hidden>France</div>
+            <div class="countries-more" hidden>Greece</div>
+            <div class="countries-more" hidden>Hungary</div>
+            <div class="countries-more" hidden>Indonesia</div>
+            <div class="countries-more" hidden>Israel</div>
+            <div class="countries-more" hidden>Italy</div>
+            <div class="countries-more" hidden>Japan</div>
+            <div class="countries-more" hidden>Malaysia</div>
+            <div class="countries-more" hidden>Mexico</div>
+            <div class="countries-more" hidden>New Zealand</div>
+            <div class="countries-more" hidden>Norway</div>
+            <div class="countries-more" hidden>Pakistan</div>
+            <div class="countries-more" hidden>Philippines</div>
+            <div class="countries-more" hidden>Poland</div>
+            <div class="countries-more" hidden>Portugal</div>
+            <div class="countries-more" hidden>Romania</div>
+            <div class="countries-more" hidden>Saudi Arabia</div>
+            <div class="countries-more" hidden>Slovakia</div>
+            <div class="countries-more" hidden>Slovenia</div>
+            <div class="countries-more" hidden>South Korea</div>
+            <div class="countries-more" hidden>Spain</div>
+            <div class="countries-more" hidden>Sweden</div>
+            <div class="countries-more" hidden>Switzerland</div>
+            <div class="countries-more" hidden>Taiwan</div>
+            <div class="countries-more" hidden>Thailand</div>
+            <div class="countries-more" hidden>Turkey</div>
+            <div class="countries-more" hidden>Vietnam</div>
         </div>
+        <button type="button" class="roles-toggle-btn" id="countries-toggle" onclick="toggleCountriesMore()" aria-expanded="false">
+            <span class="roles-toggle-label">Show all 50 countries</span>
+            <svg class="roles-toggle-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <script>
+            function toggleCountriesMore() {
+                var items = document.querySelectorAll('.countries-more');
+                var btn = document.getElementById('countries-toggle');
+                var label = btn.querySelector('.roles-toggle-label');
+                var expanding = btn.getAttribute('aria-expanded') !== 'true';
+                items.forEach(function (el) {
+                    if (expanding) el.removeAttribute('hidden');
+                    else el.setAttribute('hidden', '');
+                });
+                btn.setAttribute('aria-expanded', expanding ? 'true' : 'false');
+                label.textContent = expanding ? 'Show fewer countries' : 'Show all 50 countries';
+            }
+        </script>
     </section>
 
     <section id="roles" class="roles" style="max-width: 1400px; margin: 8rem auto; padding: 0 5%;">
@@ -1179,39 +1354,71 @@
     </section>
 
     <section id="pricing" class="pricing">
-        <h2 class="section-title" style="text-align: center; margin-bottom: 3rem;">Pricing</h2>
-        <div class="pricing-grid" style="max-width: 1000px; margin: 0 auto;">
-            
+        <h2 class="section-title" style="text-align: center; margin-bottom: 0.75rem;">Pricing</h2>
+        <p style="font-size: 1rem; color: #52525B; text-align: center; margin: 0 auto 3rem; max-width: 36rem;">
+            One-time application packs. Zero monthly subscriptions, and credits never expire.
+        </p>
+        <div class="pricing-grid" style="max-width: 1200px; margin: 0 auto; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.75rem;">
+
             <!-- Free Trial Card -->
             <div class="price-card" style="text-align: center;">
                 <div class="price-name">Free trial</div>
+                <div style="font-size: 0.85rem; font-weight: 700; color: #6ee7b7; margin: 0.5rem 0 1rem;">
+                    Test with zero risk &middot; no card required
+                </div>
                 <div class="price-amount" style="font-size: 3.5rem;">Free</div>
-                <div class="price-sub">Experience the automation</div>
+                <div class="price-credits-pill">10 AI applications &middot; never expire</div>
                 <ul class="price-features" style="text-align: left; margin: 0 auto; display: inline-block; width: 100%;">
-                    <li>24/7 active scanning for matching roles</li>
-                    <li>ATS-optimized resume for every role</li>
-                    <li>Custom cover letters for every role</li>
-                    <li>Swipe-to-Apply or Auto-apply to 10 remote jobs (no form filling + credits never expire)</li>
+                    <li><strong>24/7 job search</strong> on company career pages &amp; hiring posts from social media platforms like <span style="display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; margin-left: 4px; padding: 2px 7px; border-radius: 999px; background: #ffffff;" aria-label="Facebook, X, and LinkedIn"><svg viewBox="0 0 24 24" width="12" height="12" fill="#0866FF" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg><svg viewBox="0 0 24 24" width="11" height="11" fill="#0A0A0A" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><svg viewBox="0 0 24 24" width="12" height="12" fill="#0A66C2" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></span></li>
+                    <li><strong>Unlimited free job browsing &amp; manual applying forever</strong> <span class="price-zero-badge">Zero cost</span></li>
+                    <li><strong>Swipe-to-Apply</strong> (one swipe starts your entire application in seconds)</li>
+                    <li><strong>ATS-tailored résumé &amp; cover letter</strong> (edit in 1 click)</li>
+                    <li><strong>Automatic Form Filling:</strong> Watch &amp; edit live in Co-Pilot, or run hands-free in Auto-Pilot</li>
+                    <li><strong>Dedicated job-hunt email</strong> (send and receive emails from recruiters)</li>
+                    <li><strong>Employer background check</strong> from hiring posts on <span style="display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; margin-left: 4px; padding: 2px 7px; border-radius: 999px; background: #ffffff;" aria-label="Facebook, X, and LinkedIn"><svg viewBox="0 0 24 24" width="12" height="12" fill="#0866FF" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg><svg viewBox="0 0 24 24" width="11" height="11" fill="#0A0A0A" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><svg viewBox="0 0 24 24" width="12" height="12" fill="#0A66C2" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></span></li>
                 </ul>
-                <a href="signup.html" class="btn btn-primary" style="background: #ffffff; color: #000000; border: 1px solid rgba(0,0,0,0.12); box-shadow: 0 4px 12px rgba(0,0,0,0.03); margin-top: 1.5rem;">Automate your job hunt for free &rarr;</a>
+                <a href="signup.html" class="btn btn-primary" style="background: #ffffff; color: #0f766e; border: none; box-shadow: 0 8px 20px rgba(0,0,0,0.18); margin-top: 1.5rem;">Try 10 applications free &rarr;</a>
             </div>
 
-            <!-- Pro Card -->
-            <div class="price-card popular" style="text-align: center;">
-                <div class="popular-badge">Full automation</div>
-                <div class="price-name">Auto-apply engine</div>
-                <div style="font-size: 0.85rem; font-weight: 800; color: var(--primary); margin: 0.5rem 0 1rem;">
-                    <span id="price-unit-sym">$</span><span id="price-unit-val">0.15</span> per job
+            <!-- Starter Pack Card -->
+            <div class="price-card starter-tier" style="text-align: center;">
+                <div class="price-name">Starter pack</div>
+                <div style="font-size: 0.85rem; font-weight: 700; color: #a7f3d0; margin: 0.5rem 0 1rem;">
+                    <span id="price-starter-unit-sym">$</span><span id="price-starter-unit-val">0.10</span> per job &middot; saves ~20 hrs of job hunting
                 </div>
-                <div class="price-amount"><span id="price-sym">$</span><span id="price-val">15</span></div>
-                <div class="price-sub">100 applications</div>
+                <div class="price-amount" style="font-size: 3.5rem;"><span id="price-starter-sym">$</span><span id="price-starter-val">5</span></div>
+                <div class="price-credits-pill">50 AI applications &middot; never expire</div>
                 <ul class="price-features" style="text-align: left; margin: 0 auto; display: inline-block; width: 100%;">
-                    <li>24/7 active scanning for matching roles</li>
-                    <li>ATS-optimized resume for every role</li>
-                    <li>Custom cover letters for every role</li>
-                    <li>Swipe-to-Apply or Auto-apply to 100 remote jobs (no form filling + credits never expire)</li>
+                    <li><strong>24/7 job search</strong> on company career pages &amp; hiring posts from social media platforms like <span style="display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; margin-left: 4px; padding: 2px 7px; border-radius: 999px; background: #ffffff;" aria-label="Facebook, X, and LinkedIn"><svg viewBox="0 0 24 24" width="12" height="12" fill="#0866FF" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg><svg viewBox="0 0 24 24" width="11" height="11" fill="#0A0A0A" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><svg viewBox="0 0 24 24" width="12" height="12" fill="#0A66C2" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></span></li>
+                    <li><strong>Unlimited free job browsing &amp; manual applying forever</strong> <span class="price-zero-badge">Zero cost</span></li>
+                    <li><strong>Swipe-to-Apply</strong> (one swipe starts your entire application in seconds)</li>
+                    <li><strong>ATS-tailored résumé &amp; cover letter</strong> (edit in 1 click)</li>
+                    <li><strong>Automatic Form Filling:</strong> Watch &amp; edit live in Co-Pilot, or run hands-free in Auto-Pilot</li>
+                    <li><strong>Dedicated job-hunt email</strong> (send and receive emails from recruiters)</li>
+                    <li><strong>Employer background check</strong> from hiring posts on <span style="display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; margin-left: 4px; padding: 2px 7px; border-radius: 999px; background: #ffffff;" aria-label="Facebook, X, and LinkedIn"><svg viewBox="0 0 24 24" width="12" height="12" fill="#0866FF" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg><svg viewBox="0 0 24 24" width="11" height="11" fill="#0A0A0A" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><svg viewBox="0 0 24 24" width="12" height="12" fill="#0A66C2" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></span></li>
                 </ul>
-                <a href="signup.html" class="btn btn-primary" style="margin-top: 1.5rem;">Automate your job hunt for free &rarr;</a>
+                <a href="signup.html" class="btn btn-primary" style="background: #ffffff; color: #022c22; border: none; box-shadow: 0 8px 20px rgba(0,0,0,0.18); margin-top: 1.5rem;">Get 50 applications &rarr;</a>
+            </div>
+
+            <!-- Best Value Pack Card -->
+            <div class="price-card popular" style="text-align: center;">
+                <div class="popular-badge">Best Value &middot; +30 Bonus Jobs</div>
+                <div class="price-name">Pro pack</div>
+                <div style="font-size: 0.85rem; font-weight: 800; color: var(--primary); margin: 0.5rem 0 1rem;">
+                    <span id="price-unit-sym">$</span><span id="price-unit-val">0.08</span> per job &middot; saves ~54 hrs of job hunting
+                </div>
+                <div class="price-amount" style="font-size: 3.5rem;"><span id="price-sym">$</span><span id="price-val">10</span></div>
+                <div class="price-credits-pill">130 AI applications &middot; never expire</div>
+                <ul class="price-features" style="text-align: left; margin: 0 auto; display: inline-block; width: 100%;">
+                    <li><strong>24/7 job search</strong> on company career pages &amp; hiring posts from social media platforms like <span style="display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; margin-left: 4px; padding: 2px 7px; border-radius: 999px; background: #ffffff;" aria-label="Facebook, X, and LinkedIn"><svg viewBox="0 0 24 24" width="12" height="12" fill="#0866FF" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg><svg viewBox="0 0 24 24" width="11" height="11" fill="#0A0A0A" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><svg viewBox="0 0 24 24" width="12" height="12" fill="#0A66C2" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></span></li>
+                    <li><strong>Unlimited free job browsing &amp; manual applying forever</strong> <span class="price-zero-badge">Zero cost</span></li>
+                    <li><strong>Swipe-to-Apply</strong> (one swipe starts your entire application in seconds)</li>
+                    <li><strong>ATS-tailored résumé &amp; cover letter</strong> (edit in 1 click)</li>
+                    <li><strong>Automatic Form Filling:</strong> Watch &amp; edit live in Co-Pilot, or run hands-free in Auto-Pilot</li>
+                    <li><strong>Dedicated job-hunt email</strong> (send and receive emails from recruiters)</li>
+                    <li><strong>Employer background check</strong> from hiring posts on <span style="display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; margin-left: 4px; padding: 2px 7px; border-radius: 999px; background: #ffffff;" aria-label="Facebook, X, and LinkedIn"><svg viewBox="0 0 24 24" width="12" height="12" fill="#0866FF" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg><svg viewBox="0 0 24 24" width="11" height="11" fill="#0A0A0A" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><svg viewBox="0 0 24 24" width="12" height="12" fill="#0A66C2" aria-hidden="true"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></span></li>
+                </ul>
+                <a href="signup.html" class="btn btn-primary" style="background: #ffffff; color: #09090b; border: none; box-shadow: 0 8px 20px rgba(0,0,0,0.25); margin-top: 1.5rem;">Get 130 applications &rarr;</a>
             </div>
         </div>
     </section>
@@ -1222,7 +1429,7 @@
         <div class="faq-grid">
             <details class="faq-item">
                 <summary>What are hiring posts?</summary>
-                <p>Many recruiters and hiring managers announce roles in posts on LinkedIn, X and Facebook, often with an email address to apply to. Rover finds those posts, matches them to your profile, and shows them in the same swipe deck as career-page jobs.</p>
+                <p>Many recruiters and hiring managers announce roles in posts on LinkedIn, X and Facebook with a direct email address to apply to. Rover finds those email-ready posts, matches them to your profile, and shows them in the same swipe deck as career-page jobs.</p>
             </details>
             <details class="faq-item">
                 <summary>Does Rover send emails without my approval?</summary>
@@ -1242,7 +1449,7 @@
             </details>
             <details class="faq-item">
                 <summary>How many jobs will the AI agent apply to?</summary>
-                <p>Depending on your plan, our Auto-Apply Engine will apply to up to 100 relevant jobs within 1 to 30 days, dynamically adjusting the speed based on matching job availability to prevent spamming.</p>
+                <p>Choose either the 50-application Starter pack or the 130-application Pro pack (plus 10 free applications on signup). Credits never expire and you stay in control with Co-Pilot or Auto-Pilot.</p>
             </details>
             <details class="faq-item">
                 <summary>Does my credit expire?</summary>
@@ -1254,9 +1461,9 @@
     <!-- Final emotional CTA -->
     <section class="final-cta">
         <h2 class="reveal">Your next role has<br><span class="glow">already been posted.</span></h2>
-        <p class="reveal">Somewhere in the 100,000 career pages Rover watches, a job with your name on it just went live. The only question is whether you're first in line — or number 400.</p>
+        <p class="reveal">Somewhere in the 100,000 career pages Rover watches, a job with your name on it just went live. The only question is whether you're first in line or number 400.</p>
         <div class="reveal">
-            <a href="signup.html" class="btn btn-primary" style="font-size: 1.25rem; padding: 1.25rem 3rem;">Automate your job hunt for free &rarr;</a>
+            <a href="signup.html" class="btn btn-primary" style="font-size: 1.25rem; padding: 1.25rem 3rem;">Try 10 applications free &rarr;</a>
             <p style="color: #a1a1aa; font-size: 0.85rem; margin-top: 1.25rem; font-weight: 500;">10 free automated applications · No credit card required</p>
         </div>
     </section>
@@ -1275,7 +1482,7 @@
         <div class="verify-modal" id="rr-verify-modal" role="dialog" aria-modal="true" aria-labelledby="rr-verify-title">
             <div class="verify-modal-head">
                 <div class="verify-modal-head-text">
-                    <h3 id="rr-verify-title">1-Click Verification Report</h3>
+                    <h3 id="rr-verify-title">Verify Employer Report</h3>
                     <p>Northwind Studio &middot; <span class="verify-email-chip">careers@northwindstudio.co</span></p>
                 </div>
                 <button type="button" class="verify-modal-close" id="rr-verify-close" aria-label="Close verification report">&times;</button>
@@ -1330,7 +1537,7 @@
             </div>
             <div class="verify-modal-foot">
                 <span>Always decline any request for money, deposits, or paid training.</span>
-                <span class="verify-modal-tag">Example report — runs for real on every Social Hiring Posts match</span>
+                <span class="verify-modal-tag">Example report: runs for real on every Social Hiring Posts match</span>
             </div>
         </div>
     </div>
@@ -1351,15 +1558,23 @@
                 }
                 
                 if (countryCode === 'NG') {
+                    document.getElementById('price-starter-sym').textContent = '₦';
+                    document.getElementById('price-starter-val').textContent = '5,000';
+                    document.getElementById('price-starter-unit-sym').textContent = '₦';
+                    document.getElementById('price-starter-unit-val').textContent = '100';
                     document.getElementById('price-sym').textContent = '₦';
-                    document.getElementById('price-val').textContent = '20,000';
+                    document.getElementById('price-val').textContent = '10,000';
                     document.getElementById('price-unit-sym').textContent = '₦';
-                    document.getElementById('price-unit-val').textContent = '200';
+                    document.getElementById('price-unit-val').textContent = '77';
                 } else {
+                    document.getElementById('price-starter-sym').textContent = '$';
+                    document.getElementById('price-starter-val').textContent = '5';
+                    document.getElementById('price-starter-unit-sym').textContent = '$';
+                    document.getElementById('price-starter-unit-val').textContent = '0.10';
                     document.getElementById('price-sym').textContent = '$';
-                    document.getElementById('price-val').textContent = '15';
+                    document.getElementById('price-val').textContent = '10';
                     document.getElementById('price-unit-sym').textContent = '$';
-                    document.getElementById('price-unit-val').textContent = '0.15';
+                    document.getElementById('price-unit-val').textContent = '0.08';
                 }
             } catch (err) {
                 console.error("Pricing localization failed, using defaults", err);
@@ -1451,6 +1666,97 @@
                 c.classList.remove('is-apply', 'is-pass');
             });
         }
+        var cpOverlay = document.getElementById('rr-copilot-demo');
+        var cpTabLive = document.getElementById('rr-cp-tab-live');
+        var cpTabEdit = document.getElementById('rr-cp-tab-edit');
+        var cpPaneLive = document.getElementById('rr-cp-pane-live');
+        var cpPaneEdit = document.getElementById('rr-cp-pane-edit');
+        var cpSubmit = document.getElementById('rr-cp-submit');
+        var cpKeep = document.getElementById('rr-cp-keep');
+        var cpTimers = [];
+        function clearCpTimers() { cpTimers.forEach(clearTimeout); cpTimers = []; }
+        function setCpTab(t) {
+            if (!cpPaneLive || !cpPaneEdit) return;
+            cpPaneLive.style.display = t === 'live' ? 'flex' : 'none';
+            cpPaneEdit.style.display = t === 'edit' ? 'flex' : 'none';
+            if (cpTabLive) { cpTabLive.style.background = t === 'live' ? '#059669' : '#f4f4f5'; cpTabLive.style.color = t === 'live' ? '#fff' : '#3f3f46'; }
+            if (cpTabEdit) { cpTabEdit.style.background = t === 'edit' ? '#059669' : '#f4f4f5'; cpTabEdit.style.color = t === 'edit' ? '#fff' : '#3f3f46'; }
+        }
+        function resetToSwipe() {
+            clearCpTimers();
+            if (cpOverlay) cpOverlay.style.display = 'none';
+            if (deck) deck.style.visibility = '';
+            if (cpSubmit) cpSubmit.textContent = '✓ Submit Application';
+            setCpTab('live');
+            layout();
+            busy = false;
+        }
+        var cpWait = document.getElementById('rr-cp-wait');
+        var cpLiveCard = document.getElementById('rr-cp-live-card');
+        function resetLiveFillFields() {
+            for (var i = 1; i <= 12; i++) {
+                var f = document.getElementById('rr-cp-f' + i);
+                var v = document.getElementById('rr-cp-v' + i);
+                if (f) f.style.borderColor = '#cbd5e1';
+                if (v) v.textContent = '';
+            }
+        }
+        function animateLiveFill() {
+            resetLiveFillFields();
+            var steps = [
+                [180, 'rr-cp-f1', 'rr-cp-v1', 'John'],
+                [360, 'rr-cp-f2', 'rr-cp-v2', 'Doe'],
+                [560, 'rr-cp-f3', 'rr-cp-v3', 'john.doe@hireme.com'],
+                [760, 'rr-cp-f4', 'rr-cp-v4', '803 175 3354'],
+                [960, 'rr-cp-f5', 'rr-cp-v5', '6 years'],
+                [1160, 'rr-cp-f6', 'rr-cp-v6', 'linkedin.com/in/johndoe'],
+                [1360, 'rr-cp-f7', 'rr-cp-v7', 'johndoe.design'],
+                [1560, 'rr-cp-f8', 'rr-cp-v8', '$135,000 USD'],
+                [1760, 'rr-cp-f9', 'rr-cp-v9', '2 weeks'],
+                [1980, 'rr-cp-f10', 'rr-cp-v10', "Acme Corp's focus on fast, intuitive global products matches the exact work I've led over the last 6 years — scaling a multi-product design system across 12 squads and lifting checkout conversion by 18%."],
+                [2350, 'rr-cp-f11', 'rr-cp-v11', 'Figma, React, Storybook, Framer'],
+                [2650, 'rr-cp-f12', 'rr-cp-v12', 'Yes — 5+ years across US & EU timezones']
+            ];
+            steps.forEach(function (s) {
+                cpTimers.push(setTimeout(function () {
+                    var box = document.getElementById(s[1]); if (box) box.style.borderColor = '#059669';
+                    var val = document.getElementById(s[2]); if (val) val.textContent = s[3];
+                }, s[0]));
+            });
+        }
+        var cpSubmitted = document.getElementById('rr-cp-submitted');
+        function showSubmittedScreen() {
+            clearCpTimers();
+            setCpTab('live');
+            if (cpWait) cpWait.style.display = 'none';
+            if (cpLiveCard) cpLiveCard.style.display = 'none';
+            if (cpSubmitted) cpSubmitted.style.display = 'flex';
+            cpTimers.push(setTimeout(function () { resetToSwipe(); scheduleNext(); }, 1800));
+        }
+        function showCopilotSequence() {
+            if (!cpOverlay) return;
+            clearCpTimers();
+            setCpTab('live');
+            resetLiveFillFields();
+            if (cpWait) cpWait.style.display = 'flex';
+            if (cpLiveCard) cpLiveCard.style.display = 'none';
+            if (cpSubmitted) cpSubmitted.style.display = 'none';
+            if (cpSubmit) cpSubmit.textContent = '✓ Submit Application';
+            if (deck) deck.style.visibility = 'hidden';
+            cpOverlay.style.display = 'flex';
+            cpTimers.push(setTimeout(function () {
+                if (cpWait) cpWait.style.display = 'none';
+                if (cpSubmitted) cpSubmitted.style.display = 'none';
+                if (cpLiveCard) cpLiveCard.style.display = 'flex';
+                animateLiveFill();
+            }, 1200));
+            cpTimers.push(setTimeout(function () { setCpTab('edit'); }, 4200));
+            cpTimers.push(setTimeout(function () { showSubmittedScreen(); }, 6500));
+        }
+        if (cpTabLive) cpTabLive.addEventListener('click', function () { clearCpTimers(); if (cpWait) cpWait.style.display = 'none'; if (cpSubmitted) cpSubmitted.style.display = 'none'; if (cpLiveCard) cpLiveCard.style.display = 'flex'; setCpTab('live'); });
+        if (cpTabEdit) cpTabEdit.addEventListener('click', function () { clearCpTimers(); setCpTab('edit'); });
+        if (cpKeep) cpKeep.addEventListener('click', function () { resetToSwipe(); scheduleNext(); });
+        if (cpSubmit) cpSubmit.addEventListener('click', function () { showSubmittedScreen(); });
         function swipe(dir) {
             if (busy) return;
             busy = true;
@@ -1465,28 +1771,25 @@
             }
             top.style.opacity = '0';
             setTimeout(function () {
-                order.push(order.shift());
                 top.style.transition = 'none';
-                layout();
-                void top.offsetWidth;
-                top.style.transition = '';
-                busy = false;
+                if (dir === 'apply') {
+                    showCopilotSequence();
+                } else {
+                    layout();
+                    void top.offsetWidth;
+                    top.style.transition = '';
+                    busy = false;
+                }
             }, reduce ? 0 : 480);
         }
-        // First 2 auto-swipes are quick (catches the eye on first load); from
-        // the 3rd card on it settles to a readable pace (founder call, 2026-11-06).
-        var FAST_MS = 900, NORMAL_MS = 4200, autoSwipeCount = 0;
         function scheduleNext() {
             if (reduce) return;
-            var delay = autoSwipeCount < 2 ? FAST_MS : NORMAL_MS;
             timer = setTimeout(function () {
                 swipe('apply');
-                autoSwipeCount++;
-                scheduleNext();
-            }, delay);
+            }, 1600);
         }
         function start() { if (!timer && !reduce) scheduleNext(); }
-        function stop() { clearTimeout(timer); timer = null; }
+        function stop() { clearTimeout(timer); clearCpTimers(); timer = null; }
         layout();
         deck.querySelectorAll('.rr-btn').forEach(function (b) {
             b.addEventListener('click', function () { stop(); swipe(b.getAttribute('data-dir')); setTimeout(start, 6000); });
