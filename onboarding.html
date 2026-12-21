@@ -1305,8 +1305,46 @@
                     if (Array.isArray(parsed) && parsed.length > 0) roleSlotState = parsed.map((s) => (s.levelPicked ? s : { ...s, level: '' }));
                 } catch (e) {}
             }
-            if (roleSlotState.length === 0) roleSlotState = [{ text: '', stdRoleId: null, categoryName: '', level: '' }];
             await fetchStdRolesCache(); // needed so the category override dropdown is populated on first paint
+
+            // Nothing saved locally -- completeOnboarding() wipes every onb_* key on
+            // its own success, so a returning session (edit=true, or the
+            // upgrade-from-manual flow re-entering after the original manual
+            // completion already cleared it) has none left even though the DB does.
+            // Fall back to profile_target_roles instead of making them redo it
+            // (founder 2026-12-22: "we can't do duplicate, we already have this").
+            if (roleSlotState.length === 0) {
+                try {
+                    const { data: { session } } = await supabaseClient.auth.getSession();
+                    const uid = session?.user?.id;
+                    if (uid) {
+                        const [{ data: rows }, { data: profRow }] = await Promise.all([
+                            supabaseClient.from('profile_target_roles').select('slot, std_role_id').eq('profile_id', uid).order('slot'),
+                            supabaseClient.from('profiles').select('experience_level_bucket').eq('id', uid).maybeSingle()
+                        ]);
+                        if (rows && rows.length > 0) {
+                            // experience_level_bucket joins every slot's level into one
+                            // string -- unambiguous to split back out per-slot once there's
+                            // more than one, so it only restores onto the first; later
+                            // slots just need their level reselected, same as a slot that
+                            // was never leveled at all.
+                            const level = profRow?.experience_level_bucket || '';
+                            roleSlotState = rows.map((r, i) => {
+                                const std = (stdRolesCache || []).find((x) => x.id === r.std_role_id);
+                                return {
+                                    text: std?.name || '',
+                                    stdRoleId: r.std_role_id,
+                                    categoryName: std?.family || '',
+                                    level: i === 0 ? level : '',
+                                    levelPicked: i === 0 ? level.length > 0 : false
+                                };
+                            });
+                            saveRoleSlotState();
+                        }
+                    }
+                } catch (e) {}
+            }
+            if (roleSlotState.length === 0) roleSlotState = [{ text: '', stdRoleId: null, categoryName: '', level: '' }];
             renderRoleSlots();
         })();
 
@@ -2582,6 +2620,14 @@
             document.getElementById('resume-extraction-panel')?.classList.add('profile-page-hidden');
             document.getElementById('btn-finish-later')?.classList.add('profile-page-hidden');
             document.querySelector('.form-step:first-child > .card > .card-title')?.classList.add('profile-page-hidden');
+            // Commitment Type dropped from manual track and, per the founder,
+            // the upgrade-from-manual flow too (2026-12-22) -- .profile-review
+            // (with its Commitment Type select) is shared across this page and
+            // the manual combined view, so the manual-track-only hide elsewhere
+            // never reaches it here.
+            if (isManualTrack || isUpgradeFromManual) {
+                document.getElementById('commitment-select')?.closest('.form-group')?.classList.add('profile-page-hidden');
+            }
             document.getElementById('step-indicator').textContent = 'Step 2 of 2';
             document.querySelector('.header-section h1').textContent = detailsOnly ? 'Complete Profile Details' : 'Select Your Job Search Preferences';
             // Job search preferences is now the last step (right before
