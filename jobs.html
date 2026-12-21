@@ -993,7 +993,10 @@
                 const jobs = await fetchJobDetails(fresh);
                 deckJobs = deckJobs.concat(jobs);
                 const progressEl = document.getElementById('deck-progress');
-                if (progressEl && deckIndex < deckJobs.length) progressEl.textContent = `Job ${deckIndex + 1} of ${deckJobs.length}`;
+                // "of {deckJobs.length}" falsely read as "that's the whole pool" --
+                // deckJobs.length is just what's loaded locally so far, refilled in
+                // batches, never the true match count (founder 2026-12-21).
+                if (progressEl && deckIndex < deckJobs.length) progressEl.textContent = `Job ${deckIndex + 1}`;
             } catch (err) {
                 console.warn('Could not add refilled jobs:', err);
             }
@@ -1075,7 +1078,7 @@
                 return;
             }
 
-            if (progressEl) progressEl.textContent = `Job ${deckIndex + 1} of ${deckJobs.length}`;
+            if (progressEl) progressEl.textContent = `Job ${deckIndex + 1}`;
 
             const job = deckJobs[deckIndex];
             const company = escapeHtml(job.company_name || job.company || 'Company');
