@@ -1652,18 +1652,17 @@
         @keyframes gapPillPulse {
             0% { background: #FEF2F2; }
             35% { background: #ECFDF5; border-color: #A7F3D0; color: #047857; }
-            100% { background: #FFFBEB; }
+            100% { background: #FEF2F2; }
         }
         .swipe-card-gap-summary.gap-pill-pulse { animation: gapPillPulse 900ms ease; }
         .swipe-card-fit-tags-wrap.is-clearing { transition: opacity 0.4s ease, max-height 0.4s ease; opacity: 0; max-height: 0; overflow: hidden; }
-        /* Qualification gaps invite review; they are not an error or a failed state. */
         .swipe-card-gap-summary {
             display: inline-flex; align-items: center; gap: 0.35rem;
-            background: #FFFBEB; border: 1px solid #FDE68A; color: #A16207;
+            background: #FEF2F2; border: 1px solid #FECACA; color: #B91C1C;
             border-radius: 999px; padding: 0.3rem 0.7rem;
             font: inherit; font-size: 0.78rem; font-weight: 750; cursor: pointer;
         }
-        .swipe-card-gap-summary:hover { background: #FEF3C7; border-color: #FCD34D; }
+        .swipe-card-gap-summary:hover { background: #FEE2E2; border-color: #FCA5A5; }
         .swipe-card-tags-more { display: none; margin-top: 0.4rem; background: none; border: none; padding: 0; color: #DC2626; font-size: 0.78rem; font-weight: 800; cursor: pointer; }
         .swipe-card-fit-tags.is-clamped ~ .swipe-card-tags-more { display: inline-block; }
         /* Pinned via position:absolute at a fixed spot on the card, NOT part of
@@ -5533,7 +5532,7 @@
             if (scope === 'restricted') {
                 const list = Array.isArray(job.remote_geo_regions) ? job.remote_geo_regions.filter(Boolean) : [];
                 const regions = list.length > 3 ? `${list.slice(0, 3).join(', ')} + ${list.length - 3} more` : list.join(', ');
-                return `<div class="swipe-card-geo-badge geo-restricted">📍 Remote — ${escapeHtml(regions || 'Restricted')} only</div>`;
+                return `<div class="swipe-card-geo-badge geo-restricted">Remote — ${escapeHtml(regions || 'Restricted')} only</div>`;
             }
             return `<div class="swipe-card-geo-badge geo-unclear">❓ Remote scope unclear — check job description</div>`;
         }
