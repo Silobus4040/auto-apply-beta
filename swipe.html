@@ -6233,7 +6233,7 @@
                 return false;
             }
 
-            const isCopilotSwipe = decision === 'apply' && user.id === COPILOT_STAGING_USER_ID && copilotCurrentMode === 'copilot';
+            const isCopilotSwipe = decision === 'apply' && copilotCurrentMode === 'copilot';
             let openedPendingCopilot = false;
 
             if (decision === 'apply') {
@@ -8886,9 +8886,8 @@
         });
 
         // ---------------------------------------------------------
-        // Co-Pilot Live View (Staging: exec@leadscompass profile only)
+        // Co-Pilot Live View (open to all users)
         // ---------------------------------------------------------
-        const COPILOT_STAGING_USER_ID = 'b641e188-ee95-403c-b35c-9f91c7bca155';
         let copilotCurrentMode = null;
         let copilotCurrentSession = null;
         let copilotSavedSession = null;
@@ -8953,7 +8952,7 @@
 
         async function setupCopilotStaging(userId) {
             if (userId) syncIncompleteAppsBadgeFromDb(userId);
-            if (userId !== COPILOT_STAGING_USER_ID) return;
+            if (!userId) return;
             const modeTrigger = document.getElementById('apply-mode-dropdown-btn');
             const applyMainBtn = document.getElementById('apply-main-btn');
             if (modeTrigger) modeTrigger.style.display = 'inline-flex';
@@ -9234,7 +9233,7 @@
         }
 
         function requireApplyModeSelected() {
-            if (cachedUserId !== COPILOT_STAGING_USER_ID || copilotCurrentMode) return true;
+            if (!cachedUserId || copilotCurrentMode) return true;
             const menu = document.getElementById('apply-mode-dropdown');
             const nudge = document.getElementById('apply-mode-nudge');
             if (nudge) nudge.style.display = 'block';
@@ -9275,7 +9274,7 @@
         }
 
         async function setApplyMode(mode) {
-            if (!cachedUserId || cachedUserId !== COPILOT_STAGING_USER_ID) return;
+            if (!cachedUserId) return;
             copilotCurrentMode = mode;
             renderApplyModeButtons(mode);
             const menu = document.getElementById('apply-mode-dropdown');
