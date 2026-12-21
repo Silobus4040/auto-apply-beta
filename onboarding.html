@@ -641,7 +641,7 @@
                                 <p class="form-hint" id="currency-custom-hint" style="display: none;">Enter the standard 3-letter currency code (ISO 4217), e.g. ZAR, KES, GHS.</p>
                             </div>
                         </div>
-                        <p class="form-hint" style="margin-bottom: 1.5rem;">We only use this if it is a mandatory requirement in a form. Otherwise, we leave it blank to protect your negotiating power. Tip: Set this slightly below your target to avoid ATS budget filters.</p>
+                        <p class="form-hint" id="salary-currency-hint" style="margin-bottom: 1.5rem;">We only use this if it is a mandatory requirement in a form. Otherwise, we leave it blank to protect your negotiating power. Tip: Set this slightly below your target to avoid ATS budget filters.</p>
 
                         <div class="form-group">
                             <label>What industry do you work in? <span style="color: #DC2626;">*</span></label>
@@ -2522,8 +2522,11 @@
             // Manual-apply track: only Name + Phone are needed on this page --
             // target role(s)/workplace type are collected next on the Preferences
             // page (unaffected by this branch), and nothing else here applies to
-            // someone who's just going to apply themselves.
-            document.querySelector('.header-section h1').textContent = 'Just Your Name & Phone';
+            // someone who's just going to apply themselves. The visible heading
+            // here is form-step 2's own .card-title (NOT .header-section h1,
+            // which is always display:none -- setting that silently did nothing).
+            const cardTitle = document.querySelector('.form-step:last-child .card-title');
+            if (cardTitle) cardTitle.innerHTML = '<div class="num">2</div> Just Your Name & Phone';
             ['city', 'state', 'country', 'nationality', 'date-of-birth', 'linkedin',
              'portfolio', 'salary', 'target-currency', 'industry', 'notice-period', 'start-date']
                 .forEach((id) => {
@@ -2535,6 +2538,8 @@
                 });
             const eeo = document.getElementById('eeo-section');
             if (eeo) eeo.style.display = 'none';
+            const salaryHint = document.getElementById('salary-currency-hint');
+            if (salaryHint) salaryHint.style.display = 'none';
         }
 
         document.getElementById('btn-finish-later').addEventListener('click', async () => {
