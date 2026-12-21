@@ -1087,35 +1087,41 @@
                 categoryFieldWrap.appendChild(categorySelectWrapper);
 
                 const levelFieldWrap = document.createElement('div');
-                levelFieldWrap.style.cssText = 'flex:0 0 150px; min-width:150px;';
+                levelFieldWrap.style.cssText = 'flex:0 0 170px; min-width:170px;';
                 levelFieldWrap.appendChild(fieldLabel('Level'));
 
-                const selectWrapper = document.createElement('div');
-                selectWrapper.className = 'select-wrapper';
+                // Multiple levels allowed (founder 2026-12-21): someone open to
+                // "Mid Level" AND "Senior Level" for the same role shouldn't have
+                // to pick only one. Stored as the same comma-joined string shape
+                // experience_level_bucket already uses across role slots.
                 const levelSelect = document.createElement('select');
                 levelSelect.className = 'role-slot-level';
-                levelSelect.setAttribute('aria-label', 'Your level for this role');
-                // Starts empty (founder 2026-12-03): the user's pick drives matching and scoring,
-                // so it has to be a conscious choice, never a default.
-                const levelPlaceholder = document.createElement('option');
-                levelPlaceholder.value = ''; levelPlaceholder.text = 'Select level';
-                levelPlaceholder.disabled = true; levelPlaceholder.selected = true;
-                levelSelect.appendChild(levelPlaceholder);
+                levelSelect.multiple = true;
+                levelSelect.setAttribute('aria-label', 'Your level(s) for this role');
+                const selectedLevels = (slot.level || '').split(',').map((s) => s.trim()).filter(Boolean);
                 ['Entry Level', 'Mid Level', 'Senior Level', 'Executive'].forEach((l) => {
                     const opt = document.createElement('option');
                     opt.value = l; opt.text = l;
-                    if (l === slot.level) opt.selected = true;
+                    if (selectedLevels.includes(l)) opt.selected = true;
                     levelSelect.appendChild(opt);
                 });
-                levelSelect.addEventListener('change', () => {
-                    roleSlotState[idx].level = levelSelect.value;
-                    roleSlotState[idx].levelPicked = true;
-                    selectWrapper.classList.remove('field-error');
+                levelFieldWrap.appendChild(levelSelect);
+                const levelChoices = new Choices(levelSelect, {
+                    removeItemButton: true,
+                    placeholder: true,
+                    placeholderValue: 'Select level(s)',
+                    searchEnabled: false,
+                    closeDropdownOnSelect: false
+                });
+                function syncLevelFromSelect() {
+                    roleSlotState[idx].level = Array.from(levelSelect.selectedOptions).map((o) => o.value).join(', ');
+                    roleSlotState[idx].levelPicked = roleSlotState[idx].level.length > 0;
+                    levelSelect.closest('.choices')?.classList.remove('field-error');
                     levelSelect.classList.remove('field-error');
                     saveRoleSlotState();
-                });
-                selectWrapper.appendChild(levelSelect);
-                levelFieldWrap.appendChild(selectWrapper);
+                }
+                levelSelect.addEventListener('addItem', syncLevelFromSelect);
+                levelSelect.addEventListener('removeItem', syncLevelFromSelect);
 
                 topLine.appendChild(roleFieldWrap);
                 topLine.appendChild(categoryFieldWrap);
@@ -2645,8 +2651,8 @@
                 errorMsg.style.display = 'block';
                 const levelSelect = roleSlotsContainer.children[roleSlotState.indexOf(noLevelSlot)]?.querySelector('.role-slot-level');
                 levelSelect?.classList.add('field-error');
-                levelSelect?.closest('.select-wrapper')?.classList.add('field-error');
-                levelSelect?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                levelSelect?.closest('.choices')?.classList.add('field-error');
+                (levelSelect?.closest('.choices') || levelSelect)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 return;
             }
             const categories = filledSlots.map(s => s.categoryName).filter(Boolean);
