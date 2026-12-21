@@ -6824,6 +6824,17 @@
                 } catch (e) {
                     console.warn('Post-save deck cache invalidation error:', e);
                 }
+                // Ask match-pool-jobs to re-scan for newly-eligible jobs right now, synchronously,
+                // instead of waiting on its normal fire-and-forget top-up -- that path only runs
+                // when the deck buffer is already low, so a filter change alone would otherwise
+                // never surface new matches until the user swiped enough of their existing deck
+                // down. Awaited here so the reload below shows the real, current count.
+                try {
+                    btn.textContent = 'Checking for new matches...';
+                    await supabaseClient.functions.invoke('match-pool-jobs', { body: { forceRescan: true } });
+                } catch (e) {
+                    console.warn('Post-save forced rescan error (reload will still pick up the normal count):', e);
+                }
                 closeModal('settings-modal');
                 alert('Filters updated successfully!');
                 window.location.reload();
