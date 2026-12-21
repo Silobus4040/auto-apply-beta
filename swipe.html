@@ -6770,6 +6770,14 @@
             btn.disabled = true;
             try {
                 const { data: { user } } = await supabaseClient.auth.getUser();
+                if (!user) {
+                    // A network blip can make auth.getUser() resolve with no user instead of
+                    // throwing -- without this guard, every read below crashes on user.id with
+                    // a confusing "Cannot read properties of null" alert and the save silently
+                    // doesn't persist. Reproduced live: ERR_CONNECTION_CLOSED -> this exact crash.
+                    alert('Could not verify your session (connection issue). Please try saving again.');
+                    return;
+                }
                 const city = (document.getElementById('set-city')?.value || '').trim();
                 const state = (document.getElementById('set-state')?.value || '').trim();
                 const country = (document.getElementById('set-countries')?.value || '').trim();
