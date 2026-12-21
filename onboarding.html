@@ -1125,7 +1125,15 @@
 
                 topLine.appendChild(roleFieldWrap);
                 topLine.appendChild(categoryFieldWrap);
-                topLine.appendChild(levelFieldWrap);
+
+                // Level sits on its own line below Role Title/Career Field (founder
+                // 2026-12-21: "+ Add Another Role" should sit above Level, inside
+                // this role's own box -- see updateAddRoleSlotButton(), which moves
+                // the single global button here, right before .role-slot-level-line).
+                const levelLine = document.createElement('div');
+                levelLine.className = 'role-slot-level-line';
+                levelLine.style.cssText = 'margin-top:0.75rem;';
+                levelLine.appendChild(levelFieldWrap);
 
                 if (roleSlotState.length > 1) {
                     const removeBtn = document.createElement('button');
@@ -1142,6 +1150,7 @@
                 }
 
                 row.appendChild(topLine);
+                row.appendChild(levelLine);
 
                 // Small status line for transient messages ("Checking...", "pick a role below"),
                 // never a second competing category control -- the dropdown above is the one
@@ -1243,6 +1252,17 @@
             const atMax = roleSlotState.length >= ROLE_SLOT_MAX;
             btn.disabled = atMax;
             btn.textContent = atMax ? `Maximum ${ROLE_SLOT_MAX} roles reached` : '+ Add Another Role';
+            // Founder 2026-12-21: this single global button lives inside the LAST
+            // role slot's own box, above its Level line -- renderRoleSlots() just
+            // rebuilt every row from scratch, so re-home it there each time.
+            const rows = roleSlotsContainer.children;
+            const lastRow = rows[rows.length - 1];
+            const levelLine = lastRow?.querySelector('.role-slot-level-line');
+            if (lastRow && levelLine) {
+                lastRow.insertBefore(btn, levelLine);
+            } else if (lastRow) {
+                lastRow.appendChild(btn);
+            }
         }
 
         function addRoleSlot() {
