@@ -2376,6 +2376,10 @@
         </div>
     </div>
 
+    <!-- Save-filters status toast: shows the save confirmed right away, with the slower
+         background rescan status reported here instead of blocking the Save button/modal. -->
+    <div id="save-filters-toast" style="display:none; position:fixed; top:1rem; left:50%; transform:translateX(-50%); z-index:9999; background:var(--secondary); color:#fff; font-weight:700; padding:0.85rem 1.5rem; border-radius:8px; box-shadow:0 4px 16px rgba(0,0,0,0.2); max-width:90vw; text-align:center;"></div>
+
     <!-- Inbox Connection Modal -->
     <div class="modal-overlay" id="settings-modal">
         <div class="desc-modal" style="max-width: 600px; padding: 2.5rem 2.5rem 1.5rem;">
@@ -6264,7 +6268,7 @@
                 return false;
             }
 
-            const isCopilotSwipe = decision === 'apply' && user.id === COPILOT_STAGING_USER_ID && copilotCurrentMode === 'copilot';
+            const isCopilotSwipe = decision === 'apply' && copilotCurrentMode === 'copilot';
             let openedPendingCopilot = false;
 
             if (decision === 'apply') {
@@ -6800,11 +6804,31 @@
             document.getElementById('settings-modal').classList.add('active');
         }
 
+        function showSaveToast(text) {
+            const el = document.getElementById('save-filters-toast');
+            if (!el) return;
+            el.textContent = text;
+            el.style.display = 'block';
+        }
+        function hideSaveToast() {
+            const el = document.getElementById('save-filters-toast');
+            if (el) el.style.display = 'none';
+        }
+
         async function saveSettings() {
             const btn = document.getElementById('save-settings-btn');
             btn.disabled = true;
             try {
                 const { data: { user } } = await supabaseClient.auth.getUser();
+                if (!user) {
+                    // A network blip can make auth.getUser() resolve with no user instead of
+                    // throwing -- without this guard, every read below crashes on user.id with
+                    // a confusing "Cannot read properties of null" alert and the save silently
+                    // doesn't persist. Reproduced live: ERR_CONNECTION_CLOSED -> this exact crash.
+                    alert('Could not verify your session (connection issue). Please try saving again.');
+                    btn.disabled = false;
+                    return;
+                }
                 const city = (document.getElementById('set-city')?.value || '').trim();
                 const state = (document.getElementById('set-state')?.value || '').trim();
                 const country = (document.getElementById('set-countries')?.value || '').trim();
@@ -6858,12 +6882,26 @@
                 } catch (e) {
                     console.warn('Post-save deck cache invalidation error:', e);
                 }
+                // The actual save is done and persisted at this point -- confirm it to the user
+                // immediately and close the modal, instead of making them watch the Save button
+                // sit on "Checking for new matches..." for several seconds. The rescan below is
+                // slow (it runs the full eligibility check against the new filters), so it keeps
+                // going in the background with its own status toast; we still await it before
+                // reloading so the reload shows the real, current count and not a stale one.
+                btn.disabled = false;
                 closeModal('settings-modal');
-                alert('Filters updated successfully!');
-                window.location.reload();
+                showSaveToast('Filters saved — refreshing your matches...');
+                try {
+                    await supabaseClient.functions.invoke('match-pool-jobs', { body: { forceRescan: true } });
+                    showSaveToast('Matches updated!');
+                } catch (e) {
+                    console.warn('Post-save forced rescan error (reload will still pick up the normal count):', e);
+                    showSaveToast('Matches updated!');
+                }
+                setTimeout(() => { window.location.reload(); }, 600);
             } catch (err) {
+                hideSaveToast();
                 alert('Error saving filters: ' + err.message);
-            } finally {
                 btn.disabled = false;
             }
         }
@@ -8883,9 +8921,8 @@
         });
 
         // ---------------------------------------------------------
-        // Co-Pilot Live View (Staging: exec@leadscompass profile only)
+        // Co-Pilot Live View (open to all users)
         // ---------------------------------------------------------
-        const COPILOT_STAGING_USER_ID = 'b641e188-ee95-403c-b35c-9f91c7bca155';
         let copilotCurrentMode = null;
         let copilotCurrentSession = null;
         let copilotSavedSession = null;
@@ -8950,7 +8987,7 @@
 
         async function setupCopilotStaging(userId) {
             if (userId) syncIncompleteAppsBadgeFromDb(userId);
-            if (userId !== COPILOT_STAGING_USER_ID) return;
+            if (!userId) return;
             document.querySelectorAll('.apply-mode-dropdown-btn').forEach(b => b.style.display = 'inline-flex');
             const applyMainBtn = document.getElementById('apply-main-btn');
             if (applyMainBtn) applyMainBtn.classList.add('has-mode-dropdown');
@@ -9227,7 +9264,7 @@
         }
 
         function requireApplyModeSelected() {
-            if (cachedUserId !== COPILOT_STAGING_USER_ID || copilotCurrentMode) return true;
+            if (!cachedUserId || copilotCurrentMode) return true;
             document.querySelectorAll('.apply-mode-nudge').forEach(el => el.style.display = 'block');
             document.querySelectorAll('.apply-mode-dropdown').forEach(el => el.style.display = 'block');
             return false;
@@ -9263,7 +9300,7 @@
         }
 
         async function setApplyMode(mode) {
-            if (!cachedUserId || cachedUserId !== COPILOT_STAGING_USER_ID) return;
+            if (!cachedUserId) return;
             copilotCurrentMode = mode;
             renderApplyModeButtons(mode);
             document.querySelectorAll('.apply-mode-dropdown').forEach(el => el.style.display = 'none');
