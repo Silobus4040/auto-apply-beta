@@ -813,6 +813,14 @@
         const profileOnly = stepParam === 'profile';
         const detailsOnly = stepParam === 'details';
         const profileMode = profileOnly || detailsOnly;
+        // Manual-apply track (2026-12-21): clicking "Continue without a resume for
+        // now" means this user just wants to browse Free Job Deck and apply
+        // themselves -- Name + Phone + target role(s)/workplace type only, no
+        // resume and no Auto-Apply compliance fields. Persisted in localStorage
+        // (not just the URL) so it survives every later redirect/reload in this flow.
+        const isManualTrack = new URLSearchParams(window.location.search).get('track') === 'manual'
+            || localStorage.getItem('onb_track') === 'manual';
+        if (isManualTrack) localStorage.setItem('onb_track', 'manual');
 
         let currentUserId = null;
         let currentUserEmail = null;
@@ -2510,11 +2518,30 @@
             }
         }
 
+        if (isManualTrack && detailsOnly) {
+            // Manual-apply track: only Name + Phone are needed on this page --
+            // target role(s)/workplace type are collected next on the Preferences
+            // page (unaffected by this branch), and nothing else here applies to
+            // someone who's just going to apply themselves.
+            document.querySelector('.header-section h1').textContent = 'Just Your Name & Phone';
+            ['city', 'state', 'country', 'nationality', 'date-of-birth', 'linkedin',
+             'portfolio', 'salary', 'target-currency', 'industry', 'notice-period', 'start-date']
+                .forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    el.removeAttribute('required');
+                    const group = el.closest('.form-group');
+                    if (group) group.style.display = 'none';
+                });
+            const eeo = document.getElementById('eeo-section');
+            if (eeo) eeo.style.display = 'none';
+        }
+
         document.getElementById('btn-finish-later').addEventListener('click', async () => {
-            // Let users continue filling the profile without a resume, but keep
-            // onboarding incomplete. The final submit validation still requires a
-            // resume before activation or applications are allowed.
-            window.location.href = 'onboarding.html?step=details';
+            // This link is the fork into the minimal manual-apply (Free Job Deck)
+            // signup -- see isManualTrack above.
+            localStorage.setItem('onb_track', 'manual');
+            window.location.href = 'onboarding.html?step=details&track=manual';
         });
 
         btnNext.addEventListener('click', async () => {
@@ -2627,7 +2654,7 @@
 
         btnBack.addEventListener('click', () => {
             if (profileOnly) {
-                window.location.href = 'onboarding.html?step=details';
+                window.location.href = isManualTrack ? 'onboarding.html?step=details&track=manual' : 'onboarding.html?step=details';
                 return;
             }
             if (detailsOnly) {
@@ -2677,7 +2704,13 @@
         }
 
         function validateStep2RequiredFields() {
-            const requiredFields = [
+            const requiredFields = isManualTrack
+                ? [
+                    { id: 'first-name', label: 'First Name' },
+                    { id: 'phone-code', label: 'Country Code' },
+                    { id: 'phone', label: 'Phone Number' }
+                ]
+                : [
                 { id: 'first-name', label: 'First Name' },
                 { id: 'city', label: 'City' },
                 { id: 'state', label: 'State' },
@@ -2756,7 +2789,7 @@
             errorMsg.style.display = 'none';
 
             const resumeUrl = localStorage.getItem('onb_resume_url');
-            if (!resumeUrl) {
+            if (!isManualTrack && !resumeUrl) {
                 errorMsg.textContent = "Resume not found. Please go back and upload your resume.";
                 errorMsg.style.display = 'block';
                 return;
@@ -2766,7 +2799,7 @@
                 return;
             }
 
-            window.location.href = 'onboarding.html?step=profile';
+            window.location.href = isManualTrack ? 'onboarding.html?step=profile&track=manual' : 'onboarding.html?step=profile';
         });
 
         // Final "Complete Setup" action -- runs from the job search
@@ -2777,7 +2810,7 @@
             errorMsg.style.display = 'none';
 
             const resumeUrl = localStorage.getItem('onb_resume_url');
-            if (!resumeUrl) {
+            if (!isManualTrack && !resumeUrl) {
                 errorMsg.textContent = "Resume not found. Please go back and upload your resume.";
                 errorMsg.style.display = 'block';
                 return;
@@ -2786,7 +2819,7 @@
             if (!validateStep2RequiredFields()) {
                 if (profileOnly) {
                     errorMsg.textContent = "Some required profile details are missing. Please complete all fields.";
-                    setTimeout(() => { window.location.href = 'onboarding.html?step=details'; }, 1500);
+                    setTimeout(() => { window.location.href = isManualTrack ? 'onboarding.html?step=details&track=manual' : 'onboarding.html?step=details'; }, 1500);
                 }
                 return;
             }
@@ -2971,7 +3004,7 @@
                 Object.keys(localStorage).forEach(key => { if (key.startsWith('onb_')) localStorage.removeItem(key); });
 
                 loadingText.textContent = "Setup Complete!";
-                setTimeout(() => { window.location.href = 'dashboard.html'; }, 1000);
+                setTimeout(() => { window.location.href = isManualTrack ? 'jobs.html' : 'dashboard.html'; }, 1000);
 
             } catch (err) {
                 loadingOverlay.classList.remove('active');
