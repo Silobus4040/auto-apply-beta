@@ -983,14 +983,30 @@
                 row.style.cssText = 'display:flex; flex-direction:column; gap:0.35rem; padding:0.6rem; border:1px solid rgba(0,0,0,0.08); border-radius:10px;';
 
                 const topLine = document.createElement('div');
-                topLine.style.cssText = 'display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center; width:100%;';
+                topLine.style.cssText = 'display:flex; flex-wrap:wrap; gap:0.75rem; align-items:flex-start; width:100%;';
+
+                // Small uppercase label above each control (founder 2026-12-21: the
+                // role input and category dropdown had no visible labels, just
+                // placeholder/"No match yet" text that vanishes once filled in,
+                // which read as unlabeled).
+                function fieldLabel(text) {
+                    const lbl = document.createElement('div');
+                    lbl.textContent = text;
+                    lbl.style.cssText = 'font-size:0.7rem; font-weight:700; color:#71717A; text-transform:uppercase; letter-spacing:0.03em; margin-bottom:0.3rem;';
+                    return lbl;
+                }
+
+                const roleFieldWrap = document.createElement('div');
+                roleFieldWrap.style.cssText = 'flex:1 1 220px; min-width:0;';
+                roleFieldWrap.appendChild(fieldLabel('Role Title'));
 
                 const roleInput = document.createElement('input');
                 roleInput.type = 'text';
                 roleInput.className = 'role-slot-input';
                 roleInput.placeholder = 'e.g. Business Development Manager';
-                roleInput.style.cssText = 'flex:1 1 220px; min-width:0;';
+                roleInput.style.cssText = 'width:100%; min-width:0;';
                 roleInput.value = slot.text || '';
+                roleFieldWrap.appendChild(roleInput);
 
                 // ONE category control, not two (founder correction 2026-10-17: the auto-detected
                 // category display and the manual-override picker were two separate competing
@@ -999,9 +1015,12 @@
                 // that chooses a wrong one is their business, they're not kids." Picking a
                 // category here lists that category's real roles as chips; the user still
                 // confirms one real role, so std_role_id stays the one source of truth.
+                const categoryFieldWrap = document.createElement('div');
+                categoryFieldWrap.style.cssText = 'flex:1 1 170px; min-width:170px;';
+                categoryFieldWrap.appendChild(fieldLabel('Career Field'));
+
                 const categorySelectWrapper = document.createElement('div');
                 categorySelectWrapper.className = 'select-wrapper';
-                categorySelectWrapper.style.cssText = 'flex:1 1 170px; min-width:170px;';
                 const categorySelect = document.createElement('select');
                 categorySelect.className = 'role-slot-category-select';
                 function populateCategorySelect() {
@@ -1059,10 +1078,14 @@
                     renderFamilyChips(fam, `Matched “${typed}” to “${best.name}” — pick another role below if that is not right.`);
                 });
                 categorySelectWrapper.appendChild(categorySelect);
+                categoryFieldWrap.appendChild(categorySelectWrapper);
+
+                const levelFieldWrap = document.createElement('div');
+                levelFieldWrap.style.cssText = 'flex:0 0 150px; min-width:150px;';
+                levelFieldWrap.appendChild(fieldLabel('Level'));
 
                 const selectWrapper = document.createElement('div');
                 selectWrapper.className = 'select-wrapper';
-                selectWrapper.style.cssText = 'flex:0 0 150px; min-width:150px;';
                 const levelSelect = document.createElement('select');
                 levelSelect.className = 'role-slot-level';
                 levelSelect.setAttribute('aria-label', 'Your level for this role');
@@ -1087,9 +1110,9 @@
                 });
                 selectWrapper.appendChild(levelSelect);
 
-                topLine.appendChild(roleInput);
-                topLine.appendChild(categorySelectWrapper);
-                topLine.appendChild(selectWrapper);
+                topLine.appendChild(roleFieldWrap);
+                topLine.appendChild(categoryFieldWrap);
+                topLine.appendChild(levelFieldWrap);
 
                 if (roleSlotState.length > 1) {
                     const removeBtn = document.createElement('button');
@@ -2540,6 +2563,9 @@
                 profileReview.insertBefore(phoneGroup, targetRolesGroup);
             }
             document.getElementById('linkedin')?.closest('.form-group')?.style.setProperty('display', 'none');
+            // Commitment Type dropped from the manual track (founder 2026-12-21) --
+            // optional anyway, and one less thing to decide on this page.
+            document.getElementById('commitment-select')?.closest('.form-group')?.style.setProperty('display', 'none');
 
             profileReview?.classList.add('is-visible');
             if (btnNext) btnNext.innerHTML = 'Complete Setup &rarr;';
