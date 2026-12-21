@@ -4743,6 +4743,7 @@
         let lastSwipeNotSent = false; // the last swipe failed to send: a fault, not the credit limit
         let lastPendingAssignedCount = null;
         let emptyStatePollTimer = null;
+        let visibleScorePollTimer = null;
         const pendingSkillWrites = new Map();
         const SWIPE_WEBHOOK_URL = 'https://n8n.leadscompass.ai/webhook/swipe-apply';
         const CONFIRM_SKILL_WEBHOOK_URL = 'https://n8n.leadscompass.ai/webhook/confirm-job-skill';
@@ -5079,6 +5080,58 @@
                 emptyStatePollTimer = null;
             }
         }
+
+        // Keeps an already-visible "Scoring your fit..." card in sync once the score lands,
+        // without re-arming match-pool-jobs's own scoring-batch-claim check on a timer --
+        // that check is deliberately swipe-driven (see refreshDeckSilently/finishSwipe), and a
+        // passive tab re-triggering it every 6s would spend AI scoring budget on a session
+        // nobody is actually engaging with (the exact flood pattern fixed in Run 200 /
+        // SCORE_BATCH_COOLDOWN_MS, just at a slower, still-wasteful-for-an-idle-tab rate).
+        // This only ever reads job_fit_scores directly (RLS: user_id = auth.uid()) -- it has
+        // no path to claim or trigger new scoring work.
+        async function pollVisibleScoresOnly() {
+            const ids = pooledJobs.slice(pooledJobIndex, pooledJobIndex + 3)
+                .filter(j => j && !j.is_social && (j.fit_score === null || j.fit_score === undefined))
+                .map(j => j.id);
+            if (!ids.length || !cachedUserId) { stopVisibleScorePoll(); return; }
+            try {
+                const { data, error } = await supabaseClient
+                    .from('job_fit_scores')
+                    .select('job_pool_id, fit_score, reason, missing_skills')
+                    .eq('user_id', cachedUserId)
+                    .in('job_pool_id', ids);
+                if (error || !Array.isArray(data)) return;
+                let updatedAny = false;
+                for (const row of data) {
+                    if (row.fit_score === null || row.fit_score === undefined) continue;
+                    const job = pooledJobs.find(j => j.id === row.job_pool_id);
+                    if (job && (job.fit_score === null || job.fit_score === undefined)) {
+                        job.fit_score = row.fit_score;
+                        job.fit_reason = row.reason;
+                        job.fit_missing_skills = row.missing_skills;
+                        updatedAny = true;
+                    }
+                }
+                if (updatedAny) {
+                    if (cachedUserId) cacheDeckJobs(cachedUserId, pooledJobs, pooledJobIndex);
+                    renderSwipeStack();
+                }
+            } catch (err) {
+                console.error('pollVisibleScoresOnly failed', err);
+            }
+        }
+        function startVisibleScorePollIfNeeded(needed) {
+            if (!needed) { stopVisibleScorePoll(); return; }
+            if (visibleScorePollTimer) return;
+            visibleScorePollTimer = setInterval(pollVisibleScoresOnly, 6000);
+        }
+        function stopVisibleScorePoll() {
+            if (visibleScorePollTimer) {
+                clearInterval(visibleScorePollTimer);
+                visibleScorePollTimer = null;
+            }
+        }
+
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible' && !HIRING_MODE && cachedUserId) {
                 refreshDeckSilently();
@@ -5746,7 +5799,18 @@
                 }
                 return;
             }
-            stopEmptyStatePoll();
+            // A card can already be on screen with fit_score still null (job_gate_v3
+            // lets it into the deck before the background scorer reaches it -- see
+            // buildFitScoreBadge). Realtime can't tell us when that resolves (job_fit_scores
+            // isn't in any publication, so postgres_changes on it never fires). Poll the
+            // score table directly (read-only, RLS-scoped to this user) rather than
+            // refreshDeckSilently/match-pool-jobs -- that endpoint also re-checks whether to
+            // claim a new AI scoring batch, so calling it on a timer for a passive tab (nobody
+            // swiping) would keep spending scoring budget on a session that may be abandoned.
+            // Swiping still drives the actual scoring cadence via refreshDeckSilently below.
+            const anyVisibleUnscored = pooledJobs.slice(pooledJobIndex, pooledJobIndex + 3)
+                .some(j => j && !j.is_social && (j.fit_score === null || j.fit_score === undefined));
+            startVisibleScorePollIfNeeded(anyVisibleUnscored);
 
             // Render up to 3 cards stacked, current one on top and interactive.
             const visible = pooledJobs.slice(pooledJobIndex, pooledJobIndex + 3).reverse();
