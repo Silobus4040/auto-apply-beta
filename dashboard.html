@@ -861,6 +861,13 @@
         }
         .sidebar-nav-item:hover { background: rgba(0,0,0,0.05); color: var(--text-heading); }
         [data-theme="dark"] .sidebar-nav-item:hover { background: rgba(255,255,255,0.05); }
+        .auto-apply-switch { position: relative; display: inline-block; width: 38px; height: 22px; flex-shrink: 0; }
+        .auto-apply-switch input { opacity: 0; width: 0; height: 0; }
+        .auto-apply-switch-track { position: absolute; cursor: pointer; inset: 0; background: #d4d4d8; border-radius: 999px; transition: background 0.2s; }
+        .auto-apply-switch-track::before { content: ""; position: absolute; height: 16px; width: 16px; left: 3px; top: 3px; background: #ffffff; border-radius: 50%; transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+        .auto-apply-switch input:checked + .auto-apply-switch-track { background: linear-gradient(135deg, #D4FF33, #00FFCC); }
+        .auto-apply-switch input:checked + .auto-apply-switch-track::before { transform: translateX(16px); }
+        .auto-apply-switch input:disabled + .auto-apply-switch-track { cursor: default; opacity: 0.6; }
         .sidebar-section-label { font-size: 0.72rem; font-weight: 700; color: #a1a1aa; padding: 0.5rem 0.75rem 0.25rem; margin-top: 0.25rem; }
         [data-theme="dark"] .sidebar-section-label { color: #71717a; }
         .sidebar-cluster { display: flex; flex-direction: column; gap: 0.15rem; margin-top: 0.5rem; margin-bottom: 0.6rem; padding-top: 0.5rem; padding-bottom: 0.6rem; border-top: 1px solid rgba(0,0,0,0.12); border-bottom: 1px solid rgba(0,0,0,0.12); }
@@ -2024,12 +2031,19 @@
                     </div>
                     <span style="font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: #00FFCC; color: #000000;">+20</span>
                 </button>
-                <button class="sidebar-nav-item" id="sidebar-push-alerts-btn" onclick="if(window.rrOpenPushSetup) window.rrOpenPushSetup(); if(window.innerWidth<=768) toggleSidebar();" style="display: none; align-items: center; justify-content: space-between; width: 100%;">
-                    <div style="display: flex; align-items: center; gap: 0.75rem;">
-                        <i data-lucide="bell" class="sidebar-nav-icon"></i> Phone Alerts
+                <div class="sidebar-nav-item" id="sidebar-push-alerts-btn" style="display: none; align-items: center; justify-content: space-between; width: 100%; cursor: default;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; min-width: 0;">
+                        <i data-lucide="bell" class="sidebar-nav-icon"></i>
+                        <div style="display: flex; flex-direction: column; gap: 0.1rem; min-width: 0;">
+                            <span>Phone Alerts</span>
+                            <span id="sidebar-push-alerts-caption" style="font-size: 0.72rem; font-weight: 500; color: #a1a1aa;">Get New Job Alerts</span>
+                        </div>
                     </div>
-                    <span id="sidebar-push-alerts-pill" style="font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: #00FFCC; color: #000000;">Off</span>
-                </button>
+                    <label class="auto-apply-switch" style="flex-shrink: 0;">
+                        <input type="checkbox" id="sidebar-push-alerts-toggle" onclick="event.preventDefault(); if(window.rrOpenPushSetup) window.rrOpenPushSetup(); if(window.innerWidth<=768) toggleSidebar();">
+                        <span class="auto-apply-switch-track"></span>
+                    </label>
+                </div>
                 <button class="sidebar-nav-item sidebar-nav-logout" onclick="logout()">
                     <div class="sidebar-account-avatar" id="sidebar-account-avatar"></div>
                     Log Out

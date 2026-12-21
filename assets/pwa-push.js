@@ -624,16 +624,14 @@
 
     function updateSidebarAlertButton() {
         const btn = document.getElementById('sidebar-push-alerts-btn');
-        const pill = document.getElementById('sidebar-push-alerts-pill');
+        const toggle = document.getElementById('sidebar-push-alerts-toggle');
+        const caption = document.getElementById('sidebar-push-alerts-caption');
         if (!btn) return;
 
         if (isIos() && !isStandalone()) {
             btn.style.display = 'flex';
-            if (pill) {
-                pill.textContent = 'Install';
-                pill.style.background = '#FEF3C7';
-                pill.style.color = '#92400E';
-            }
+            if (toggle) { toggle.checked = false; toggle.disabled = true; }
+            if (caption) caption.textContent = 'Install the app to enable';
             return;
         }
 
@@ -644,20 +642,15 @@
 
         btn.style.display = 'flex';
         const perm = Notification.permission;
-        if (pill) {
-            if (perm === 'granted') {
-                pill.textContent = 'On';
-                pill.style.background = '#E6FBF6';
-                pill.style.color = '#0F766E';
-            } else if (perm === 'denied') {
-                pill.textContent = 'Blocked';
-                pill.style.background = '#FEE2E2';
-                pill.style.color = '#991B1B';
-            } else {
-                pill.textContent = 'Off';
-                pill.style.background = '#00FFCC';
-                pill.style.color = '#000000';
-            }
+        if (perm === 'granted') {
+            if (toggle) { toggle.checked = true; toggle.disabled = false; }
+            if (caption) caption.textContent = 'Get New Job Alerts';
+        } else if (perm === 'denied') {
+            if (toggle) { toggle.checked = false; toggle.disabled = true; }
+            if (caption) caption.textContent = 'Blocked — enable in browser settings';
+        } else {
+            if (toggle) { toggle.checked = false; toggle.disabled = false; }
+            if (caption) caption.textContent = 'Get New Job Alerts';
         }
     }
 
