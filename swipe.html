@@ -189,6 +189,10 @@
         .auto-apply-switch input:checked + .auto-apply-switch-track { background: linear-gradient(135deg, #D4FF33, #00FFCC); }
         .auto-apply-switch input:checked + .auto-apply-switch-track::before { transform: translateX(16px); }
 
+        /* Mode switcher: desktop uses the header-row version, mobile uses the
+           one attached to Apply (see #copilot-mode-bar-desktop mobile override). */
+        @media (min-width: 769px) { #copilot-mode-bar-mobile { display: none !important; } }
+
         /* Stats Bar */
         .stats-bar { display: flex; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap; }
         .stat { display: flex; align-items: baseline; gap: 0.6rem; background: var(--surface-color); border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem 1.75rem; min-width: 160px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); flex: 1; }
@@ -815,6 +819,10 @@
             /* Job Deck on mobile: Dynamic 100dvh flex layout auto-fits any phone screen size */
             #stats-bar { display: none !important; }
             .page-header { display: none; }
+            /* Mode switcher lives in the (hidden-on-mobile) header row on desktop;
+               mobile keeps the per-card version attached to Apply instead. */
+            #copilot-mode-bar-desktop { display: none !important; }
+            #apply-main-btn.has-mode-dropdown { border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important; }
             #swipe-deck-section { display: flex !important; flex-direction: column !important; flex: 1 1 auto !important; min-height: 0 !important; height: 100% !important; margin-bottom: 0 !important; max-width: 500px; width: 100%; margin-left: auto; margin-right: auto; }
             .swipe-stack { position: relative !important; flex: 1 1 auto !important; min-height: 0 !important; height: 100% !important; max-height: none !important; overflow: hidden !important; }
             .swipe-actions {
@@ -2170,9 +2178,36 @@
         <!-- Sits right-aligned directly under the Offer card (the last/
              rightmost stat), credit balance stays up in the header. Rejected
              applications are still trackable via the status dropdown below,
-             just not surfaced as a top-line dashboard stat. -->
+             just not surfaced as a top-line dashboard stat.
+             On desktop this row also hosts the Auto-Pilot/Co-Pilot mode
+             switcher -- it's hidden on mobile (see #copilot-mode-bar-desktop
+             media rule below), where the per-card version next to Apply is
+             used instead, since the mobile header has no spare room for it. -->
         <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem;">
             <button type="button" id="copilot-resume-pill" onclick="openLatestSavedCopilot()" style="display: none; border: 1px solid #059669; background: #ecfdf5; color: #047857; border-radius: 999px; padding: 0.3rem 0.75rem; font-size: 0.75rem; font-weight: 700; cursor: pointer;">▶ Continue Application</button>
+            <div id="copilot-mode-bar-desktop" class="copilot-mode-bar" style="position: relative;">
+                <button type="button" class="apply-mode-dropdown-btn" onclick="toggleApplyModeDropdown(event)" title="Choose Apply Mode" aria-label="Choose Apply Mode" style="display:none;align-items:center;justify-content:center;gap:0.35rem;border:1px solid #059669;background:#ecfdf5;color:#047857;border-radius:999px;padding:0.4rem 1rem;font-size:0.78rem;font-weight:800;cursor:pointer;">
+                    <span class="apply-mode-active-label" style="font-size:0.78rem;font-weight:800;"></span>
+                    <span style="font-size:0.72rem;line-height:1;">▾</span>
+                </button>
+                <div class="apply-mode-dropdown" style="display:none;position:absolute;top:calc(100% + 10px);right:0;width:min(320px, calc(100vw - 2rem));background:#fff;border:1px solid #e4e4e7;border-radius:16px;padding:0.5rem;box-shadow:0 14px 36px rgba(0,0,0,0.16);z-index:200;text-align:left;">
+                    <div class="apply-mode-nudge" style="display:none;font-size:0.74rem;font-weight:700;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:0.45rem 0.65rem;margin-bottom:0.45rem;">Choose how Rover should apply before continuing:</div>
+                    <button type="button" class="mode-btn-autopilot" onclick="setApplyMode('autopilot')" style="width:100%;text-align:left;border:1px solid #e4e4e7;border-radius:11px;padding:0.65rem 0.75rem;background:#fff;cursor:pointer;margin-bottom:0.4rem;display:block;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.8rem;font-weight:800;color:#18181b;margin-bottom:0.15rem;">
+                            <span>Auto-Pilot</span>
+                            <span class="mode-check-autopilot" style="font-size:0.75rem;color:#059669;display:none;">✓ Active</span>
+                        </div>
+                        <div style="font-size:0.75rem;line-height:1.38;color:#52525b;">Rover fills and submits applications automatically for you.</div>
+                    </button>
+                    <button type="button" class="mode-btn-copilot" onclick="setApplyMode('copilot')" style="width:100%;text-align:left;border:1px solid #e4e4e7;border-radius:11px;padding:0.65rem 0.75rem;background:#fff;cursor:pointer;display:block;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.8rem;font-weight:800;color:#047857;margin-bottom:0.15rem;">
+                            <span>Co-Pilot</span>
+                            <span class="mode-check-copilot" style="font-size:0.75rem;color:#059669;display:none;">✓ Active</span>
+                        </div>
+                        <div style="font-size:0.75rem;line-height:1.38;color:#52525b;">Watch Rover fill your application live. You can pause to edit, review all answers, and submit yourself.</div>
+                    </button>
+                </div>
+            </div>
         </div>
 
         <!-- Swipe Deck (pre-scraped job pool). Facebook leads are cards in this
@@ -2181,27 +2216,27 @@
             <div class="swipe-stack" id="swipe-stack"></div>
             <div class="swipe-actions">
                 <button class="swipe-btn pass" onclick="swipeCurrentCard('skip')" title="Decline"><i data-lucide="x" class="swipe-btn-icon"></i> Decline</button>
-                <div id="copilot-mode-bar" style="position: relative; width: 100%; min-width: 0;">
+                <div id="copilot-mode-bar-mobile" class="copilot-mode-bar" style="position: relative; width: 100%; min-width: 0;">
                     <div style="display:flex;align-items:stretch;width:100%;">
                         <button class="swipe-btn apply" id="apply-main-btn" onclick="swipeCurrentCard('apply')" title="Apply" style="flex:1;min-width:0;display:inline-flex;align-items:center;justify-content:center;"><i data-lucide="check" class="swipe-btn-icon"></i> Apply</button>
-                        <button type="button" id="apply-mode-dropdown-btn" onclick="toggleApplyModeDropdown(event)" title="Choose Apply Mode" aria-label="Choose Apply Mode" style="display:none;align-items:center;justify-content:center;gap:0.2rem;border:none;border-left:1px solid rgba(255,255,255,0.35);background:#059669;color:#fff;border-radius:0 999px 999px 0;padding:0 0.7rem;font-size:0.78rem;font-weight:800;cursor:pointer;flex-shrink:0;">
-                            <span id="apply-mode-active-label" style="font-size:0.68rem;font-weight:700;opacity:0.95;"></span>
+                        <button type="button" class="apply-mode-dropdown-btn" onclick="toggleApplyModeDropdown(event)" title="Choose Apply Mode" aria-label="Choose Apply Mode" style="display:none;align-items:center;justify-content:center;gap:0.2rem;border:none;border-left:1px solid rgba(255,255,255,0.35);background:#059669;color:#fff;border-radius:0 999px 999px 0;padding:0 0.7rem;font-size:0.78rem;font-weight:800;cursor:pointer;flex-shrink:0;">
+                            <span class="apply-mode-active-label" style="font-size:0.68rem;font-weight:700;opacity:0.95;"></span>
                             <span style="font-size:0.72rem;line-height:1;">▾</span>
                         </button>
                     </div>
-                    <div id="apply-mode-dropdown" style="display:none;position:absolute;bottom:calc(100% + 10px);right:0;width:min(320px, calc(100vw - 2rem));background:#fff;border:1px solid #e4e4e7;border-radius:16px;padding:0.5rem;box-shadow:0 14px 36px rgba(0,0,0,0.16);z-index:200;text-align:left;">
-                        <div id="apply-mode-nudge" style="display:none;font-size:0.74rem;font-weight:700;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:0.45rem 0.65rem;margin-bottom:0.45rem;">Choose how Rover should apply before continuing:</div>
-                        <button type="button" id="mode-btn-autopilot" onclick="setApplyMode('autopilot')" style="width:100%;text-align:left;border:1px solid #e4e4e7;border-radius:11px;padding:0.65rem 0.75rem;background:#fff;cursor:pointer;margin-bottom:0.4rem;display:block;">
+                    <div class="apply-mode-dropdown" style="display:none;position:absolute;bottom:calc(100% + 10px);right:0;width:min(320px, calc(100vw - 2rem));background:#fff;border:1px solid #e4e4e7;border-radius:16px;padding:0.5rem;box-shadow:0 14px 36px rgba(0,0,0,0.16);z-index:200;text-align:left;">
+                        <div class="apply-mode-nudge" style="display:none;font-size:0.74rem;font-weight:700;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:0.45rem 0.65rem;margin-bottom:0.45rem;">Choose how Rover should apply before continuing:</div>
+                        <button type="button" class="mode-btn-autopilot" onclick="setApplyMode('autopilot')" style="width:100%;text-align:left;border:1px solid #e4e4e7;border-radius:11px;padding:0.65rem 0.75rem;background:#fff;cursor:pointer;margin-bottom:0.4rem;display:block;">
                             <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.8rem;font-weight:800;color:#18181b;margin-bottom:0.15rem;">
                                 <span>Auto-Pilot</span>
-                                <span id="mode-check-autopilot" style="font-size:0.75rem;color:#059669;display:none;">✓ Active</span>
+                                <span class="mode-check-autopilot" style="font-size:0.75rem;color:#059669;display:none;">✓ Active</span>
                             </div>
                             <div style="font-size:0.75rem;line-height:1.38;color:#52525b;">Rover fills and submits applications automatically for you.</div>
                         </button>
-                        <button type="button" id="mode-btn-copilot" onclick="setApplyMode('copilot')" style="width:100%;text-align:left;border:1px solid #e4e4e7;border-radius:11px;padding:0.65rem 0.75rem;background:#fff;cursor:pointer;display:block;">
+                        <button type="button" class="mode-btn-copilot" onclick="setApplyMode('copilot')" style="width:100%;text-align:left;border:1px solid #e4e4e7;border-radius:11px;padding:0.65rem 0.75rem;background:#fff;cursor:pointer;display:block;">
                             <div style="display:flex;align-items:center;justify-content:space-between;font-size:0.8rem;font-weight:800;color:#047857;margin-bottom:0.15rem;">
                                 <span>Co-Pilot</span>
-                                <span id="mode-check-copilot" style="font-size:0.75rem;color:#059669;display:none;">✓ Active</span>
+                                <span class="mode-check-copilot" style="font-size:0.75rem;color:#059669;display:none;">✓ Active</span>
                             </div>
                             <div style="font-size:0.75rem;line-height:1.38;color:#52525b;">Watch Rover fill your application live. You can pause to edit, review all answers, and submit yourself.</div>
                         </button>
@@ -8916,22 +8951,18 @@
         async function setupCopilotStaging(userId) {
             if (userId) syncIncompleteAppsBadgeFromDb(userId);
             if (userId !== COPILOT_STAGING_USER_ID) return;
-            const modeTrigger = document.getElementById('apply-mode-dropdown-btn');
+            document.querySelectorAll('.apply-mode-dropdown-btn').forEach(b => b.style.display = 'inline-flex');
             const applyMainBtn = document.getElementById('apply-main-btn');
-            if (modeTrigger) modeTrigger.style.display = 'inline-flex';
-            if (applyMainBtn) {
-                applyMainBtn.style.borderTopRightRadius = '0';
-                applyMainBtn.style.borderBottomRightRadius = '0';
-            }
+            if (applyMainBtn) applyMainBtn.classList.add('has-mode-dropdown');
 
             document.addEventListener('click', (e) => {
-                const menu = document.getElementById('apply-mode-dropdown');
-                const wrap = document.getElementById('copilot-mode-bar');
-                if (menu && wrap && !wrap.contains(e.target)) {
-                    menu.style.display = 'none';
-                    const nudge = document.getElementById('apply-mode-nudge');
+                document.querySelectorAll('.copilot-mode-bar').forEach(wrap => {
+                    if (wrap.contains(e.target)) return;
+                    const menu = wrap.querySelector('.apply-mode-dropdown');
+                    const nudge = wrap.querySelector('.apply-mode-nudge');
+                    if (menu) menu.style.display = 'none';
                     if (nudge) nudge.style.display = 'none';
-                }
+                });
             });
 
             try {
@@ -9197,53 +9228,46 @@
 
         function requireApplyModeSelected() {
             if (cachedUserId !== COPILOT_STAGING_USER_ID || copilotCurrentMode) return true;
-            const menu = document.getElementById('apply-mode-dropdown');
-            const nudge = document.getElementById('apply-mode-nudge');
-            if (nudge) nudge.style.display = 'block';
-            if (menu) menu.style.display = 'block';
+            document.querySelectorAll('.apply-mode-nudge').forEach(el => el.style.display = 'block');
+            document.querySelectorAll('.apply-mode-dropdown').forEach(el => el.style.display = 'block');
             return false;
         }
 
         function toggleApplyModeDropdown(e) {
-            if (e) e.stopPropagation();
-            const menu = document.getElementById('apply-mode-dropdown');
-            const nudge = document.getElementById('apply-mode-nudge');
+            if (!e) return;
+            e.stopPropagation();
+            const wrap = e.currentTarget.closest('.copilot-mode-bar');
+            const menu = wrap && wrap.querySelector('.apply-mode-dropdown');
+            const nudge = wrap && wrap.querySelector('.apply-mode-nudge');
             if (!menu) return;
             if (nudge) nudge.style.display = 'none';
             menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
         }
 
         function renderApplyModeButtons(mode) {
-            const labelEl = document.getElementById('apply-mode-active-label');
-            const autoBtn = document.getElementById('mode-btn-autopilot');
-            const coBtn = document.getElementById('mode-btn-copilot');
-            const autoCheck = document.getElementById('mode-check-autopilot');
-            const coCheck = document.getElementById('mode-check-copilot');
             const isAuto = mode === 'autopilot';
             const isCo = mode === 'copilot';
-            if (labelEl) {
-                labelEl.textContent = isCo ? 'Co-Pilot' : (isAuto ? 'Auto-Pilot' : '');
-            }
-            if (autoBtn) {
-                autoBtn.style.borderColor = isAuto ? '#18181b' : '#e4e4e7';
-                autoBtn.style.background = isAuto ? '#fafafa' : '#ffffff';
-            }
-            if (coBtn) {
-                coBtn.style.borderColor = isCo ? '#059669' : '#e4e4e7';
-                coBtn.style.background = isCo ? '#ecfdf5' : '#ffffff';
-            }
-            if (autoCheck) autoCheck.style.display = isAuto ? 'inline' : 'none';
-            if (coCheck) coCheck.style.display = isCo ? 'inline' : 'none';
+            document.querySelectorAll('.apply-mode-active-label').forEach(el => {
+                el.textContent = isCo ? 'Co-Pilot' : (isAuto ? 'Auto-Pilot' : '');
+            });
+            document.querySelectorAll('.mode-btn-autopilot').forEach(el => {
+                el.style.borderColor = isAuto ? '#18181b' : '#e4e4e7';
+                el.style.background = isAuto ? '#fafafa' : '#ffffff';
+            });
+            document.querySelectorAll('.mode-btn-copilot').forEach(el => {
+                el.style.borderColor = isCo ? '#059669' : '#e4e4e7';
+                el.style.background = isCo ? '#ecfdf5' : '#ffffff';
+            });
+            document.querySelectorAll('.mode-check-autopilot').forEach(el => { el.style.display = isAuto ? 'inline' : 'none'; });
+            document.querySelectorAll('.mode-check-copilot').forEach(el => { el.style.display = isCo ? 'inline' : 'none'; });
         }
 
         async function setApplyMode(mode) {
             if (!cachedUserId || cachedUserId !== COPILOT_STAGING_USER_ID) return;
             copilotCurrentMode = mode;
             renderApplyModeButtons(mode);
-            const menu = document.getElementById('apply-mode-dropdown');
-            const nudge = document.getElementById('apply-mode-nudge');
-            if (nudge) nudge.style.display = 'none';
-            if (menu) menu.style.display = 'none';
+            document.querySelectorAll('.apply-mode-dropdown').forEach(el => el.style.display = 'none');
+            document.querySelectorAll('.apply-mode-nudge').forEach(el => el.style.display = 'none');
             await supabaseClient
                 .from('profiles')
                 .update({ apply_mode: mode })
