@@ -881,9 +881,15 @@
         // role -- an on-site/hybrid/local-remote applicant isn't asking a
         // foreign employer to sponsor anything.
         function updateVisaQuestionVisibility() {
-            const selected = Array.from(workplaceSelectEl.selectedOptions).map(opt => opt.value);
             const section = document.getElementById('visa-question-section');
-            if (section) section.style.display = selected.includes('Remote Global') ? 'block' : 'none';
+            if (!section) return;
+            // Manual-apply track (2026-12-21): this question exists only to fill
+            // work_authorization/requires_sponsorship into ATS application forms
+            // during automated Auto-Apply submission -- irrelevant to someone
+            // applying themselves, so it never applies here.
+            if (isManualTrack) { section.style.display = 'none'; return; }
+            const selected = Array.from(workplaceSelectEl.selectedOptions).map(opt => opt.value);
+            section.style.display = selected.includes('Remote Global') ? 'block' : 'none';
         }
 
         const savedWorkplace = localStorage.getItem('onb_workplace');
