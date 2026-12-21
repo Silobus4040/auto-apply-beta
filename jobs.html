@@ -795,6 +795,10 @@
         let userProfile = null;
         let deckJobs = [];
         let deckIndex = 0;
+        // The real match count (rr_free_deck_total_count), not deckJobs.length --
+        // the latter is only whatever's been batch-loaded locally so far and
+        // falsely read as "that's the whole pool" (founder 2026-12-21).
+        let totalMatchCount = null;
 
         function toggleSidebar() {
             document.getElementById('app-sidebar').classList.toggle('open');
@@ -993,10 +997,7 @@
                 const jobs = await fetchJobDetails(fresh);
                 deckJobs = deckJobs.concat(jobs);
                 const progressEl = document.getElementById('deck-progress');
-                // "of {deckJobs.length}" falsely read as "that's the whole pool" --
-                // deckJobs.length is just what's loaded locally so far, refilled in
-                // batches, never the true match count (founder 2026-12-21).
-                if (progressEl && deckIndex < deckJobs.length) progressEl.textContent = `Job ${deckIndex + 1}`;
+                if (progressEl && deckIndex < deckJobs.length) progressEl.textContent = deckProgressText();
             } catch (err) {
                 console.warn('Could not add refilled jobs:', err);
             }
@@ -1009,6 +1010,12 @@
             requestRefill(false).then(status => { if (status === 'added') return appendNewJobs(); });
         }
 
+        function deckProgressText() {
+            return totalMatchCount !== null
+                ? `Job ${deckIndex + 1} of ${totalMatchCount}`
+                : `Job ${deckIndex + 1}`;
+        }
+
         async function loadDeck() {
             const container = document.getElementById('job-detail-container');
             const progressEl = document.getElementById('deck-progress');
@@ -1016,6 +1023,18 @@
             if (progressEl) progressEl.textContent = '';
 
             try {
+                // Fire-and-forget: the real pool size, for the "Job X of Y" counter
+                // below. Never blocks the deck itself on this.
+                supabaseClient.rpc('rr_free_deck_total_count').then(({ data, error }) => {
+                    if (!error && typeof data === 'number') {
+                        totalMatchCount = data;
+                        const el = document.getElementById('deck-progress');
+                        if (el && deckJobs.length && deckIndex < deckJobs.length) {
+                            el.textContent = deckProgressText();
+                        }
+                    }
+                }).catch(() => {});
+
                 let ids = await fetchDeckJobIds();
 
                 if (!ids.length) {
@@ -1078,7 +1097,7 @@
                 return;
             }
 
-            if (progressEl) progressEl.textContent = `Job ${deckIndex + 1}`;
+            if (progressEl) progressEl.textContent = deckProgressText();
 
             const job = deckJobs[deckIndex];
             const company = escapeHtml(job.company_name || job.company || 'Company');
