@@ -1135,6 +1135,13 @@
                     searchEnabled: false,
                     closeDropdownOnSelect: false
                 });
+                // Choices.js doesn't reliably read multiple pre-selected <option
+                // selected> elements on an existing select when there's more than
+                // one -- confirmed live 2026-12-22: the DB-prefilled select's
+                // native options were all correctly marked selected, but the chip
+                // list rendered empty. setChoiceByValue is its own API for this,
+                // so it works regardless of that DOM-parsing quirk.
+                if (selectedLevels.length) levelChoices.setChoiceByValue(selectedLevels);
                 function syncLevelFromSelect() {
                     roleSlotState[idx].level = Array.from(levelSelect.selectedOptions).map((o) => o.value).join(', ');
                     roleSlotState[idx].levelPicked = roleSlotState[idx].level.length > 0;
