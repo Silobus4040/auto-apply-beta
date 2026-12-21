@@ -729,10 +729,10 @@
 
             <!-- Automation Nudge Banner -->
             <div class="automation-nudge-banner">
-                <div class="nudge-text">
+                <div class="nudge-text" id="nudge-text">
                     Switch back to Auto-Apply and let Rover tailor your Resume Per Job and apply on your behalf with just a swipe.
                 </div>
-                <a href="swipe.html" class="nudge-btn">Switch to Auto-Apply →</a>
+                <a href="swipe.html" class="nudge-btn" id="nudge-btn">Switch to Auto-Apply →</a>
             </div>
 
             <!-- Zero credit notice (hidden by default) -->
@@ -878,11 +878,24 @@
                 // needed anymore, since there's no search UI to prefill).
                 const { data: profile, error: profileError } = await supabaseClient
                     .from('profiles')
-                    .select('id, Application_email, applications_limit, application_credit_used, has_seen_manual_email_nudge, has_seen_manual_apply_notice')
+                    .select('id, Application_email, applications_limit, application_credit_used, has_seen_manual_email_nudge, has_seen_manual_apply_notice, resume_url')
                     .eq('id', currentUser.id)
                     .single();
                 if (profileError) throw new Error(`profile fetch failed: ${profileError.message}`);
                 userProfile = profile;
+
+                // Someone who never uploaded a resume came straight through the
+                // manual-only onboarding track and was never on Auto-Apply -- "Switch
+                // BACK" makes no sense for them. A resume on file means they did full
+                // onboarding and only landed here later (most likely out of credit),
+                // so "switch back" is accurate. Founder 2026-12-21: FOMO + free/
+                // no-friction framing for the never-onboarded group.
+                if (!profile.resume_url) {
+                    const nudgeText = document.getElementById('nudge-text');
+                    const nudgeBtn = document.getElementById('nudge-btn');
+                    if (nudgeText) nudgeText.textContent = "You're still applying one by one. Auto-Apply tailors and submits for you automatically — free to start, zero setup.";
+                    if (nudgeBtn) nudgeBtn.textContent = 'Activate Free →';
+                }
 
                 // Render credit counter
                 const creditBalance = Math.max(0, (profile.applications_limit || 0) - (profile.application_credit_used || 0));
