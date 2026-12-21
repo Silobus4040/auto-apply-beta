@@ -4337,7 +4337,7 @@
             const gapPill = remaining ? `
                 <div class="swipe-card-fit-tags-wrap">
                     <div class="swipe-card-gap-group">
-                        <button type="button" id="gap-summary-${jobIndex}" class="swipe-card-gap-summary" onclick="event.stopPropagation(); showFitGapsModal(${jobIndex})">View ${remaining} ${remaining === 1 ? 'gap' : 'gaps'} <span aria-hidden="true">→</span></button>
+                        <button type="button" id="gap-summary-${jobIndex}" class="swipe-card-gap-summary" onclick="event.stopPropagation(); showFitGapsModal(${jobIndex})">View ${remaining} Missing Requirement${remaining === 1 ? '' : 's'} <span aria-hidden="true">→</span></button>
                     </div>
                 </div>` : '';
 
@@ -5653,7 +5653,7 @@
             // the existing modal, where it is always readable.
             const gapSummary = remainingCount ? `
                 <div class="swipe-card-gap-group">
-                    <button type="button" id="gap-summary-${jobIndex}" class="swipe-card-gap-summary" onclick="event.stopPropagation(); showFitGapsModal(${jobIndex})">View ${remainingCount} ${remainingCount === 1 ? 'gap' : 'gaps'} <span aria-hidden="true">→</span></button>
+                    <button type="button" id="gap-summary-${jobIndex}" class="swipe-card-gap-summary" onclick="event.stopPropagation(); showFitGapsModal(${jobIndex})">View ${remainingCount} Missing Requirement${remainingCount === 1 ? '' : 's'} <span aria-hidden="true">→</span></button>
                 </div>` : '';
 
             const rawReason = job.fit_reason || '';
