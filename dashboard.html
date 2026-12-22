@@ -2017,7 +2017,7 @@
                     <i data-lucide="sliders" class="sidebar-nav-icon"></i> Job Filters
                 </button>
                 <button class="sidebar-nav-item" onclick="goToMarketIntel(); if(window.innerWidth<=768) toggleSidebar();">
-                    <i data-lucide="trending-up" class="sidebar-nav-icon"></i> Job Market Intelligence
+                    <i data-lucide="trending-up" class="sidebar-nav-icon"></i> Job Market Insight
                 </button>
                 <button class="sidebar-nav-item" onclick="openFounderChat(); if(window.innerWidth<=768) toggleSidebar();" style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
                     <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -2034,10 +2034,7 @@
                 <div class="sidebar-nav-item" id="sidebar-push-alerts-btn" style="display: none; align-items: center; justify-content: space-between; width: 100%; cursor: default;">
                     <div style="display: flex; align-items: center; gap: 0.75rem; min-width: 0;">
                         <i data-lucide="bell" class="sidebar-nav-icon"></i>
-                        <div style="display: flex; flex-direction: column; gap: 0.1rem; min-width: 0;">
-                            <span>Phone Alerts</span>
-                            <span id="sidebar-push-alerts-caption" style="font-size: 0.72rem; font-weight: 500; color: #a1a1aa;">Enable Job Alerts</span>
-                        </div>
+                        <span id="sidebar-push-alerts-caption">Enable Job Alerts</span>
                     </div>
                     <label class="auto-apply-switch" style="flex-shrink: 0;">
                         <input type="checkbox" id="sidebar-push-alerts-toggle" onclick="event.preventDefault(); if(window.rrOpenPushSetup) window.rrOpenPushSetup(); if(window.innerWidth<=768) toggleSidebar();">
