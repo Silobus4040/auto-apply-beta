@@ -2977,7 +2977,7 @@
             const [{ data: profile }, prefetchedRoles] = await Promise.all([
                 supabaseClient
                     .from('profiles')
-                    .select('id, onboarding_complete, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, resume_url, resume_invalid, resume_invalid_reason, target_job_titles, target_location, country, workplace_type, remote_scope, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, has_completed_first_login, has_seen_inbox_intro, founder_chat_last_read_at, read_email_ids, has_seen_copilot_mode_info, theme_preference, updated_at')
+                    .select('id, onboarding_complete, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, resume_url, resume_invalid, resume_invalid_reason, target_job_titles, target_location, country, workplace_type, remote_scope, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, has_completed_first_login, has_seen_inbox_intro, founder_chat_last_read_at, founder_welcome_shown_at, read_email_ids, has_seen_copilot_mode_info, theme_preference, updated_at')
                     .eq('id', user.id)
                     .single(),
                 rolesPromise,
@@ -4769,8 +4769,9 @@
             updateFounderUnreadBadge(current + 1);
         }
 
-        function showFounderSignInToast(unreadCount) {
+        function showFounderSignInToast(unreadCount, isWelcome, userId) {
             if (document.getElementById('founder-signin-toast')) return;
+            if (isWelcome) markFounderWelcomeShown(userId);
             const fname = (typeof userProfile !== 'undefined' && userProfile?.first_name) ? userProfile.first_name.trim() : 'there';
             const toast = document.createElement('div');
             toast.id = 'founder-signin-toast';
@@ -4808,10 +4809,24 @@
             localStorage.setItem('founder_welcome_read_v3_' + userId, String(nowMs));
             if (typeof userProfile !== 'undefined' && userProfile) userProfile.founder_chat_last_read_at = new Date(nowMs).toISOString();
             supabaseClient.from('profiles').update({ founder_chat_last_read_at: new Date(nowMs).toISOString() }).eq('id', userId).then(() => {});
+            markFounderWelcomeShown(userId);
             updateFounderUnreadBadge(0);
             window._pendingFounderUnread = 0;
             const toast = document.getElementById('founder-signin-toast');
             if (toast) toast.remove();
+        }
+
+        // Marks the welcome popup as sent the moment it is actually shown (not on dismiss),
+        // so a user who never interacts with it still only ever sees it once.
+        function markFounderWelcomeShown(userId) {
+            if (!userId) return;
+            const nowIso = new Date().toISOString();
+            if (typeof userProfile !== 'undefined' && userProfile) {
+                if (userProfile.founder_welcome_shown_at) return;
+                userProfile.founder_welcome_shown_at = nowIso;
+            }
+            localStorage.setItem('founder_welcome_shown_' + userId, nowIso);
+            supabaseClient.from('profiles').update({ founder_welcome_shown_at: nowIso }).eq('id', userId).then(() => {});
         }
 
         async function checkFounderUnreadCount(userId) {
@@ -4827,22 +4842,29 @@
                     .select('id, created_at, sender')
                     .eq('user_id', userId)
                     .eq('sender', 'founder');
-                
+
                 const dbUnread = (!error && messages)
                     ? messages.filter(m => new Date(m.created_at).getTime() > lastRead).length
                     : 0;
 
-                const welcomeUnread = (!lastRead && !localStorage.getItem('founder_welcome_read_v3_' + userId)) ? 1 : 0;
+                const welcomeAlreadyShown = Boolean(
+                    (typeof userProfile !== 'undefined' && userProfile?.founder_welcome_shown_at) ||
+                    localStorage.getItem('founder_welcome_shown_' + userId) ||
+                    localStorage.getItem('founder_welcome_read_v3_' + userId)
+                );
+                const welcomeUnread = welcomeAlreadyShown ? 0 : 1;
                 const totalUnread = dbUnread + welcomeUnread;
 
                 updateFounderUnreadBadge(totalUnread);
                 window._pendingFounderUnread = totalUnread;
+                window._pendingFounderWelcome = welcomeUnread > 0;
+                window._pendingFounderUserId = userId;
                 if (totalUnread > 0) {
                     if (typeof window.rrShouldDeferFounderToast === 'function' && window.rrShouldDeferFounderToast()) {
                         return;
                     }
                     if (!document.getElementById('rr-push-banner')) {
-                        showFounderSignInToast(totalUnread);
+                        showFounderSignInToast(totalUnread, welcomeUnread > 0, userId);
                     }
                 }
             } catch (e) {
@@ -4852,7 +4874,7 @@
 
         window.maybeShowDeferredFounderToast = function () {
             if (window._pendingFounderUnread > 0 && !document.getElementById('rr-push-banner')) {
-                showFounderSignInToast(window._pendingFounderUnread);
+                showFounderSignInToast(window._pendingFounderUnread, window._pendingFounderWelcome, window._pendingFounderUserId);
             }
         };
 
