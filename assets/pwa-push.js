@@ -661,10 +661,10 @@
             // banner this opens (showEnablePushBanner) is where the real
             // "how to fix it" guidance lives.
             if (toggle) { toggle.checked = false; toggle.disabled = false; toggle.classList.add('rr-switch-blocked'); }
-            if (caption) caption.textContent = 'Enable Job & Recruiter Alerts';
+            if (caption) caption.textContent = 'Get notified on new jobs & recruiter emails';
         } else {
             if (toggle) { toggle.checked = false; toggle.disabled = false; toggle.classList.remove('rr-switch-blocked'); }
-            if (caption) caption.textContent = 'Enable Job & Recruiter Alerts';
+            if (caption) caption.textContent = 'Get notified on new jobs & recruiter emails';
         }
     }
 
