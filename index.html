@@ -485,11 +485,11 @@
             </p>
             <div class="cta-group">
                 <a href="signup.html" class="btn btn-primary">Try 10 applications free</a>
-                <a href="#how-it-works" class="btn" style="background: #ffffff; color: #000; border: 1px solid rgba(0,0,0,0.12);">See how it works</a>
+                <p style="flex-basis: 100%; font-size: 0.82rem; color: #71717A; margin: 0.65rem 0 0; display: flex; gap: 1rem; flex-wrap: wrap;">
+                    <span>✓ Or browse &amp; apply yourself, free forever</span> <span>✓ No credit card required</span>
+                </p>
+                <a href="#how-it-works" class="btn" style="background: #ffffff; color: #000; border: 1px solid rgba(0,0,0,0.12); margin-top: 1rem;">See how it works</a>
             </div>
-            <p style="font-size: 0.82rem; color: #71717A; margin-top: 0.65rem; display: flex; gap: 1rem; flex-wrap: wrap;">
-                <span>✓ 10 free applications</span> <span>✓ No credit card required</span> <span>✓ Zero invented skills</span> <span>✓ Verify Employer scam check</span> <span>✓ Or browse &amp; apply yourself, free forever</span>
-            </p>
         </div>
         <div class="hero-right">
             <div class="hero-jobs">
@@ -612,6 +612,12 @@
                     </div>
                 </div>
             </div>
+            <div style="text-align: center; margin-top: 0.85rem;">
+                <button type="button" id="rr-hero-replay" onclick="window.rrReplayHeroDemo && window.rrReplayHeroDemo()" style="display: inline-flex; align-items: center; gap: 0.35rem; background: none; border: none; color: #52525b; font-size: 0.8rem; font-weight: 700; cursor: pointer; padding: 0.3rem 0.6rem;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                    Replay demo
+                </button>
+            </div>
         </div>
     </section>
 
@@ -680,249 +686,75 @@
                 <div class="step-text">
                     <div class="step-num">01</div>
                     <h3>Set up your profile once</h3>
-                    <p>Add your résumé, your target roles and the countries you want to work in. About two minutes, and you only do it once. Everything after this is Rover's job, not yours.</p>
+                    <p>Add your résumé, basic info, then select your Application mode (Co-Pilot or Auto-Pilot). It takes about two minutes. Everything after this is Rover's job, not yours.</p>
                 </div>
             </div>
             <div class="step-card wide stack" id="sourcing">
                 <div class="step-text">
                     <div class="step-num">02</div>
-                    <h3>Two decks, each watching where roles actually get posted</h3>
-                    <p>The <strong>Career Pages</strong> deck watches company career pages around the clock. The <strong>Social Hiring Posts</strong> deck reads hiring posts with a direct application email on LinkedIn, X and Facebook, most of which never reach a job board at all. You can't check both, all day, every day. Rover does, and shows you a match the moment one appears.</p>
-                </div>
-                <div class="demo demo-sources" role="group" aria-label="Example: a card from the Career Pages deck, and a card from the Social Hiring Posts deck">
-                    <div class="demo-sources-col">
-                        <span class="demo-sources-label">Career Pages deck</span>
-                        <div class="rr-card rr-static rr-mini">
-                            <div class="rr-head"><span class="rr-logo" aria-hidden="true">A</span><div class="rr-company">Acme Corp</div></div>
-                            <div class="rr-title">Staff Product Designer</div>
-                            <div class="rr-info">
-                                <div class="rr-row"><svg class="rr-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>Remote, Nigeria</span></div>
-                            </div>
-                            <div class="rr-geo"><svg class="rr-gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Remote · open to Nigeria (checked)</div>
-                            <div class="rr-fit"><span class="rr-fit-score">90%</span><span class="rr-fit-reason">Matches your product design background… <span class="rr-more">more</span></span></div>
-                        </div>
-                    </div>
-                    <div class="demo-sources-col">
-                        <span class="demo-sources-label">Social Hiring Posts deck</span>
-                        <div class="rr-card rr-static rr-mini">
-                            <div class="rr-head"><span class="rr-logo" aria-hidden="true">N</span><div class="rr-company">Northwind Studio</div></div>
-                            <div class="rr-title">Senior Product Designer</div>
-                            <div class="rr-info">
-                                <div class="rr-row"><svg class="rr-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><span>Lagos, Nigeria (Remote)</span></div>
-                            </div>
-                            <div class="rr-badges">
-                                <span class="rr-tag"><svg class="rr-gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>View LinkedIn post</span>
-                                <button type="button" class="rr-verify" aria-haspopup="dialog" aria-controls="rr-verify-modal" onclick="RRVerifyDemo.open(this)"><svg class="rr-gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>Verify Employer</button>
-                                <span class="rr-fresh"><svg class="rr-gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>Found 12 min after posting</span>
-                            </div>
-                            <div class="rr-fit"><span class="rr-fit-reason">Matches what this recruiter is asking for… <span class="rr-more">more</span></span></div>
-                        </div>
-                    </div>
-                </div>
-                <div style="margin-top: 1.5rem; padding: 1.5rem; border: 1px solid var(--border); border-radius: var(--r-md); background: var(--bg);">
-                    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
-                        <div style="max-width: 44rem;">
-                            <h4 style="font-size: 1.05rem; font-weight: 700; color: var(--ink); margin-bottom: 0.35rem;">Check Who&apos;s Behind the Post Before You Apply</h4>
-                            <p style="font-size: 0.9rem; line-height: 1.55; color: var(--text-muted); margin: 0;">Social hiring posts move fast, and fake ones look convincing. With one tap, RoleRover pulls together a quick background summary on the employer so you don&apos;t have to dig across tabs.</p>
-                        </div>
-                        <button type="button" class="rr-verify" aria-haspopup="dialog" aria-controls="rr-verify-modal" onclick="RRVerifyDemo.open(this)" style="flex-shrink: 0;">Preview sample report &rarr;</button>
-                    </div>
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0.85rem;">
-                        <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 0.9rem 1rem; font-size: 0.84rem; line-height: 1.5; color: var(--text-muted);">
-                            <strong style="display: block; color: var(--ink); margin-bottom: 0.2rem;">Is the business real?</strong>
-                            See if the company shows up as an officially registered business.
-                        </div>
-                        <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 0.9rem 1rem; font-size: 0.84rem; line-height: 1.5; color: var(--text-muted);">
-                            <strong style="display: block; color: var(--ink); margin-bottom: 0.2rem;">Does the contact email match?</strong>
-                            Spot free-mail or lookalike addresses pretending to represent a real brand.
-                        </div>
-                        <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 0.9rem 1rem; font-size: 0.84rem; line-height: 1.5; color: var(--text-muted);">
-                            <strong style="display: block; color: var(--ink); margin-bottom: 0.2rem;">Do their pages check out?</strong>
-                            Open the company&apos;s website and official social profiles side by side.
-                        </div>
-                        <div style="background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 0.9rem 1rem; font-size: 0.84rem; line-height: 1.5; color: var(--text-muted);">
-                            <strong style="display: block; color: var(--ink); margin-bottom: 0.2rem;">Any public warnings?</strong>
-                            See if other job seekers have reported scams, application fees, or bad experiences with those details.
-                        </div>
-                    </div>
+                    <h3>Two sources, watched 24/7 — locally and globally.</h3>
+                    <p>A hiring post shows up either on a company's career page or in a social media post with a direct application email. Whether it's posted at 2am in New York or 3am in Lagos, Rover catches it the moment it goes live, drops it on your Job deck, and keeps finding new ones as they're posted — every single day.</p>
                 </div>
             </div>
             <div class="step-card wide">
                 <div class="step-text">
                     <div class="step-num">03</div>
-                    <h3>Swipe, and Rover rewrites your résumé for that exact role</h3>
-                    <p>No generic résumé sent to every job. The moment you tap Apply, Rover rewrites it around what this specific role is asking for, using only what's already true about you.</p>
-                </div>
-                <div class="demo demo-flow" role="group" aria-label="Example of a resume bullet before and after tailoring">
-                    <div class="demo-col">
-                        <span class="demo-label">Before</span>
-                        <p class="demo-before">Worked on app design and helped with research.</p>
-                    </div>
-                    <svg class="demo-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                    <div class="demo-col demo-out">
-                        <span class="demo-label">Tailored for this role</span>
-                        <div class="doc-viewer">
-                            <div class="doc-toolbar"><span class="doc-pdf-badge">PDF</span><span class="doc-filename">John_Doe_Resume_Staff_Product_Designer_Acme_Corp.pdf</span></div>
-                            <div class="doc-canvas">
-                                <div class="doc-page">
-                                    <div class="doc-page-body">
-                                        <p style="text-align:center;font-weight:800;font-size:0.86rem;letter-spacing:0.04em;margin-bottom:0.1rem;">JOHN DOE</p>
-                                        <p style="text-align:center;font-size:0.7rem;color:#52525b;margin-bottom:0.55rem;">Staff Product Designer · john.doe@hireme.com</p>
-                                        <p class="doc-heading">Experience</p>
-                                        <p class="doc-bullet">Led the <mark>design system</mark> rebuild and <mark>user research</mark> for a payments app; shipped <mark>accessible</mark>, <mark>mobile-first</mark> screens.</p>
-                                    </div>
-                                    <div class="doc-page-foot">Page 1 of 1</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="step-card wide">
-                <div class="step-text">
-                    <div class="step-num">04</div>
-                    <h3>It writes a cover letter that actually reads like you</h3>
-                    <p>Not a template with your name dropped in. Rover reads the job post, pulls out what it's really asking for, and writes a letter that answers it with your real experience.</p>
-                </div>
-                <div class="demo demo-flow demo-letter" role="group" aria-label="Example of a cover letter tailored to a job description">
-                    <div class="demo-col">
-                        <span class="demo-label">The job description</span>
-                        <p>Acme Corp is hiring a Staff Product Designer (Worldwide · Global Remote) to own our <mark>design system</mark> and lead <mark>user research</mark> for a fast-growing payments platform. You'll ship <mark>accessible</mark>, <mark>mobile-first</mark> experiences across global squads.</p>
-                    </div>
-                    <svg class="demo-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-                    <div class="demo-col demo-out">
-                        <span class="demo-label">Your cover letter, written by Rover</span>
-                        <div class="doc-viewer">
-                            <div class="doc-toolbar"><span class="doc-pdf-badge">PDF</span><span class="doc-filename">John_Doe_CoverLetter_Staff_Product_Designer_Acme_Corp.pdf</span></div>
-                            <div class="doc-canvas">
-                                <div class="doc-page">
-                                    <div class="doc-page-body">
-                                        <p style="margin-bottom:0.45rem;line-height:1.35;"><strong>JOHN DOE</strong><br>Phone: 803 175 3354<br>Email: john.doe@hireme.com</p>
-                                        <p style="margin-bottom:0.45rem;">December 18, 2026</p>
-                                        <p style="margin-bottom:0.5rem;line-height:1.35;"><strong>Hiring Manager</strong><br>Acme Corp<br>Worldwide · Global Remote</p>
-                                        <p class="doc-greeting">Dear Hiring Manager,</p>
-                                        <p>At Flux Commerce, I rebuilt the <mark>design system</mark> for a <mark>payments</mark> app used globally, the kind of <mark>accessible</mark>, <mark>mobile-first</mark> work Acme Corp needs. It cut new-screen build time by 40%.</p>
-                                        <p>Leading structured <mark>user research</mark> interviews myself also gave my team direct evidence to ship faster across distributed squads.</p>
-                                        <p>I would welcome the chance to bring that craft to <mark>Acme Corp</mark>'s Staff Product Designer team.</p>
-                                        <p class="doc-sign">Sincerely,<br><strong>JOHN DOE</strong></p>
-                                    </div>
-                                    <div class="doc-page-foot">Page 1 of 1</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    <h3>Swipe to Apply</h3>
+                    <p>Swipe on the job you want to apply to, and Rover reads the job description, customizes your résumé, and writes a persuasive cover letter — using only what's already true about you while you stay in control by reviewing or editing any part of the document with 1-click before you submit any application.</p>
                 </div>
             </div>
             <div class="step-card wide stack">
                 <div class="step-text">
-                    <div class="step-num">05</div>
-                    <h3>Watch Rover fill the form live in Co-Pilot, or run hands-free in Auto-Pilot</h3>
-                    <p>From the <strong>Career Pages</strong> deck, choose <strong>Co-Pilot</strong> to watch Rover fill the application live via streaming and review or edit any answer before you submit, or switch to <strong>Auto-Pilot</strong> to let it submit behind the scenes. From the <strong>Social Hiring Posts</strong> deck, Rover drafts the email with your tailored résumé attached so you review it and hit send.</p>
-                </div>
-                <div class="demo demo-finish" role="group" aria-label="Example: what happens after you swipe, for each deck">
-                    <div class="finish-col">
-                        <span class="demo-sources-label">Career Pages &middot; Co-Pilot</span>
-                        <div style="border:1px solid #e4e4e7;border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 4px 16px rgba(0,0,0,0.06);">
-                            <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-bottom:1px solid #e4e4e7;">
-                                <strong style="font-size:0.8rem;color:#18181b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Acme Corp — Staff Product Designer</strong>
-                                <span style="background:#059669;color:#fff;border-radius:6px;padding:3px 8px;font-size:0.7rem;font-weight:700;white-space:nowrap;">Keep Swiping</span>
-                            </div>
-                            <div style="display:flex;gap:5px;padding:6px 8px;border-bottom:1px solid #e4e4e7;background:#fafafa;">
-                                <span style="flex:1;text-align:center;border-radius:6px;padding:4px;font-size:0.72rem;font-weight:700;background:#f4f4f5;color:#3f3f46;">Watch Rover</span>
-                                <span style="flex:1;text-align:center;border-radius:6px;padding:4px;font-size:0.72rem;font-weight:700;background:#059669;color:#fff;">Review &amp; Edit (22)</span>
-                            </div>
-                            <div style="padding:8px 10px;display:flex;flex-direction:column;gap:5px;">
-                                <div style="display:flex;align-items:center;justify-content:space-between;border:1px solid #e4e4e7;border-radius:6px;padding:4px 7px;background:#fafafa;">
-                                    <span style="font-size:0.74rem;font-weight:700;color:#18181b;">Tailored Resume</span>
-                                    <span style="display:flex;gap:4px;"><span style="border:1px solid #d4d4d8;background:#fff;border-radius:4px;padding:2px 6px;font-size:0.68rem;font-weight:700;color:#18181b;">View PDF</span><span style="background:#059669;color:#fff;border-radius:4px;padding:2px 6px;font-size:0.68rem;font-weight:700;">Edit</span></span>
-                                </div>
-                                <div style="display:flex;align-items:center;justify-content:space-between;border:1px solid #e4e4e7;border-radius:6px;padding:4px 7px;background:#fafafa;">
-                                    <span style="font-size:0.74rem;font-weight:700;color:#18181b;">Tailored Cover Letter</span>
-                                    <span style="display:flex;gap:4px;"><span style="border:1px solid #d4d4d8;background:#fff;border-radius:4px;padding:2px 6px;font-size:0.68rem;font-weight:700;color:#18181b;">View PDF</span><span style="background:#059669;color:#fff;border-radius:4px;padding:2px 6px;font-size:0.68rem;font-weight:700;">Edit</span></span>
-                                </div>
-                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
-                                    <div style="border:1px solid #d4d4d8;border-radius:5px;padding:4px 7px;font-size:0.74rem;color:#18181b;"><span style="display:block;font-size:0.64rem;color:#71717a;font-weight:700;">First Name *</span>John</div>
-                                    <div style="border:1px solid #d4d4d8;border-radius:5px;padding:4px 7px;font-size:0.74rem;color:#18181b;"><span style="display:block;font-size:0.64rem;color:#71717a;font-weight:700;">Last Name *</span>Doe</div>
-                                </div>
-                                <div style="border:1px solid #d4d4d8;border-radius:5px;padding:4px 7px;font-size:0.74rem;color:#18181b;"><span style="display:block;font-size:0.64rem;color:#71717a;font-weight:700;">Email *</span>john.doe@hireme.com</div>
-                                <div style="background:#059669;color:#fff;border-radius:7px;padding:6px;text-align:center;font-size:0.76rem;font-weight:700;margin-top:2px;">✓ Submit Application</div>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="finish-col">
-                        <span class="demo-sources-label">Social Hiring Posts</span>
-                        <div style="border:1px solid #e4e4e7;border-radius:10px;background:#fff;padding:8px 10px;box-shadow:0 2px 8px rgba(0,0,0,0.04);">
-                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;">
-                                <div style="display:flex;align-items:center;gap:6px;">
-                                    <span style="width:24px;height:24px;border-radius:50%;background:#1877f2;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:0.68rem;font-weight:800;">JD</span>
-                                    <div style="line-height:1.15;">
-                                        <div style="font-size:0.74rem;font-weight:700;color:#18181b;">Jane Doe</div>
-                                        <div style="font-size:0.62rem;color:#71717a;">2h · Acme Corp</div>
-                                    </div>
-                                </div>
-                                <span style="background:#1877f2;color:#fff;border-radius:4px;padding:1px 5px;font-size:0.62rem;font-weight:800;">Facebook</span>
-                            </div>
-                            <div style="font-size:0.71rem;line-height:1.4;color:#27272a;">We&apos;re hiring a <strong>Staff Product Designer</strong> at <strong>Acme Corp</strong> (Worldwide · Global Remote). Send your résumé to <span style="color:#059669;font-weight:600;">jane.doe@acmecorp.com</span>.</div>
-                        </div>
-                        <div style="display:flex;align-items:center;justify-content:center;gap:5px;margin:4px 0;font-size:0.66rem;font-weight:700;color:#059669;">
-                            <span>↓</span><span>Rover drafts tailored cover letter + résumé</span>
-                        </div>
-                        <div class="rr-draft rr-draft-mini" style="margin-top:0;">
-                            <div class="rr-draft-top" style="display:flex;align-items:center;justify-content:space-between;gap:6px;"><span class="rr-draft-badge">Application draft</span><span style="font-size:0.65rem;color:#71717a;">To: jane.doe@acmecorp.com</span></div>
-                            <h4 class="rr-draft-subject">Application for Staff Product Designer — John Doe</h4>
-                            <div style="font-size:0.67rem;line-height:1.42;color:#27272a;background:#fafafa;border:1px solid #e4e4e7;border-radius:6px;padding:6px 8px;margin:6px 0;">
-                                <div style="font-weight:700;color:#18181b;margin-bottom:2px;">Dear Jane Doe,</div>
-                                <div style="color:#3f3f46;">At Flux Commerce, I rebuilt the design system for a payments app used across three countries — cutting new-screen build time by 40%...</div>
-                                <div style="margin-top:3px;color:#18181b;">Sincerely, <strong>JOHN DOE</strong> · <span style="color:#52525b;">john.doe@hireme.com</span></div>
-                            </div>
-                            <div class="rr-draft-attach"><svg class="rr-gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg><span>John_Doe_Resume_Staff_Product_Designer_Acme_Corp.pdf</span></div>
-                            <div class="rr-draft-actions"><span class="rr-send"><svg class="rr-gico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Send Application</span></div>
-                        </div>
-                        <span class="finish-review">You review this before it sends.</span>
-                    </div>
+                    <div class="step-num">04</div>
+                    <h3>Rover fills the form and drafts the email</h3>
+                    <p>Watch Rover fill the form live in <strong>Co-Pilot</strong> mode while you stay in control to review or edit any answer before you hit submit, or switch to <strong>Auto-Pilot</strong> to let it fill the form and submit behind the scenes. For the <strong>Social Hiring Posts</strong>, Rover saves your tailored cover letter and résumé in your Email drafts so you can review, edit and send.</p>
                 </div>
             </div>
             <div class="step-card wide">
                 <div class="step-text">
-                    <div class="step-num">06</div>
-                    <h3>Your dedicated job-hunt email: sorted invites &amp; ready-to-send drafts</h3>
-                    <p>RoleRover gives you a dedicated job-hunt email that catches and sorts every interview invite, offer, and rejection into a clean tab so nothing ever gets buried in the crowd. Plus, when you swipe on a social hiring post, Rover puts the tailored email straight into your Drafts folder so you can review and send it from one place.</p>
+                    <div class="step-num">05</div>
+                    <h3>Your dedicated job-hunt email</h3>
+                    <p>You get a dedicated job-hunt email automatically on signup, which catches and sorts every interview invite, offer, and rejection into its own folder — so nothing important gets buried in the crowd.</p>
                 </div>
-                <div class="demo inbox-demo" role="group" aria-label="Example of recruiter replies in a dedicated mailbox">
-                    <div class="inbox-card">
-                        <div class="inbox-row">
-                            <span class="inbox-dot" aria-hidden="true"></span>
-                            <div class="inbox-row-main">
-                                <div class="inbox-row-top"><strong class="inbox-sender">A. Reyes</strong><span class="inbox-time">14:02</span></div>
-                                <p class="inbox-subject">Interview invitation: next steps<span class="inbox-preview"> · Good news: the hiring team would like to…</span></p>
-                            </div>
+                <div class="demo" role="group" aria-label="Example of the dedicated job-hunt mailbox folders">
+                    <div style="max-width: 300px; margin: 0 auto; border: 1px solid #e4e4e7; border-radius: 14px; background: #fff; box-shadow: 0 4px 16px rgba(0,0,0,0.06); padding: 0.75rem 0.6rem;">
+                        <p style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #a1a1aa; margin: 0.2rem 0.5rem 0.5rem;">Mailboxes</p>
+                        <div style="display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem; border-radius: 9px; background: #ECFDF5; margin-bottom: 0.2rem;">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                            <span style="font-size: 0.82rem; font-weight: 700; color: #059669;">All Mail</span>
                         </div>
-                        <div class="inbox-row">
-                            <span class="inbox-dot" aria-hidden="true"></span>
-                            <div class="inbox-row-main">
-                                <div class="inbox-row-top"><strong class="inbox-sender">Recruiter</strong><span class="inbox-time">Nov 4</span></div>
-                                <p class="inbox-subject">Invitation to schedule your interview<span class="inbox-preview"> · We reviewed your application and…</span></p>
-                            </div>
+                        <div style="display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem; border-radius: 9px;">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3f3f46" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg>
+                            <span style="font-size: 0.82rem; font-weight: 600; color: #27272a;">Interview Invites</span>
+                            <span style="margin-left: auto; font-size: 0.72rem; font-weight: 700; color: #2563eb; background: #eff6ff; border-radius: 10px; padding: 0.1rem 0.5rem;">18</span>
                         </div>
-                        <div class="inbox-row">
-                            <span class="inbox-dot" aria-hidden="true"></span>
-                            <div class="inbox-row-main">
-                                <div class="inbox-row-top"><strong class="inbox-sender">J. Okoro</strong><span class="inbox-time">Nov 3</span></div>
-                                <p class="inbox-subject">Your application has been selected<span class="inbox-preview"> · Please choose a time for…</span></p>
-                            </div>
+                        <div style="display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem; border-radius: 9px;">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3f3f46" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"/><path d="m9 12 2 2 4-4"/></svg>
+                            <span style="font-size: 0.82rem; font-weight: 600; color: #27272a;">Job Offers</span>
+                            <span style="margin-left: auto; font-size: 0.72rem; font-weight: 700; color: #2563eb; background: #eff6ff; border-radius: 10px; padding: 0.1rem 0.5rem;">3</span>
                         </div>
-                        <div class="inbox-tabs">
-                            <span class="inbox-tab active">Invites <span class="inbox-tab-count">9</span></span>
-                            <span class="inbox-tab">Offers <span class="inbox-tab-count">1</span></span>
-                            <span class="inbox-tab">Drafts <span class="inbox-tab-count">4</span></span>
-                            <span class="inbox-tab">Rejections</span>
-                            <span class="inbox-tab">Sent</span>
+                        <div style="display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem; border-radius: 9px;">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3f3f46" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 22H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v9.5"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10.4 12.6a2 2 0 1 1 3 3L8 21l-4 1 1-4Z"/></svg>
+                            <span style="font-size: 0.82rem; font-weight: 600; color: #27272a;">Drafts</span>
+                            <span style="margin-left: auto; font-size: 0.72rem; font-weight: 700; color: #2563eb; background: #eff6ff; border-radius: 10px; padding: 0.1rem 0.5rem;">2</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem; border-radius: 9px;">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3f3f46" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+                            <span style="font-size: 0.82rem; font-weight: 600; color: #27272a;">Sent</span>
+                        </div>
+                        <div style="height: 1px; background: #e4e4e7; margin: 0.45rem 0.5rem;"></div>
+                        <div style="display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem; border-radius: 9px;">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3f3f46" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>
+                            <span style="font-size: 0.82rem; font-weight: 600; color: #27272a;">Rejections</span>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem; border-radius: 9px;">
+                            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3f3f46" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="#3f3f46"/></svg>
+                            <span style="font-size: 0.82rem; font-weight: 600; color: #27272a;">Sign-up Codes</span>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-        <p style="text-align: center; font-size: 0.9rem; color: #71717A; margin-top: 2.5rem;">No AI fit-scoring, no tailored résumé or cover letter — you fill the long forms and do the tailoring yourself. <a href="signup.html" style="color: #18181b; font-weight: 700; text-decoration: underline;">Free, forever.</a></p>
     </section>
 
     <!-- While you sleep narrative -->
@@ -950,9 +782,9 @@
 
     <!-- Comparison Section -->
     <section class="comparison" style="max-width: 1400px; margin: 6rem auto; padding: 0 5%;">
-        <h2 class="section-title" style="text-align: center; margin-bottom: 0.75rem;">RoleRover vs. Manual Applying &amp; General AI</h2>
+        <h2 class="section-title" style="text-align: center; margin-bottom: 0.75rem;">RoleRover vs. Manual Applying &amp; General AI Chatbots</h2>
         <p style="font-size: 1rem; color: #52525B; text-align: center; margin: 0 auto 2.5rem; max-width: 44rem;">
-            Manual applying burns hours every week, and general chat tools like ChatGPT, Claude, and Muse weren&apos;t built for job hunting. RoleRover is an AI Agent engineered specifically for the entire job hunt process.
+            Manual applying burns hours every week, and general AI tools like ChatGPT, Claude, and Muse weren&apos;t built for job hunting. RoleRover is an AI Agent engineered specifically for the entire job hunt process.
         </p>
 
         <div class="cmp-speed-strip">
@@ -1483,7 +1315,7 @@
             <div class="verify-modal-head">
                 <div class="verify-modal-head-text">
                     <h3 id="rr-verify-title">Verify Employer Report</h3>
-                    <p>Northwind Studio &middot; <span class="verify-email-chip">careers@northwindstudio.co</span></p>
+                    <p>Acme Corp &middot; <span class="verify-email-chip">careers@acmecorp.com</span></p>
                 </div>
                 <button type="button" class="verify-modal-close" id="rr-verify-close" aria-label="Close verification report">&times;</button>
             </div>
@@ -1494,9 +1326,9 @@
                         <span class="verify-pill verify-pill-ok">Registered in Nigeria</span>
                     </div>
                     <div class="verify-check-facts">
-                        <div><b>Legal entity:</b> Northwind Studio Ltd (Active)</div>
+                        <div><b>Legal entity:</b> Acme Corp Ltd (Active)</div>
                         <div><b>Reg. number:</b> RC-1894732 &middot; Corporate Affairs Commission (CAC)</div>
-                        <div><b>Official website:</b> <span class="verify-link">northwindstudio.co</span></div>
+                        <div><b>Official website:</b> <span class="verify-link">acmecorp.com</span></div>
                     </div>
                 </div>
                 <div class="verify-check">
@@ -1507,7 +1339,7 @@
                     <div class="verify-social-links">
                         <span class="verify-social-chip">🏢 Company LinkedIn ↗</span>
                         <span class="verify-social-chip">👤 Poster LinkedIn ↗</span>
-                        <span class="verify-social-chip">🌐 northwindstudio.co ↗</span>
+                        <span class="verify-social-chip">🌐 acmecorp.com ↗</span>
                     </div>
                 </div>
                 <div class="verify-check">
@@ -1530,8 +1362,8 @@
                         <span class="verify-pill verify-pill-info">2 web mentions</span>
                     </div>
                     <div class="verify-social-links">
-                        <span class="verify-social-chip">🔗 northwindstudio.co/careers ↗</span>
-                        <span class="verify-social-chip">🔗 linkedin.com/company/northwind-studio ↗</span>
+                        <span class="verify-social-chip">🔗 acmecorp.com/careers ↗</span>
+                        <span class="verify-social-chip">🔗 linkedin.com/company/acme-corp ↗</span>
                     </div>
                 </div>
             </div>
@@ -1749,9 +1581,9 @@
                 if (cpSubmitted) cpSubmitted.style.display = 'none';
                 if (cpLiveCard) cpLiveCard.style.display = 'flex';
                 animateLiveFill();
-            }, 1200));
-            cpTimers.push(setTimeout(function () { setCpTab('edit'); }, 4200));
-            cpTimers.push(setTimeout(function () { showSubmittedScreen(); }, 6500));
+            }, 4200));
+            cpTimers.push(setTimeout(function () { setCpTab('edit'); }, 7200));
+            cpTimers.push(setTimeout(function () { showSubmittedScreen(); }, 9500));
         }
         if (cpTabLive) cpTabLive.addEventListener('click', function () { clearCpTimers(); if (cpWait) cpWait.style.display = 'none'; if (cpSubmitted) cpSubmitted.style.display = 'none'; if (cpLiveCard) cpLiveCard.style.display = 'flex'; setCpTab('live'); });
         if (cpTabEdit) cpTabEdit.addEventListener('click', function () { clearCpTimers(); setCpTab('edit'); });
@@ -1798,6 +1630,12 @@
             new IntersectionObserver(function (en) { if (en[0].isIntersecting) { start(); } else { stop(); } }, { threshold: 0.3 }).observe(deck);
         } else { start(); }
         document.addEventListener('visibilitychange', function () { if (document.hidden) { stop(); } else { start(); } });
+        window.rrReplayHeroDemo = function () {
+            stop();
+            resetToSwipe();
+            swipe('apply');
+            start();
+        };
     })();
     </script>
 </body>

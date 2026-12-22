@@ -649,14 +649,17 @@
         btn.style.display = 'flex';
         const perm = Notification.permission;
         if (perm === 'granted') {
-            if (toggle) { toggle.checked = true; toggle.disabled = false; toggle.classList.remove('rr-switch-blocked'); }
-            if (caption) caption.textContent = 'Job Alerts Enabled';
+            // Genuinely disabled on purpose here, unlike the other branches:
+            // permission can't be revoked programmatically once granted, so
+            // there's nothing left for a click to do -- no-op is correct.
+            if (toggle) { toggle.checked = true; toggle.disabled = true; toggle.classList.remove('rr-switch-blocked'); }
+            if (caption) caption.textContent = 'Job Alert Enabled';
         } else if (perm === 'denied') {
             if (toggle) { toggle.checked = false; toggle.disabled = false; toggle.classList.add('rr-switch-blocked'); }
             if (caption) caption.textContent = 'Blocked — enable in browser settings';
         } else {
             if (toggle) { toggle.checked = false; toggle.disabled = false; toggle.classList.remove('rr-switch-blocked'); }
-            if (caption) caption.textContent = 'Enable Job Alerts';
+            if (caption) caption.textContent = 'Enable Job Alert';
         }
     }
 
