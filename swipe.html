@@ -188,6 +188,7 @@
         .auto-apply-switch-track::before { content: ""; position: absolute; height: 16px; width: 16px; left: 3px; top: 3px; background: #ffffff; border-radius: 50%; transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
         .auto-apply-switch input:checked + .auto-apply-switch-track { background: linear-gradient(135deg, #D4FF33, #00FFCC); }
         .auto-apply-switch input:checked + .auto-apply-switch-track::before { transform: translateX(16px); }
+        .auto-apply-switch input:disabled + .auto-apply-switch-track { cursor: default; opacity: 0.6; }
 
         /* Mode switcher: desktop uses the header-row version, mobile uses the
            one attached to Apply (see #copilot-mode-bar-desktop mobile override). */
@@ -1983,7 +1984,7 @@
                     <i data-lucide="sliders" class="sidebar-nav-icon"></i> Job Filters
                 </button>
                 <button class="sidebar-nav-item" onclick="goToMarketIntel(); if(window.innerWidth<=768) toggleSidebar();">
-                    <i data-lucide="trending-up" class="sidebar-nav-icon"></i> Job Market Intelligence
+                    <i data-lucide="trending-up" class="sidebar-nav-icon"></i> Job Market Insight
                 </button>
                 <button class="sidebar-nav-item" onclick="openFounderChat(); if(window.innerWidth<=768) toggleSidebar();" style="display: flex; align-items: center; justify-content: space-between; width: 100%;">
                     <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -1997,12 +1998,16 @@
                     </div>
                     <span style="font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: #00FFCC; color: #000000;">+20</span>
                 </button>
-                <button class="sidebar-nav-item" id="sidebar-push-alerts-btn" onclick="if(window.rrOpenPushSetup) window.rrOpenPushSetup(); if(window.innerWidth<=768) toggleSidebar();" style="display: none; align-items: center; justify-content: space-between; width: 100%;">
-                    <div style="display: flex; align-items: center; gap: 0.75rem;">
-                        <i data-lucide="bell" class="sidebar-nav-icon"></i> Phone Alerts
+                <div class="sidebar-nav-item" id="sidebar-push-alerts-btn" style="display: none; align-items: center; justify-content: space-between; width: 100%; cursor: default;">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; min-width: 0;">
+                        <i data-lucide="bell" class="sidebar-nav-icon"></i>
+                        <span id="sidebar-push-alerts-caption">Enable Job Alerts</span>
                     </div>
-                    <span id="sidebar-push-alerts-pill" style="font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: #00FFCC; color: #000000;">Off</span>
-                </button>
+                    <label class="auto-apply-switch" style="flex-shrink: 0;">
+                        <input type="checkbox" id="sidebar-push-alerts-toggle" onclick="event.preventDefault(); if(window.rrOpenPushSetup) window.rrOpenPushSetup(); if(window.innerWidth<=768) toggleSidebar();">
+                        <span class="auto-apply-switch-track"></span>
+                    </label>
+                </div>
                 <button class="sidebar-nav-item sidebar-nav-logout" onclick="logout()">
                     <div class="sidebar-account-avatar" id="sidebar-account-avatar"></div>
                     Log Out
