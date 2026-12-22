@@ -653,13 +653,18 @@
             // permission can't be revoked programmatically once granted, so
             // there's nothing left for a click to do -- no-op is correct.
             if (toggle) { toggle.checked = true; toggle.disabled = true; toggle.classList.remove('rr-switch-blocked'); }
-            if (caption) caption.textContent = 'Job Alert Enabled';
+            if (caption) caption.textContent = 'Job & Recruiter Alerts Enabled';
         } else if (perm === 'denied') {
+            // Founder 2026-12-22: "Blocked -- enable in browser settings" read
+            // badly here; same caption as the default state so the sidebar
+            // doesn't advertise the blocked status in the label itself -- the
+            // banner this opens (showEnablePushBanner) is where the real
+            // "how to fix it" guidance lives.
             if (toggle) { toggle.checked = false; toggle.disabled = false; toggle.classList.add('rr-switch-blocked'); }
-            if (caption) caption.textContent = 'Blocked — enable in browser settings';
+            if (caption) caption.textContent = 'Enable Job & Recruiter Alerts';
         } else {
             if (toggle) { toggle.checked = false; toggle.disabled = false; toggle.classList.remove('rr-switch-blocked'); }
-            if (caption) caption.textContent = 'Enable Job Alert';
+            if (caption) caption.textContent = 'Enable Job & Recruiter Alerts';
         }
     }
 
@@ -900,7 +905,9 @@
                         <div class="rr-push-icon-badge"><img src="/assets/pwa-icon-192.png" alt="Role Rover"></div>
                         <div>
                             <div class="rr-push-title">Notifications Are Blocked</div>
-                            <div class="rr-push-sub">Notifications were previously blocked in your browser or device settings. Enable them in Settings to get instant alerts for New Jobs, Recruiter Emails, and Important Updates.</div>
+                            <div class="rr-push-sub">${(isIos() && isStandalone())
+                                ? 'Notifications were blocked for this app. Delete it from your Home Screen and re-add it from Safari, then allow notifications when asked, to get instant alerts for New Jobs, Recruiter Emails, and Important Updates.'
+                                : 'Notifications were previously blocked in your browser or device settings. Enable them in Settings to get instant alerts for New Jobs, Recruiter Emails, and Important Updates.'}</div>
                         </div>
                     </div>
                     <button type="button" class="rr-push-close" aria-label="Close" onclick="window.rrDismissPushBanner(24)">&times;</button>
