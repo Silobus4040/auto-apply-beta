@@ -637,7 +637,7 @@
         if (isIos() && !isStandalone()) {
             btn.style.display = 'flex';
             if (toggle) { toggle.checked = false; toggle.disabled = false; toggle.classList.add('rr-switch-blocked'); }
-            if (caption) caption.textContent = 'Install the app to enable';
+            if (caption) caption.textContent = 'Get notified on new jobs & recruiter emails';
             return;
         }
 
