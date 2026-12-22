@@ -1,0 +1,7 @@
+#!/bin/sh
+# Auto cache-bust on every commit: rewrites ?v= query strings in the HTML entry
+# files to a content hash of each referenced local asset, so a changed file is
+# never served stale from a browser's cache after a deploy.
+node scripts/bump-asset-versions.cjs
+git add swipe.html dashboard.html 2>/dev/null
+exit 0
