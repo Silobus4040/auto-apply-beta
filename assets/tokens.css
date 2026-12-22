@@ -231,6 +231,7 @@ p.hero-sub, .how-it-works-header .section-sub { color: var(--text-muted); }
 .rr-logo { flex-shrink: 0; width: 54px; height: 54px; border-radius: 12px; background: #00FFCC; color: #0a0a0a; font-weight: 800; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; }
 .rr-company { font-size: .9rem; font-weight: 800; color: #10B981; text-transform: uppercase !important; letter-spacing: .4px; }
 .rr-title { font-size: 1.3rem; font-weight: 800; color: #000; line-height: 1.25; margin-bottom: .9rem; letter-spacing: -0.02em; }
+.rr-social-caption { font-size: .9rem; font-weight: 500; color: #27272A; line-height: 1.45; margin: 0 0 .9rem; }
 .rr-info { display: flex; flex-direction: column; gap: .65rem; }
 .rr-row { display: flex; align-items: center; gap: .65rem; font-size: 1rem; color: #27272A; font-weight: 600; line-height: 1.4; }
 .rr-salary { font-weight: 700; }
@@ -562,6 +563,7 @@ p.hero-sub, .how-it-works-header .section-sub { color: var(--text-muted); }
 .rr-card.rr-mini { position: relative; inset: auto; transform: none !important; opacity: 1 !important; z-index: auto; width: 100%; max-width: none; padding: .9rem; border-radius: 16px; border-bottom: 1px solid rgba(255,255,255,.78); }
 .rr-card.rr-mini .rr-logo { width: 34px; height: 34px; font-size: .82rem; border-radius: 9px; }
 .rr-card.rr-mini .rr-title { font-size: .92rem; margin-bottom: .45rem; }
+.rr-card.rr-mini .rr-social-caption { font-size: .72rem; margin-bottom: .55rem; }
 .rr-card.rr-mini .rr-company { font-size: .68rem; }
 .rr-card.rr-mini .rr-row { font-size: .74rem; }
 .rr-card.rr-mini .rr-geo { font-size: .62rem; padding: .14rem .5rem; margin: .4rem 0 .5rem; }
