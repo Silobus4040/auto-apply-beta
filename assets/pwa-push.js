@@ -637,7 +637,7 @@
         if (isIos() && !isStandalone()) {
             btn.style.display = 'flex';
             if (toggle) { toggle.checked = false; toggle.disabled = false; toggle.classList.add('rr-switch-blocked'); }
-            if (caption) caption.textContent = 'Get notified on new jobs & recruiter emails';
+            if (caption) caption.textContent = 'Get notified on new jobs and recruiter email';
             return;
         }
 
@@ -661,10 +661,10 @@
             // banner this opens (showEnablePushBanner) is where the real
             // "how to fix it" guidance lives.
             if (toggle) { toggle.checked = false; toggle.disabled = false; toggle.classList.add('rr-switch-blocked'); }
-            if (caption) caption.textContent = 'Get notified on new jobs & recruiter emails';
+            if (caption) caption.textContent = 'Get notified on new jobs and recruiter email';
         } else {
             if (toggle) { toggle.checked = false; toggle.disabled = false; toggle.classList.remove('rr-switch-blocked'); }
-            if (caption) caption.textContent = 'Get notified on new jobs & recruiter emails';
+            if (caption) caption.textContent = 'Get notified on new jobs and recruiter email';
         }
     }
 
