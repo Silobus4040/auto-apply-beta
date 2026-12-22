@@ -303,75 +303,37 @@
                 border-radius: 12px;
                 padding: 7px;
             }
-            .rr-trust-strip {
-                display: flex;
-                flex-wrap: nowrap;
-                align-items: center;
-                justify-content: center;
-                gap: 3px;
-                width: 100%;
-                margin-top: 6px;
-                padding: 4px 5px;
-                background: #F0FDFA;
-                border: 1px solid #CCFBF1;
-                border-radius: 8px;
-                font-size: var(--rr-trust-fs, 0.56rem);
-                font-weight: 700;
-                letter-spacing: -0.015em;
-                color: #0F766E;
-                white-space: nowrap;
-                overflow: hidden;
-            }
-            .rr-toolbar-switch-row {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 6px;
-                margin-bottom: 5px;
-                padding: 0 2px;
-                font-size: 0.64rem;
-                color: #64748B;
-                font-weight: 600;
-            }
-            .rr-toolbar-switch-btn {
+            .rr-tiny-link {
+                display: block;
+                margin: 0.5rem auto 0;
                 background: none;
                 border: none;
-                padding: 0;
-                font-size: 0.64rem;
-                font-weight: 800;
-                color: #0F766E;
+                padding: 2px 4px;
+                font-size: 0.66rem;
+                font-weight: 600;
+                color: #94A3B8;
                 text-decoration: underline;
                 cursor: pointer;
-                white-space: nowrap;
-            }
-            .rr-slide-tabs {
-                display: grid;
-                grid-template-columns: repeat(5, 1fr);
-                gap: 4px;
-                margin-bottom: 6px;
-            }
-            .rr-slide-tabs.rr-tabs-4 {
-                grid-template-columns: repeat(4, 1fr);
-            }
-            .rr-slide-tab {
-                background: #FFFFFF;
-                border: 1px solid #CBD5E1;
-                border-radius: 8px;
-                padding: 4px 1px;
-                font-size: var(--rr-tab-fs, clamp(0.56rem, 2.35vw, 0.64rem));
-                font-weight: 700;
-                color: #475569;
-                cursor: pointer;
                 text-align: center;
-                transition: all 0.2s ease;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
+                width: 100%;
             }
-            .rr-slide-tab.active {
+            .rr-slide-dots {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                margin-top: 7px;
+            }
+            .rr-slide-dot {
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background: #CBD5E1;
+                transition: background 0.2s ease, transform 0.2s ease;
+            }
+            .rr-slide-dot.active {
                 background: #0A0A0A;
-                border-color: #00FFCC;
-                color: #00FFCC;
+                transform: scale(1.3);
             }
             .rr-slide-stage {
                 position: relative;
@@ -401,24 +363,24 @@
             .rr-slide-caption-row {
                 display: flex;
                 align-items: center;
-                justify-content: space-between;
+                justify-content: center;
+                text-align: center;
                 gap: 6px;
-                margin-top: 7px;
+                margin-top: 9px;
                 padding: 0 2px;
             }
             #rr-slide-caption {
-                font-size: var(--rr-caption-fs, 0.72rem);
+                font-size: var(--rr-caption-fs, 0.78rem);
                 font-weight: 700;
                 color: #0F172A;
                 line-height: 1.3;
-                flex: 1;
                 min-width: 0;
             }
             .rr-slide-nav-btns {
-                display: inline-flex;
+                display: flex;
                 align-items: center;
                 gap: 5px;
-                flex-shrink: 0;
+                width: 100%;
             }
             .rr-btn-next-step {
                 background: #0A0A0A;
@@ -468,8 +430,6 @@
         const subFs = vw <= 375 ? '0.7rem' : '0.75rem';
         const badgeSz = vw <= 375 ? '34px' : '38px';
         const captionFs = vw <= 375 ? '0.66rem' : '0.72rem';
-        const trustFs = vw <= 375 ? '0.52rem' : vw <= 400 ? '0.55rem' : '0.62rem';
-        const tabFs = vw <= 375 ? '0.57rem' : '0.63rem';
 
         banner.style.setProperty('--rr-stage-max-h', stageMaxH);
         banner.style.setProperty('--rr-card-pad', cardPad);
@@ -477,8 +437,6 @@
         banner.style.setProperty('--rr-sub-fs', subFs);
         banner.style.setProperty('--rr-badge-sz', badgeSz);
         banner.style.setProperty('--rr-caption-fs', captionFs);
-        banner.style.setProperty('--rr-trust-fs', trustFs);
-        banner.style.setProperty('--rr-tab-fs', tabFs);
     }
 
     function bindNativeViewportMetrics(banner) {
@@ -686,8 +644,6 @@
 
         const stepsConfig = isClassic
             ? {
-                tabsClass: 'rr-tabs-4',
-                tabs: ['1. Share', '2. + Home', '3. Add', '4. Open'],
                 slides: [
                     { src: '/assets/ios-guide-classic-1.jpg?v=1', alt: 'Step 1: Tap Share at the bottom-center of Safari' },
                     { src: '/assets/ios-guide-classic-2.jpg?v=1', alt: 'Step 2: Tap Add to Home Screen' },
@@ -700,15 +656,12 @@
                     'Step 3 of 4: Tap Add at top-right',
                     'Step 4 of 4: Open Role Rover on your Home Screen'
                 ],
-                switchHint: 'Bar has Share [↑] in center',
                 switchBtnLabel: 'See ••• instead?',
                 nextMode: 'compact',
                 arrowClass: 'rr-center-arrow',
                 arrowHtml: `<span>Tap <svg style="vertical-align:-2px;margin:0 1px;" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg> Share here</span>`
             }
             : {
-                tabsClass: '',
-                tabs: ['1. •••', '2. Share', '3. + Home', '4. Add', '5. Open'],
                 slides: [
                     { src: '/assets/ios-guide-1.jpg?v=3', alt: 'Step 1: Tap the 3-dots menu button in Safari' },
                     { src: '/assets/ios-guide-2.jpg?v=3', alt: 'Step 2: Tap Share' },
@@ -723,14 +676,12 @@
                     'Step 4 of 5: Tap Add at top-right',
                     'Step 5 of 5: Open Role Rover on your Home Screen'
                 ],
-                switchHint: 'Safari ••• menu (bottom-right)',
                 switchBtnLabel: "Don't see •••?",
                 nextMode: 'classic',
                 arrowClass: '',
                 arrowHtml: `<span>Tap ••• here</span>`
             };
 
-        const trustStripHtml = `<div class="rr-trust-strip"><span>✓ Official iOS Web App</span><span>·</span><span>✓ 0 MB Storage</span><span>·</span><span>✓ No App Store Needed</span></div>`;
         let subText = `Get faster access and turn on alerts for <strong>New Jobs</strong>, <strong>Recruiter Emails</strong>, and <strong>Updates</strong>.`;
         let step1Html = '';
         let step2Html = '';
@@ -749,8 +700,8 @@
         }
 
         const slideCaptions = stepsConfig.captions;
-        const tabsHtml = stepsConfig.tabs
-            .map((label, i) => `<button type="button" class="rr-slide-tab${i === 0 ? ' active' : ''}" data-rr-slide="${i}">${label}</button>`)
+        const dotsHtml = stepsConfig.slides
+            .map((s, i) => `<span class="rr-slide-dot${i === 0 ? ' active' : ''}"></span>`)
             .join('');
         const imgsHtml = stepsConfig.slides
             .map((s, i) => `<img class="rr-slide-img${i === 0 ? ' active' : ''}" src="${s.src}" alt="${s.alt}">`)
@@ -759,23 +710,18 @@
         const bodyContentHtml = showBottomArrow
             ? `
                 <div class="rr-ios-slide-player" aria-label="Step-by-step visual walkthrough">
-                    <div class="rr-toolbar-switch-row">
-                        <span>${stepsConfig.switchHint}</span>
-                        <button type="button" id="rr-switch-bar-btn" class="rr-toolbar-switch-btn">${stepsConfig.switchBtnLabel}</button>
-                    </div>
-                    <div class="rr-slide-tabs ${stepsConfig.tabsClass}">
-                        ${tabsHtml}
-                    </div>
                     <div class="rr-slide-stage">
                         ${imgsHtml}
                     </div>
                     <div class="rr-slide-caption-row">
                         <span id="rr-slide-caption">${slideCaptions[0]}</span>
-                        <div class="rr-slide-nav-btns">
-                            <button type="button" class="rr-btn-ghost" style="padding:0.34rem 0.58rem; font-size:0.71rem;" onclick="window.rrDismissPushBanner(72)">Later</button>
-                            <button type="button" id="rr-next-slide-btn" class="rr-btn-next-step">Next &rarr;</button>
-                        </div>
                     </div>
+                    <div class="rr-slide-dots">${dotsHtml}</div>
+                    <div class="rr-slide-nav-btns" style="justify-content: center; margin-top: 0.55rem;">
+                        <button type="button" class="rr-btn-ghost" style="padding:0.34rem 0.58rem; font-size:0.71rem;" onclick="window.rrDismissPushBanner(72)">Later</button>
+                        <button type="button" id="rr-next-slide-btn" class="rr-btn-next-step" style="flex:1;">Next &rarr;</button>
+                    </div>
+                    <button type="button" id="rr-switch-bar-btn" class="rr-tiny-link">${stepsConfig.switchBtnLabel}</button>
                 </div>
             `
             : `
@@ -819,7 +765,6 @@
                 </div>
                 <button type="button" class="rr-push-close" aria-label="Close" onclick="window.rrDismissPushBanner(48)">&times;</button>
             </div>
-            ${trustStripHtml}
             ${bodyContentHtml}
             ${bottomArrowHtml}
         `;
@@ -828,25 +773,30 @@
 
         if (showBottomArrow) {
             let activeIdx = 0;
-            const tabs = banner.querySelectorAll('.rr-slide-tab');
+            const dots = banner.querySelectorAll('.rr-slide-dot');
             const imgs = banner.querySelectorAll('.rr-slide-img');
             const captionEl = banner.querySelector('#rr-slide-caption');
             const nextBtn = banner.querySelector('#rr-next-slide-btn');
             const stageEl = banner.querySelector('.rr-slide-stage');
             const switchBtn = banner.querySelector('#rr-switch-bar-btn');
+            const arrowEl = banner.querySelector('.rr-dots-arrow-callout');
             const setSlide = (idx) => {
                 const count = imgs.length;
                 activeIdx = ((idx % count) + count) % count;
-                tabs.forEach((t, i) => t.classList.toggle('active', i === activeIdx));
+                dots.forEach((d, i) => d.classList.toggle('active', i === activeIdx));
                 imgs.forEach((img, i) => img.classList.toggle('active', i === activeIdx));
                 if (captionEl) captionEl.textContent = slideCaptions[activeIdx] || slideCaptions[0];
-                if (nextBtn) nextBtn.textContent = activeIdx === count - 1 ? '↻ Step 1' : 'Next →';
+                if (nextBtn) nextBtn.textContent = activeIdx === count - 1 ? 'Done ✓' : 'Next →';
+                if (arrowEl) arrowEl.style.display = activeIdx === 0 ? '' : 'none';
             };
-            tabs.forEach((tab, idx) => {
-                tab.onclick = () => setSlide(idx);
-            });
             if (nextBtn) {
-                nextBtn.onclick = () => setSlide(activeIdx + 1);
+                nextBtn.onclick = () => {
+                    if (activeIdx === imgs.length - 1) {
+                        window.rrDismissPushBanner(0);
+                    } else {
+                        setSlide(activeIdx + 1);
+                    }
+                };
             }
             if (switchBtn) {
                 switchBtn.onclick = () => showIosInstallBanner(true, stepsConfig.nextMode);
