@@ -797,7 +797,6 @@
                 imgs.forEach((img, i) => img.classList.toggle('active', i === activeIdx));
                 if (captionEl) captionEl.textContent = slideCaptions[activeIdx] || slideCaptions[0];
                 if (nextBtn) nextBtn.textContent = activeIdx === count - 1 ? 'Done ✓' : 'Next →';
-                if (arrowEl) arrowEl.style.display = activeIdx === 0 ? '' : 'none';
             };
             if (nextBtn) {
                 nextBtn.onclick = () => {
