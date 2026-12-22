@@ -644,13 +644,13 @@
         const perm = Notification.permission;
         if (perm === 'granted') {
             if (toggle) { toggle.checked = true; toggle.disabled = false; }
-            if (caption) caption.textContent = 'Get New Job Alerts';
+            if (caption) caption.textContent = 'Job Alerts Enabled';
         } else if (perm === 'denied') {
             if (toggle) { toggle.checked = false; toggle.disabled = true; }
             if (caption) caption.textContent = 'Blocked — enable in browser settings';
         } else {
             if (toggle) { toggle.checked = false; toggle.disabled = false; }
-            if (caption) caption.textContent = 'Get New Job Alerts';
+            if (caption) caption.textContent = 'Enable Job Alerts';
         }
     }
 
