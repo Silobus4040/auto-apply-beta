@@ -129,6 +129,14 @@
                 font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
                 color: #0A0A0A;
             }
+            #rr-push-banner.rr-pin-top {
+                top: max(14px, env(safe-area-inset-top, 14px));
+                bottom: auto;
+                transform: translateX(-50%) translateY(-130%);
+            }
+            #rr-push-banner.rr-pin-top.rr-visible {
+                transform: translateX(-50%) translateY(0);
+            }
             #rr-push-banner.rr-visible {
                 transform: translateX(-50%) translateY(0);
                 opacity: 1;
@@ -255,14 +263,11 @@
                 font-weight: 700;
                 cursor: pointer;
             }
-            #rr-push-banner.rr-has-bottom-arrow {
-                bottom: 48px;
-                overflow: visible;
-            }
             .rr-dots-arrow-callout {
-                position: absolute;
+                position: fixed;
                 right: 10px;
-                bottom: -38px;
+                bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+                z-index: 99989;
                 display: inline-flex;
                 align-items: center;
                 gap: 5px;
@@ -402,9 +407,6 @@
                     bottom: 12px;
                     padding: var(--rr-card-pad, 0.85rem 0.95rem);
                 }
-                #rr-push-banner.rr-has-bottom-arrow {
-                    bottom: 44px;
-                }
                 .rr-ios-steps {
                     margin-top: 0.55rem;
                     padding: 0.55rem 0.7rem;
@@ -477,6 +479,8 @@
             el.classList.remove('rr-visible');
             setTimeout(() => el.remove(), 320);
         }
+        const arrowEl = document.getElementById('rr-ios-arrow-callout');
+        if (arrowEl) arrowEl.remove();
     }
 
     async function ensureServiceWorker() {
@@ -633,6 +637,8 @@
         injectStyles();
         const existing = document.getElementById('rr-push-banner');
         if (existing) existing.remove();
+        const existingArrow = document.getElementById('rr-ios-arrow-callout');
+        if (existingArrow) existingArrow.remove();
 
         const shareChip = `<span class="rr-inline-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg> Share</span>`;
         const showBottomArrow = !isIosChrome() && !isIosInApp();
@@ -745,13 +751,9 @@
                 </div>
             `;
 
-        const bottomArrowHtml = showBottomArrow
-            ? `<div class="rr-dots-arrow-callout ${stepsConfig.arrowClass}" aria-hidden="true">${stepsConfig.arrowHtml}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00FFCC" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="4" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg></div>`
-            : '';
-
         const banner = document.createElement('div');
         banner.id = 'rr-push-banner';
-        if (showBottomArrow) banner.classList.add('rr-has-bottom-arrow');
+        banner.classList.add('rr-pin-top');
         banner.innerHTML = `
             <div class="rr-push-header">
                 <div style="display:flex; align-items:flex-start; gap:0.65rem;">
@@ -766,10 +768,19 @@
                 <button type="button" class="rr-push-close" aria-label="Close" onclick="window.rrDismissPushBanner(48)">&times;</button>
             </div>
             ${bodyContentHtml}
-            ${bottomArrowHtml}
         `;
         bindNativeViewportMetrics(banner);
         document.body.appendChild(banner);
+
+        let arrowEl = null;
+        if (showBottomArrow) {
+            arrowEl = document.createElement('div');
+            arrowEl.id = 'rr-ios-arrow-callout';
+            arrowEl.className = `rr-dots-arrow-callout ${stepsConfig.arrowClass}`;
+            arrowEl.setAttribute('aria-hidden', 'true');
+            arrowEl.innerHTML = `${stepsConfig.arrowHtml}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00FFCC" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="4" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></svg>`;
+            document.body.appendChild(arrowEl);
+        }
 
         if (showBottomArrow) {
             let activeIdx = 0;
@@ -779,7 +790,6 @@
             const nextBtn = banner.querySelector('#rr-next-slide-btn');
             const stageEl = banner.querySelector('.rr-slide-stage');
             const switchBtn = banner.querySelector('#rr-switch-bar-btn');
-            const arrowEl = banner.querySelector('.rr-dots-arrow-callout');
             const setSlide = (idx) => {
                 const count = imgs.length;
                 activeIdx = ((idx % count) + count) % count;
