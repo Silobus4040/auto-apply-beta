@@ -612,6 +612,12 @@
                     </div>
                 </div>
             </div>
+            <div style="text-align: center; margin-top: 0.85rem;">
+                <button type="button" id="rr-hero-replay" onclick="window.rrReplayHeroDemo && window.rrReplayHeroDemo()" style="display: inline-flex; align-items: center; gap: 0.35rem; background: none; border: none; color: #52525b; font-size: 0.8rem; font-weight: 700; cursor: pointer; padding: 0.3rem 0.6rem;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                    Replay demo
+                </button>
+            </div>
         </div>
     </section>
 
@@ -1575,9 +1581,9 @@
                 if (cpSubmitted) cpSubmitted.style.display = 'none';
                 if (cpLiveCard) cpLiveCard.style.display = 'flex';
                 animateLiveFill();
-            }, 1200));
-            cpTimers.push(setTimeout(function () { setCpTab('edit'); }, 4200));
-            cpTimers.push(setTimeout(function () { showSubmittedScreen(); }, 6500));
+            }, 4200));
+            cpTimers.push(setTimeout(function () { setCpTab('edit'); }, 7200));
+            cpTimers.push(setTimeout(function () { showSubmittedScreen(); }, 9500));
         }
         if (cpTabLive) cpTabLive.addEventListener('click', function () { clearCpTimers(); if (cpWait) cpWait.style.display = 'none'; if (cpSubmitted) cpSubmitted.style.display = 'none'; if (cpLiveCard) cpLiveCard.style.display = 'flex'; setCpTab('live'); });
         if (cpTabEdit) cpTabEdit.addEventListener('click', function () { clearCpTimers(); setCpTab('edit'); });
@@ -1624,6 +1630,12 @@
             new IntersectionObserver(function (en) { if (en[0].isIntersecting) { start(); } else { stop(); } }, { threshold: 0.3 }).observe(deck);
         } else { start(); }
         document.addEventListener('visibilitychange', function () { if (document.hidden) { stop(); } else { start(); } });
+        window.rrReplayHeroDemo = function () {
+            stop();
+            resetToSwipe();
+            swipe('apply');
+            start();
+        };
     })();
     </script>
 </body>
