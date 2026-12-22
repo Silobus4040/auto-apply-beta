@@ -628,9 +628,15 @@
         const caption = document.getElementById('sidebar-push-alerts-caption');
         if (!btn) return;
 
+        // A real `disabled` checkbox never fires its click handler (confirmed
+        // live 2026-12-22: clicking it did nothing at all), which silently
+        // ate the tap that was supposed to open the "here's how to fix it"
+        // banner for the iOS-install and blocked-permission cases. Stay
+        // clickable and use a CSS class for the dimmed look instead so
+        // rrOpenPushSetup() still runs.
         if (isIos() && !isStandalone()) {
             btn.style.display = 'flex';
-            if (toggle) { toggle.checked = false; toggle.disabled = true; }
+            if (toggle) { toggle.checked = false; toggle.disabled = false; toggle.classList.add('rr-switch-blocked'); }
             if (caption) caption.textContent = 'Install the app to enable';
             return;
         }
@@ -643,13 +649,13 @@
         btn.style.display = 'flex';
         const perm = Notification.permission;
         if (perm === 'granted') {
-            if (toggle) { toggle.checked = true; toggle.disabled = false; }
+            if (toggle) { toggle.checked = true; toggle.disabled = false; toggle.classList.remove('rr-switch-blocked'); }
             if (caption) caption.textContent = 'Job Alerts Enabled';
         } else if (perm === 'denied') {
-            if (toggle) { toggle.checked = false; toggle.disabled = true; }
+            if (toggle) { toggle.checked = false; toggle.disabled = false; toggle.classList.add('rr-switch-blocked'); }
             if (caption) caption.textContent = 'Blocked — enable in browser settings';
         } else {
-            if (toggle) { toggle.checked = false; toggle.disabled = false; }
+            if (toggle) { toggle.checked = false; toggle.disabled = false; toggle.classList.remove('rr-switch-blocked'); }
             if (caption) caption.textContent = 'Enable Job Alerts';
         }
     }
