@@ -2952,6 +2952,81 @@
             return err.status >= 400 && err.status < 500 && err.status !== 429;
         }
 
+        // The applications last seen on this phone, kept by fetchUserJobs(). Normally drawn only while
+        // fresh (5 minutes); with no connection anything up to 7 days old beats an error page.
+        const SAVED_APPS_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
+        let savedAppsAt = 0; // set while the list on screen is the saved one
+        let appsAnswered = false; // the server has sent the real list, even an empty one
+        function showSavedApplications(userId, maxAge) {
+            try {
+                const snap = JSON.parse(localStorage.getItem(`dashSnap_${userId}`));
+                const at = snap.jobsSavedAt || snap.savedAt;
+                if (!at || (Date.now() - at) > maxAge) return;
+                // Once the profile is loaded these three are already newer than the saved ones.
+                if (!userProfile) {
+                    if (snap.roles) renderPrefChips('pref-roles', snap.roles);
+                    if (snap.countries) renderPrefChips('pref-countries', snap.countries);
+                    if (snap.workplaces) renderPrefChips('pref-workplaces', snap.workplaces);
+                    if (typeof snap.creditUsed === 'number' && typeof snap.creditLimit === 'number') {
+                        const rem = Math.max(0, snap.creditLimit - snap.creditUsed);
+                        const cText = document.getElementById('credits-text');
+                        const cLimit = document.getElementById('credits-limit');
+                        const cFill = document.getElementById('credits-bar-fill');
+                        if (cText) cText.textContent = rem;
+                        if (cLimit) cLimit.textContent = `/ ${snap.creditLimit}`;
+                        if (cFill) cFill.style.width = `${Math.min(100, Math.round((rem / Math.max(1, snap.creditLimit)) * 100))}%`;
+                    }
+                }
+                if (typeof snap.hiringCount === 'number' && hiringAvailableCount === null) hiringAvailableCount = snap.hiringCount;
+                if (Array.isArray(snap.jobs)) {
+                    currentJobs = snap.jobs;
+                    savedAppsAt = at;
+                    updateStats(currentJobs, userId);
+                    renderJobs(currentJobs, false);
+                }
+            } catch (e) {}
+        }
+
+        // Whose saved applications to show when the sign-in cannot be renewed without a connection
+        // (it needs renewing every hour). supabase-js keeps the sign-in in local storage as
+        // sb-<project_ref>-auth-token and removes it on sign-out; used only to pick what this phone
+        // already holds. Docs: https://supabase.com/docs/guides/auth/server-side/advanced-guide
+        // Not for the demo account, whose display rules need the sign-in first.
+        function savedUserId() {
+            if (cachedUserId) return cachedUserId;
+            try {
+                const ref = new URL(SUPABASE_URL).hostname.split('.')[0];
+                const id = JSON.parse(localStorage.getItem(`sb-${ref}-auth-token`)).user.id;
+                return id === 'cbc2ad35-f715-466d-a9e3-e8ee4d60058e' ? null : id;
+            } catch (e) { return null; }
+        }
+
+        // Says how old the list is, so nobody takes it for the latest. Nothing under 5 minutes.
+        function updateSavedAppsAge() {
+            const mins = savedAppsAt && currentJobs.length ? Math.floor((Date.now() - savedAppsAt) / 60000) : 0;
+            let line = document.getElementById('dash-saved-age');
+            if (mins < 5) {
+                if (line) line.remove();
+                return;
+            }
+            if (!line) {
+                line = document.createElement('p');
+                line.id = 'dash-saved-age';
+                line.style.cssText = 'margin:0 0 1rem;font-size:0.85rem;line-height:1.5;text-align:center;color:var(--text-body);';
+                document.getElementById('stats-bar').before(line); // the counts are the saved ones too
+            }
+            const [n, unit] = mins < 60 ? [mins, 'minute'] : mins < 1440 ? [Math.floor(mins / 60), 'hour'] : [Math.floor(mins / 1440), 'day'];
+            line.textContent = `Last updated ${n} ${unit}${n === 1 ? '' : 's'} ago. Rover is trying to get the latest.`;
+        }
+
+        function showOlderSavedApplications() {
+            if (!appsAnswered && !currentJobs.length) showSavedApplications(savedUserId(), SAVED_APPS_MAX_AGE);
+            updateSavedAppsAge();
+        }
+        // supabase-js retries by itself for about 7 seconds before reporting a failure. Nobody
+        // should look at grey rows that long when their applications are on the phone.
+        setTimeout(showOlderSavedApplications, navigator.onLine === false ? 0 : 4000);
+
         // Waits before the next try. A quick first failure is retried silently; once the user has
         // waited 5 seconds they see it and can press "Try again" (supabase-js has by then retried
         // for about 7 seconds itself). Also resumes when the phone is back online. After 12 tries
@@ -2960,6 +3035,7 @@
         let dashTryStarted = 0; // page start
         function dashRetryWait(attempt) {
             const list = document.getElementById('job-list');
+            showOlderSavedApplications();
             const quiet = currentJobs.length > 0;
             const showing = !quiet && (attempt > 0 || performance.now() - dashTryStarted > 5000) && list;
             return new Promise(resolve => {
@@ -3045,31 +3121,7 @@
             // Instant-paint cached dashboard snapshot (0ms) so returning users
             // never see "Loading...", hidden stats, or skeleton flashes while
             // Supabase refreshes in the background.
-            try {
-                const snapRaw = localStorage.getItem(`dashSnap_${user.id}`);
-                if (snapRaw) {
-                    const snap = JSON.parse(snapRaw);
-                    if (!snap.savedAt || (Date.now() - snap.savedAt) > 5 * 60 * 1000) throw new Error('stale snap');
-                    if (snap.roles) renderPrefChips('pref-roles', snap.roles);
-                    if (snap.countries) renderPrefChips('pref-countries', snap.countries);
-                    if (snap.workplaces) renderPrefChips('pref-workplaces', snap.workplaces);
-                    if (typeof snap.hiringCount === 'number') hiringAvailableCount = snap.hiringCount;
-                    if (Array.isArray(snap.jobs)) {
-                        currentJobs = snap.jobs;
-                        updateStats(currentJobs, user.id);
-                        renderJobs(currentJobs, false);
-                    }
-                    if (typeof snap.creditUsed === 'number' && typeof snap.creditLimit === 'number') {
-                        const rem = Math.max(0, snap.creditLimit - snap.creditUsed);
-                        const cText = document.getElementById('credits-text');
-                        const cLimit = document.getElementById('credits-limit');
-                        const cFill = document.getElementById('credits-bar-fill');
-                        if (cText) cText.textContent = rem;
-                        if (cLimit) cLimit.textContent = `/ ${snap.creditLimit}`;
-                        if (cFill) cFill.style.width = `${Math.min(100, Math.round((rem / Math.max(1, snap.creditLimit)) * 100))}%`;
-                    }
-                }
-            } catch (e) {}
+            showSavedApplications(user.id, 5 * 60 * 1000);
 
             if (!user.email_confirmed_at) {
                 sessionStorage.setItem('pending_verification_email', user.email);
@@ -3610,6 +3662,9 @@
             profile = fetchedProfile;
 
             if (error) return error;
+            savedAppsAt = 0; // the server answered: what follows is the latest
+            appsAnswered = true;
+            updateSavedAppsAge();
 
             const scraperStatus = profile ? profile.scraper_status : 'idle';
             const isReallyScanning = scraperStatus === 'scanning' && !profile.deck_ready;
@@ -3690,6 +3745,7 @@
                 localStorage.setItem(`dashSnap_${user.id}`, JSON.stringify({
                     ...prev,
                     savedAt: Date.now(),
+                    jobsSavedAt: Date.now(),
                     poolCount: poolAvailableCount,
                     hiringCount: hiringAvailableCount,
                     jobs: currentJobs.slice(0, 40),
@@ -8174,7 +8230,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = 'ae2414c2d952';
+            const RR_APP_BUILD = '223b54845263';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();

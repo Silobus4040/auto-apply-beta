@@ -37,7 +37,7 @@
         { id: 'apps-cut', page: '/dashboard', name: '6. Dashboard: only the applications list fails', see: 'The page opens, and within about 10 seconds the message shows (you may need to scroll). Turn the connection on and tap Try again: your applications appear.' },
         { id: 'buy-cut', page: '/dashboard', name: '7. Buy button: connection drops before paying', later: true, see: 'Wait for the dashboard to open, then cut the connection here. Tap Upgrade, then Proceed to Checkout, and wait up to 30 seconds: "We could not reach the server". You must NOT be sent to login.' },
         { id: 'update', page: '/swipe', name: '8. App updates itself', later: true, see: 'Wait for the page to open and count to 30. Tap "Pretend there is an update", switch to another app, then come back: the page should reload by itself and this bar disappears.' },
-        { id: 'saved-cut', page: '/dashboard', name: '9. Dashboard: connection drops, but your applications are saved on the phone', see: 'First open the normal dashboard, then start this test within 5 minutes. Your applications should show and stay, with NO error message. The app keeps trying quietly.' },
+        { id: 'saved-cut', page: '/dashboard', name: '9. Dashboard: connection drops, but your applications are saved on the phone', see: 'Open the normal dashboard once, any time in the last 7 days, then start this test. Your applications should show and stay, with NO error message. If they are more than 5 minutes old, a small line says when they were last updated.' },
     ];
 
     // Runs inside the opened page, before any of its own code.
