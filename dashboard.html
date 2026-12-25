@@ -2944,12 +2944,14 @@
             return err.status >= 400 && err.status < 500 && err.status !== 429;
         }
 
-        // Waits before the next try. The first retry is quick and silent, unless the user already
-        // sat through a timeout; after that they see it and can press "Try again". Also resumes
-        // when the phone is back online. After 12 tries it waits for one of those two.
-        function dashRetryWait(attempt, err) {
+        // Waits before the next try. A quick first failure is retried silently; once the user has
+        // waited 5 seconds they see it and can press "Try again" (supabase-js has by then retried
+        // for about 7 seconds itself). Also resumes when the phone is back online. After 12 tries
+        // it waits for one of those two.
+        let dashTryStarted = 0; // page start
+        function dashRetryWait(attempt) {
             const list = document.getElementById('job-list');
-            const showing = (attempt > 0 || (err && err.name === 'RRTimeoutError')) && list;
+            const showing = (attempt > 0 || performance.now() - dashTryStarted > 5000) && list;
             return new Promise(resolve => {
                 let timer = null;
                 let box = null;
@@ -2960,6 +2962,7 @@
                         box.remove();
                         list.style.display = '';
                     }
+                    dashTryStarted = performance.now();
                     resolve();
                 };
                 if (showing) {
@@ -3006,7 +3009,7 @@
                     return;
                 }
                 console.error('sign-in check failed', attempt, problem);
-                await dashRetryWait(attempt, problem);
+                await dashRetryWait(attempt);
                 // After a failed renewal supabase-js repeats that failure for 60 seconds without
                 // asking the server (REFRESH_FAILURE_COOLDOWN_MS, auth-js 2.121), so "Try again"
                 // would keep failing once back online. A reload starts clean. Only do it when the
@@ -3086,7 +3089,7 @@
                 // error means we don't know, so keep trying rather than sending them to sign up.
                 if (profile || (error && error.code === 'PGRST116')) break;
                 console.error('profile load failed', attempt, error);
-                await dashRetryWait(attempt, error);
+                await dashRetryWait(attempt);
             }
 
             if (!profile || !profile.onboarding_complete) {
@@ -3276,7 +3279,7 @@
             // Keep retrying in the background, so the rest of the page still starts.
             if (jobsError) (async () => {
                 for (let attempt = 0, err = jobsError; err; attempt++) {
-                    await dashRetryWait(attempt, err);
+                    await dashRetryWait(attempt);
                     err = await fetchUserJobs(user, profile);
                 }
             })();
@@ -8162,7 +8165,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = 'cc78c41d04dd';
+            const RR_APP_BUILD = 'fe92fd3fd992';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();

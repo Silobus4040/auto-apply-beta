@@ -20,6 +20,7 @@
 <h1>Phone test</h1>
 <p id="who"></p>
 <p>Each test opens your real app with one problem switched on. A black bar at the bottom tells you what to look for. To come back here, use the bar's <b>All tests</b> button.</p>
+<p>If the app renews your login when the connection returns, it reloads and the black bar disappears. That is a pass.</p>
 <p><b>It is your real account:</b> don't swipe Apply or finish a payment while testing.</p>
 <div id="tests"></div>
 <script>
@@ -28,12 +29,12 @@
 // only in the tab that opened it, and a reload ends it. Not linked from anywhere.
 (function () {
     const TESTS = [
-        { id: 'swipe-cut', page: '/swipe', name: '1. Swipe page: connection drops while opening', see: 'Within about 20 seconds: "We couldn\'t load your deck" and a Try again button. Then turn the connection on and tap Try again: your deck should open.' },
+        { id: 'swipe-cut', page: '/swipe', name: '1. Swipe page: connection drops while opening', see: 'Within about 10 seconds: "We couldn\'t load your deck" and a Try again button. Then turn the connection on and tap Try again: your deck should open. If the page reloads and this bar disappears, that is a pass too.' },
         { id: 'deck-hang', page: '/swipe', name: '2. Swipe page: the deck never answers', see: 'After about 30 seconds: "We couldn\'t load your deck". Then turn the connection on and tap Try again.' },
-        { id: 'login-cut', page: '/swipe', name: '3. Swipe page: login needs renewing, no connection', see: 'Within about 15 seconds: the same message. You must NOT be sent to the login page. Turn the connection on and wait or tap Try again.' },
-        { id: 'hiring-cut', page: '/swipe?mode=hiring', name: '4. Hiring posts: connection drops', see: 'Within about 20 seconds: "We couldn\'t load your social posts". Then turn the connection on and tap Try again.' },
-        { id: 'dash-cut', page: '/dashboard', name: '5. Dashboard: connection drops while opening', see: 'Within about 20 seconds: "We couldn\'t load your dashboard". You must NOT be sent to onboarding. Then turn the connection on and tap Try again.' },
-        { id: 'apps-cut', page: '/dashboard', name: '6. Dashboard: only the applications list fails', see: 'The page opens, and within about 20 seconds the message shows (you may need to scroll). Turn the connection on and tap Try again: your applications appear.' },
+        { id: 'login-cut', page: '/swipe', name: '3. Swipe page: login needs renewing, no connection', see: 'Within about 15 seconds: the same message. You must NOT be sent to the login page. Turn the connection on and wait or tap Try again. The page may reload and this bar disappear: that is a pass.' },
+        { id: 'hiring-cut', page: '/swipe?mode=hiring', name: '4. Hiring posts: connection drops', see: 'Within about 10 seconds: "We couldn\'t load your social posts". Then turn the connection on and tap Try again.' },
+        { id: 'dash-cut', page: '/dashboard', name: '5. Dashboard: connection drops while opening', see: 'Within about 10 seconds: "We couldn\'t load your dashboard". You must NOT be sent to onboarding. Then turn the connection on and tap Try again.' },
+        { id: 'apps-cut', page: '/dashboard', name: '6. Dashboard: only the applications list fails', see: 'The page opens, and within about 10 seconds the message shows (you may need to scroll). Turn the connection on and tap Try again: your applications appear.' },
         { id: 'buy-cut', page: '/dashboard', name: '7. Buy button: connection drops before paying', later: true, see: 'Wait for the dashboard to open, then cut the connection here. Tap Upgrade, then Proceed to Checkout, and wait up to 30 seconds: "We could not reach the server". You must NOT be sent to login.' },
         { id: 'update', page: '/swipe', name: '8. App updates itself', later: true, see: 'Wait for the page to open and count to 30. Tap "Pretend there is an update", switch to another app, then come back: the page should reload by itself and this bar disappears.' },
     ];
@@ -61,6 +62,8 @@
         Storage.prototype.getItem = function (k) {
             const v = get.call(this, k);
             if (/^deckJobs_/.test(k)) return null;
+            // Keep the install / alerts pop-up from covering the result of the test.
+            if (k === 'rr_push_prompt_dismissed_until') return String(Date.now() + 3600000);
             if (v && /^sb-.*-auth-token$/.test(k) && !renewed && loginTest()) {
                 try { return JSON.stringify(Object.assign(JSON.parse(v), { expires_at: 1 })); } catch (e) {}
             }
