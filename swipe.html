@@ -3654,21 +3654,111 @@
         // leads. The normal Job Deck never mixes them in, so cards no longer appear
         // and disappear depending on which fetch finishes first.
         var HIRING_MODE = new URLSearchParams(window.location.search).get('mode') === 'hiring';
-        (async function authGuard() {
-            let { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+        // --- Opening the page on a bad connection (2026-12-25) ---
+        // A failed or hanging request used to leave "Loading your deck..." up forever, send a
+        // signed-in user to login, or claim "No Matching Jobs" when nobody had been asked.
+        // supabase-js retries reads by itself, but never a request that hangs, a function
+        // call or a sign-in renewal, so those are timed and retried here.
+        // Docs: https://supabase.com/docs/guides/api/automatic-retries-in-supabase-js
+        //       https://supabase.com/docs/guides/functions/error-handling
+        function withTimeout(promise, ms) {
+            let timer;
+            return Promise.race([
+                promise,
+                new Promise((_, reject) => {
+                    timer = setTimeout(() => reject(Object.assign(new Error('Timed out'), { name: 'RRTimeoutError' })), ms);
+                }),
+            ]).finally(() => clearTimeout(timer));
+        }
 
-            if (!session || (sessionError && sessionError.message && sessionError.message.includes('JWT'))) {
+        // Only the server refusing the sign-in means signed out. No connection, a timeout or a
+        // failing server does not: the saved sign-in is still good (same rule as auth-renew.js).
+        function isSignedOut(err) {
+            if (!err || err.name === 'AuthSessionMissingError') return true;
+            return err.status >= 400 && err.status < 500 && err.status !== 429;
+        }
+
+        // Waits before the next try. The first retry is quick and silent, unless the user already
+        // sat through a timeout; after that they see it and can press "Try again". Also resumes when the phone is back
+        // online. After 12 tries it stops asking the server and waits for one of those two.
+        function deckRetryWait(attempt, err) {
+            const what = HIRING_MODE ? 'social posts' : 'deck';
+            const box = document.getElementById('deck-empty-state');
+            const showing = (attempt > 0 || (err && err.name === 'RRTimeoutError')) && box && pooledJobs.length <= pooledJobIndex;
+            const setText = (title, text) => {
+                const h3 = box.querySelector('h3');
+                const p = box.querySelector('p');
+                if (h3) h3.textContent = title;
+                if (p) p.textContent = text;
+            };
+            return new Promise(resolve => {
+                let timer = null;
+                let button = null;
+                const go = () => {
+                    clearTimeout(timer);
+                    window.removeEventListener('online', go);
+                    if (button) button.remove();
+                    if (showing) setText(`Loading your ${what}...`, 'Connecting again...');
+                    resolve();
+                };
+                if (showing) {
+                    hideDeckLoading();
+                    const section = document.getElementById('swipe-deck-section');
+                    if (section) section.style.display = 'none';
+                    box.style.display = '';
+                    setText(`We couldn't load your ${what}`, attempt < 12
+                        ? 'Please check your internet connection. Rover is trying again by itself.'
+                        : 'Please check your internet connection, then tap Try again.');
+                    button = document.createElement('button');
+                    button.type = 'button';
+                    button.id = 'deck-try-again-btn';
+                    button.textContent = 'Try again';
+                    button.style.cssText = 'margin-top:1.25rem;border:none;background:#000;color:#fff;border-radius:10px;padding:0.8rem 1.6rem;font-size:0.95rem;font-weight:800;cursor:pointer;';
+                    button.onclick = go;
+                    (box.querySelector('.empty-state') || box).appendChild(button);
+                }
+                window.addEventListener('online', go);
+                if (attempt < 12) timer = setTimeout(go, showing ? Math.min(5000 * Math.max(attempt, 1), 30000) : 2000);
+            });
+        }
+
+        (async function authGuard() {
+            let session = null;
+            for (let attempt = 0; !session; attempt++) {
+                let problem = null;
                 try {
-                    const { data: ref, error: refErr } = await supabaseClient.auth.refreshSession();
-                    if (!refErr && ref && ref.session) {
-                        session = ref.session;
+                    const { data, error: sessionError } = await withTimeout(supabaseClient.auth.getSession(), 12000);
+                    const badToken = sessionError && sessionError.message && sessionError.message.includes('JWT');
+                    if (data && data.session && !badToken) {
+                        session = data.session;
+                    } else if (!badToken && !isSignedOut(sessionError)) {
+                        problem = sessionError;
                     } else {
-                        window.location.href = 'login.html';
-                        return;
+                        const { data: ref, error: refErr } = await withTimeout(supabaseClient.auth.refreshSession(), 12000);
+                        if (!refErr && ref && ref.session) session = ref.session;
+                        else problem = refErr;
                     }
-                } catch(e) {
+                } catch (e) {
+                    problem = e;
+                }
+                if (session) break;
+                if (isSignedOut(problem)) {
                     window.location.href = 'login.html';
                     return;
+                }
+                console.error('sign-in check failed', attempt, problem);
+                await deckRetryWait(attempt, problem);
+                // After a failed renewal supabase-js repeats that failure for 60 seconds without
+                // asking the server (REFRESH_FAILURE_COOLDOWN_MS, auth-js 2.121), so "Try again"
+                // would keep failing once back online. A reload starts clean. Only do it when the
+                // sign-in server answers, or an offline phone would get the browser's error page.
+                if (problem.name === 'AuthRetryableFetchError') {
+                    const back = await withTimeout(fetch(`${SUPABASE_URL}/auth/v1/health`, { headers: { apikey: SUPABASE_ANON_KEY }, cache: 'no-store' }), 8000)
+                        .then(r => r.ok, () => false);
+                    if (back) {
+                        window.location.reload();
+                        return;
+                    }
                 }
             }
 
@@ -3687,27 +3777,44 @@
             // Start the deck fetch and confirmed-skills fetch IMMEDIATELY in parallel
             // with the profile fetch so clicking "View Jobs" doesn't wait through a
             // 5-step sequential waterfall before match-pool-jobs even begins.
-            const earlyPoolPromise = !HIRING_MODE
+            let earlyPoolPromise = !HIRING_MODE
                 ? supabaseClient.functions.invoke('match-pool-jobs', { body: {} }).catch(err => ({ data: null, error: err }))
                 : null;
-            const earlySkillsPromise = loadConfirmedSkills(user.id);
+            let earlySkillsPromise = loadConfirmedSkills(user.id);
 
-            let { data: profile, error: profErr } = await supabaseClient
+            const readProfile = () => withTimeout(supabaseClient
                 .from('profiles')
                 .select('id, onboarding_complete, resume_url, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, target_job_titles, target_location, country, workplace_type, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, social_free_sends_used, experience_level_bucket, has_seen_gap_caveat, has_seen_social_safety_gate, auto_apply_enabled, auto_apply_min_score, has_seen_inbox_intro, founder_chat_last_read_at, founder_welcome_shown_at, read_email_ids, has_seen_copilot_mode_info, theme_preference, updated_at')
                 .eq('id', user.id)
-                .single();
-
-            if (profErr && (profErr.message && (profErr.message.includes('JWT') || profErr.message.includes('expired')) || profErr.status === 401)) {
-                try {
-                    const { data: ref } = await supabaseClient.auth.refreshSession();
-                    if (ref && ref.session) {
-                        session = ref.session;
-                        const retry = await supabaseClient.from('profiles').select('id, onboarding_complete, resume_url, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, target_job_titles, target_location, country, workplace_type, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, social_free_sends_used, experience_level_bucket, has_seen_gap_caveat, has_seen_social_safety_gate, auto_apply_enabled, auto_apply_min_score, has_seen_inbox_intro, founder_chat_last_read_at, founder_welcome_shown_at, read_email_ids, has_seen_copilot_mode_info, theme_preference, updated_at').eq('id', user.id).single();
-                        profile = retry.data;
-                        profErr = retry.error;
+                .single(), 15000).catch(error => ({ data: null, error }));
+            let profile = null;
+            for (let attempt = 0; !profile; attempt++) {
+                let { data, error: profErr } = await readProfile();
+                if (profErr && (profErr.message && (profErr.message.includes('JWT') || profErr.message.includes('expired')) || profErr.status === 401)) {
+                    try {
+                        const { data: ref } = await withTimeout(supabaseClient.auth.refreshSession(), 12000);
+                        if (ref && ref.session) {
+                            session = ref.session;
+                            ({ data, error: profErr } = await readProfile());
+                        }
+                    } catch(e) {}
+                }
+                profile = data;
+                if (profile) {
+                    // These two started before the connection came back, so they failed too.
+                    if (attempt > 0) {
+                        earlyPoolPromise = null;
+                        earlySkillsPromise = loadConfirmedSkills(user.id);
                     }
-                } catch(e) {}
+                    break;
+                }
+                // PGRST116 = the server answered: this account has no profile yet (same as dashboard.html).
+                if (profErr && profErr.code === 'PGRST116') {
+                    window.location.href = 'onboarding.html';
+                    return;
+                }
+                console.error('profile load failed', attempt, profErr);
+                await deckRetryWait(attempt, profErr);
             }
 
             if (profile && profile.onboarding_complete === false) {
@@ -4141,9 +4248,9 @@
             pooledJobs = seen.concat(socialLeadJobs, rest);
         }
 
-        async function loadSocialLeadsIntoDeck(userId) {
+        async function loadSocialLeadsIntoDeck(userId, attempt = 0) {
             try {
-                const { data, error } = await supabaseClient
+                const { data, error } = await withTimeout(supabaseClient
                     .from('social_hiring_lead_matches')
                     .select(`
                         id, decision, matched_at, fit_reason, fit_missing_skills, matched_role,
@@ -4152,10 +4259,12 @@
                     .eq('profile_id', userId)
                     .eq('decision', 'pending')
                     .order('matched_at', { ascending: false })
-                    .limit(100);
+                    .limit(100), 15000).catch(err => ({ data: null, error: err }));
                 if (error) {
                     console.error('loadSocialLeadsIntoDeck failed', error);
-                    return;
+                    if (!HIRING_MODE) return;
+                    await deckRetryWait(attempt, error);
+                    return loadSocialLeadsIntoDeck(userId, attempt + 1);
                 }
                 // Founder mandate: Leads tagged "Location not verified" or leads with
                 // unverified locations are strictly hidden from the Job Deck by default.
@@ -4283,7 +4392,7 @@
                     }
                 };
 
-                await loadConfirmedSkills(userId);
+                await withTimeout(loadConfirmedSkills(userId), 10000).catch(() => {});
 
                 const hasCompletedSafety = Boolean(
                     (userProfile && userProfile.has_seen_social_safety_gate === true) ||
@@ -4933,11 +5042,21 @@
             const RETRY_DELAY = 10000;
             let lastTotalAvailable = 0;
             let lastPendingAssigned = 0;
+            let failures = 0;
             for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
                 try {
-                    const { data, error } = (attempt === 0 && earlyPromise)
-                        ? await earlyPromise
-                        : await supabaseClient.functions.invoke('match-pool-jobs', { body: {} });
+                    const request = earlyPromise || supabaseClient.functions.invoke('match-pool-jobs', { body: {} });
+                    earlyPromise = null;
+                    const { data, error } = await withTimeout(request, 30000).catch(err => ({ data: null, error: err }));
+                    if (error && !alreadyHasJobs) {
+                        // No answer is not "no jobs": keep trying, and don't use up the
+                        // tries below, which are for waiting on scoring.
+                        console.error('match-pool-jobs failed', failures, error);
+                        await deckRetryWait(failures++, error);
+                        attempt--;
+                        continue;
+                    }
+                    failures = 0;
                     const { jobs, totalAvailable, pendingAssignedCount } = unwrapPoolResponse(data);
                     if (!error) {
                         if (totalAvailable !== null) setCareerWaiting(userId, jobs, pendingAssignedCount);
@@ -7753,10 +7872,14 @@
             try {
                 let { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
                 if (!session || (sessionError && sessionError.message && sessionError.message.includes('JWT'))) {
+                    let renewError = null;
                     try {
-                        const { data: ref } = await supabaseClient.auth.refreshSession();
+                        const { data: ref, error } = await supabaseClient.auth.refreshSession();
+                        renewError = error;
                         if (ref && ref.session) session = ref.session;
-                    } catch(e) {}
+                    } catch(e) { renewError = e; }
+                    // Could not reach the server: show the inbox error below, not the login page.
+                    if (!session && !isSignedOut(renewError)) throw renewError;
                 }
                 if (!session) {
                     window.location.href = 'login.html';
@@ -11913,7 +12036,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '4ab329373e9a';
+            const RR_APP_BUILD = '00a6d3aecbda';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
