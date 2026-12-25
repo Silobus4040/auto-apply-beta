@@ -11913,7 +11913,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '20261219_1749';
+            const RR_APP_BUILD = '4ab329373e9a';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
@@ -11924,6 +11924,9 @@
                     if (!r.ok) return;
                     const data = await r.json();
                     if (data && data.build && data.build !== RR_APP_BUILD) {
+                        // One reload per build: if the page still comes back old, don't loop.
+                        if (sessionStorage.getItem('rrReloadedFor') === data.build) return;
+                        sessionStorage.setItem('rrReloadedFor', data.build);
                         window.location.reload();
                     }
                 } catch {}
