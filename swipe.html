@@ -2473,24 +2473,31 @@
         <div class="desc-modal" style="max-width: 500px; padding: 2.5rem; text-align: left;">
             <button class="close-modal" onclick="closeModal('upgrade-modal')">&times;</button>
             <h2 id="upgrade-modal-title" style="font-size: 1.5rem; font-weight: 900; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: -0.5px;">Upgrade Your Account</h2>
-            <p style="color: #71717A; font-size: 0.9rem; margin-bottom: 2rem;">Choose the number of job applications you want.</p>
-            
-            <div style="background: #fafafa; border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; margin-bottom: 2rem;">
-                <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 1rem;">
-                    <span style="font-size: 0.75rem; font-weight: 750; color: #71717A; text-transform: uppercase; letter-spacing: 0.5px;">Volume</span>
-                    <strong id="slider-jobs-display" style="font-size: 1.5rem; color: #000;">100 Jobs</strong>
-                </div>
-                
-                <!-- Range Slider -->
-                <input type="range" id="upgrade-slider" min="100" max="5000" step="10" value="100" style="width: 100%; margin-bottom: 1.5rem; accent-color: var(--primary); cursor: pointer;" oninput="updateUpgradePrice()">
-                
-                <div style="display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--border); padding-top: 1rem;">
-                    <span style="font-size: 0.75rem; font-weight: 750; color: #71717A; text-transform: uppercase; letter-spacing: 0.5px;">Total Price</span>
-                    <strong id="slider-price-display" style="font-size: 1.5rem; color: #000;">₦20,000</strong>
-                </div>
+            <p style="color: #71717A; font-size: 0.9rem; margin-bottom: 1.5rem;">Choose a pack. Pay once. Your applications never expire.</p>
+
+            <style>
+                .pack-option { position: relative; display: flex; align-items: center; gap: 0.85rem; background: #fff; color: #000; border: 2px solid #e4e4e7; border-radius: 14px; padding: 1.1rem 1rem; margin-bottom: 1.1rem; cursor: pointer; }
+                .pack-option:has(input:checked) { border-color: #000; background: #fafafa; }
+                .pack-option input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: #000; }
+                .pack-option .pack-main { flex: 1; min-width: 0; line-height: 1.5; }
+                .pack-option .pack-main small { color: #52525B; font-size: 0.85rem; }
+                .pack-option .pack-main em { font-style: normal; font-size: 0.68rem; font-weight: 800; background: #D4FF33; color: #000; border-radius: 20px; padding: 0.2rem 0.6rem; position: absolute; top: -0.75rem; right: 1rem; line-height: 1.3; }
+                .pack-option .pack-price { font-size: 1.4rem; font-weight: 900; }
+            </style>
+            <div role="radiogroup" aria-label="Pack" style="margin-bottom: 1.25rem;">
+                <label class="pack-option">
+                    <input type="radio" name="upgrade-pack" value="starter" onchange="updateUpgradePrice()">
+                    <span class="pack-main"><strong>Starter pack</strong><br><small>50 applications</small></span>
+                    <strong class="pack-price" id="pack-price-starter">$5</strong>
+                </label>
+                <label class="pack-option">
+                    <input type="radio" name="upgrade-pack" value="pro" checked onchange="updateUpgradePrice()">
+                    <span class="pack-main"><strong>Pro pack</strong> <em>Best value</em><br><small>130 applications</small></span>
+                    <strong class="pack-price" id="pack-price-pro">$10</strong>
+                </label>
             </div>
-            
-            <button id="upgrade-checkout-btn" class="table-btn" style="width: 100%; justify-content: center; background: #000; color: #fff; border-color: #000; font-size: 0.9rem; padding: 0.95rem; font-weight: 800;" onclick="triggerUpgradeCheckout()">Proceed to Checkout &rarr;</button>
+
+            <button id="upgrade-checkout-btn" class="table-btn" style="width: 100%; justify-content: center; background: #000; color: #fff; border-color: #000; font-size: 0.9rem; padding: 0.95rem; font-weight: 800;" onclick="triggerUpgradeCheckout()">Pay $10 &rarr;</button>
         </div>
     </div>
 
@@ -3459,33 +3466,43 @@
     <script>
         // ─── Upgrade / checkout link ───────────────────────────────────────
         let localCurrency = 'USD';
-        let localUnitPrice = 0.15; // $0.15 per job
+
+        // The two packs, same as the homepage. The payment service has its own copy of these
+        // numbers and charges by that one, so change both together.
+        const UPGRADE_PACKS = {
+            starter: { jobs: 50, NGN: 5000, USD: 5 },
+            pro: { jobs: 130, NGN: 10000, USD: 10 }
+        };
+        function selectedUpgradePack() {
+            const picked = document.querySelector('input[name="upgrade-pack"]:checked');
+            return picked && UPGRADE_PACKS[picked.value] ? picked.value : 'pro';
+        }
+        function upgradePackPrice(id) {
+            return (localCurrency === 'NGN' ? '₦' : '$') + UPGRADE_PACKS[id][localCurrency].toLocaleString('en-US');
+        }
+        function resetCheckoutButton() {
+            const btn = document.getElementById('upgrade-checkout-btn');
+            if (btn) { btn.disabled = false; updateUpgradePrice(); }
+        }
+        // Coming back from the payment page with the phone's Back button shows this page as it was left.
+        window.addEventListener('pageshow', e => { if (e.persisted) resetCheckoutButton(); });
 
         async function detectLocation() {
-            try {
-                let countryCode = 'US';
+            const lookUp = async () => {
                 try {
-                    const ipRes = await fetch('https://ipapi.co/json/');
-                    const ipData = await ipRes.json();
-                    if (ipData && ipData.country_code) countryCode = ipData.country_code;
-                } catch(e) {
-                    try {
-                        const ipRes2 = await fetch('https://get.geojs.io/v1/ip/country.json');
-                        const ipData2 = await ipRes2.json();
-                        if (ipData2 && ipData2.country) countryCode = ipData2.country;
-                    } catch(e2) {}
-                }
-                
-                if (countryCode === 'NG') {
-                    localCurrency = 'NGN';
-                    localUnitPrice = 200; // ₦200 per job
-                } else {
-                    localCurrency = 'USD';
-                    localUnitPrice = 0.15; // $0.15 per job
-                }
-            } catch (err) {
-                console.error("Location detection failed", err);
+                    const d = await (await fetch('https://ipapi.co/json/')).json();
+                    if (d && d.country_code) return d.country_code;
+                } catch (e) {}
+                const d2 = await (await fetch('https://get.geojs.io/v1/ip/country.json')).json();
+                return d2 && d2.country;
+            };
+            let country = null;
+            try { country = await withTimeout(lookUp(), 3000); } catch (e) {}
+            // Lookup blocked or slow: go by the phone's own time zone.
+            if (!country) {
+                try { country = Intl.DateTimeFormat().resolvedOptions().timeZone === 'Africa/Lagos' ? 'NG' : 'US'; } catch (e) {}
             }
+            localCurrency = country === 'NG' ? 'NGN' : 'USD';
             updateUpgradePrice();
         }
 
@@ -3500,18 +3517,11 @@
 
         function openUpgradeModal() {
             logUpgradeEvent('upgrade_modal_open', {});
-            const slider = document.getElementById('upgrade-slider');
             const isPremium = userProfile && ((userProfile.subscription_tier || '').trim().toLowerCase() === 'premium' || (userProfile.applications_limit && userProfile.applications_limit >= 50));
             const titleEl = document.getElementById('upgrade-modal-title');
             if (titleEl) titleEl.textContent = isPremium ? 'Top Up Your Jobs' : 'Upgrade Your Account';
 
-            if (isPremium) {
-                slider.min = "10";
-                slider.value = "10";
-            } else {
-                slider.min = "100";
-                slider.value = "100";
-            }
+            resetCheckoutButton();
 
             detectLocation().then(() => {
                 document.getElementById('upgrade-modal').classList.add('active');
@@ -3519,39 +3529,34 @@
         }
 
         function updateUpgradePrice() {
-            const slider = document.getElementById('upgrade-slider');
-            const jobs = parseInt(slider.value, 10);
-            document.getElementById('slider-jobs-display').textContent = `${jobs} Jobs`;
-            
-            const totalPrice = jobs * localUnitPrice;
-            if (localCurrency === 'NGN') {
-                document.getElementById('slider-price-display').textContent = `₦${totalPrice.toLocaleString()}`;
-            } else {
-                document.getElementById('slider-price-display').textContent = `$${totalPrice.toFixed(2)}`;
-            }
+            Object.keys(UPGRADE_PACKS).forEach(id => {
+                const el = document.getElementById('pack-price-' + id);
+                if (el) el.textContent = upgradePackPrice(id);
+            });
+            const btn = document.getElementById('upgrade-checkout-btn');
+            if (btn && !btn.disabled) btn.textContent = `Pay ${upgradePackPrice(selectedUpgradePack())} →`;
         }
 
         async function triggerUpgradeCheckout() {
-            const slider = document.getElementById('upgrade-slider');
-            const jobs = parseInt(slider.value, 10);
+            const pack = selectedUpgradePack();
+            const jobs = UPGRADE_PACKS[pack].jobs;
 
             const btn = document.getElementById('upgrade-checkout-btn');
             btn.disabled = true;
             btn.textContent = 'Preparing checkout...';
-            logUpgradeEvent('checkout_start', { jobs: jobs, currency: localCurrency });
+            logUpgradeEvent('checkout_start', { pack: pack, jobs: jobs, currency: localCurrency });
 
             try {
                 const isPremium = userProfile && ((userProfile.subscription_tier || '').trim().toLowerCase() === 'premium' || (userProfile.applications_limit && userProfile.applications_limit >= 50));
                 
                 const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
                 if (!session) {
-                    btn.disabled = false;
-                    btn.textContent = 'Proceed to Checkout →';
+                    resetCheckoutButton();
                     window.rrAuth.explainNoUser(sessionError);
                     return;
                 }
 
-                const res = await window.rrAuth.fetch('https://n8n.leadscompass.ai/webhook/bachs-create-checkout', {
+                const res = await withTimeout(window.rrAuth.fetch('https://n8n.leadscompass.ai/webhook/bachs-create-checkout', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -3561,29 +3566,31 @@
                         user_id: session.user.id,
                         email: session.user.email,
                         name: userProfile ? `${userProfile.first_name || ''} ${userProfile.last_name || ''}`.trim() : session.user.email.split('@')[0],
-                        job_count: jobs,
+                        pack: pack,
+                        currency: localCurrency,
                         is_already_premium: isPremium
                     })
-                });
+                }), 30000);
 
-                const data = await res.json();
-                if (!res.ok) {
-                    logUpgradeEvent('checkout_error', { status: res.status });
-                    alert(data.error || 'Failed to initialize checkout.');
-                    btn.disabled = false;
-                    btn.textContent = 'Proceed to Checkout →';
+                // The payment service can answer without a link (found 2026-12-25: an empty reply was
+                // reported as a connection error). Say so plainly.
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.checkout_url) {
+                    logUpgradeEvent('checkout_error', { status: res.status, message: data.reason || (data.checkout_url ? '' : 'no checkout link') });
+                    alert(data.error || 'Checkout is not available right now. You have not been charged. Please try again later.');
+                    resetCheckoutButton();
                     return;
                 }
 
-                logUpgradeEvent('checkout_created', { jobs: jobs, currency: localCurrency });
+                logUpgradeEvent('checkout_created', { pack: pack, jobs: jobs, currency: localCurrency });
                 await new Promise(function (r) { setTimeout(r, 300); }); // let the log request leave before the page navigates away
                 window.location.href = data.checkout_url;
             } catch (err) {
-                logUpgradeEvent('checkout_error', { status: 0, message: 'network' });
+                const slow = err && err.name === 'RRTimeoutError';
+                logUpgradeEvent('checkout_error', { status: 0, message: slow ? 'timeout' : 'network' });
                 console.error('Checkout error:', err);
-                alert('Connection error. Please try again.');
-                btn.disabled = false;
-                btn.textContent = 'Proceed to Checkout →';
+                alert(slow ? 'Checkout is taking too long. You have not been charged. Please try again.' : 'Connection error. Please try again.');
+                resetCheckoutButton();
             }
         }
 
@@ -12044,7 +12051,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = 'a22dfac4f2d6';
+            const RR_APP_BUILD = '70a6580cb842';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
