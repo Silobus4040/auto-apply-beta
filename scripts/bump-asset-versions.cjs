@@ -44,3 +44,28 @@ for (const htmlName of HTML_FILES) {
 }
 
 if (!anyChanged) console.log('[bump-asset-versions] nothing to update, all versions current');
+
+// App build number: open apps compare RR_APP_BUILD in their page with version.json
+// and reload themselves when they differ (checkAppUpdate in swipe/dashboard.html).
+// It used to be bumped by hand and got forgotten, so it is now a hash of both pages.
+// Runs after the asset step above, so a changed asset also changes the build.
+const BUILD_RE = /(const RR_APP_BUILD = ')([^']*)(')/;
+const pages = HTML_FILES.map(name => {
+    const file = path.join(ROOT, name);
+    const html = fs.readFileSync(file, 'utf8');
+    if (!BUILD_RE.test(html)) throw new Error(`RR_APP_BUILD not found in ${name}`);
+    return { file, html };
+});
+const buildHash = crypto.createHash('sha256');
+for (const p of pages) buildHash.update(p.html.replace(BUILD_RE, '$1$3').replace(/\r\n/g, '\n'));
+const build = buildHash.digest('hex').slice(0, 12);
+for (const p of pages) {
+    const next = p.html.replace(BUILD_RE, (_m, pre, _old, post) => pre + build + post);
+    if (next !== p.html) fs.writeFileSync(p.file, next);
+}
+const versionPath = path.join(ROOT, 'version.json');
+const versionJson = JSON.stringify({ build }, null, 2) + '\n';
+if (!fs.existsSync(versionPath) || fs.readFileSync(versionPath, 'utf8').replace(/\r\n/g, '\n') !== versionJson) {
+    fs.writeFileSync(versionPath, versionJson);
+    console.log(`[bump-asset-versions] app build is now ${build}`);
+}
