@@ -245,20 +245,20 @@
                     <!-- STEP 1: RESUME & TARGETS -->
                     <div class="form-step">
 <div class="card">
-                            <div class="card-title"><div class="num">1</div> Upload Your Resume</div>
+                            <div class="card-title"><div class="num">1</div> Upload Your Résumé</div>
 
                             <div class="info-box">
-                                <p><strong>Let’s start with your resume.</strong> We’ll use it to fill in your profile automatically.</p>
+                                <p><strong>Let’s start with your résumé.</strong> We’ll use it to fill in your profile automatically.</p>
                             </div>
 
                             <div class="form-group">
-                                <label>Upload Current Resume (PDF, DOC, or DOCX) <span style="color: #DC2626;">*</span></label>
+                                <label>Upload Current Résumé (PDF, DOC, or DOCX) <span style="color: #DC2626;">*</span></label>
                                 <input type="file" id="resume-file" accept="application/pdf,.pdf,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
                                 <p class="form-hint" id="resume-status" style="margin-top: 0.5rem; color: #008066; font-weight: 600; display: none;"></p>
                                 <div class="resume-extraction-panel" id="resume-extraction-panel" aria-live="polite">
-                                    <div class="extraction-heading"><span id="extraction-heading-text">Rover is analyzing your resume</span><span class="extraction-badge">Extracting…</span></div>
+                                    <div class="extraction-heading"><span id="extraction-heading-text">Rover is analyzing your résumé</span><span class="extraction-badge">Extracting…</span></div>
                                     <div class="extraction-stage-list" id="extraction-stage-list">
-                                        <div class="extraction-stage active">Reading your resume</div>
+                                        <div class="extraction-stage active">Reading your résumé</div>
                                         <div class="extraction-stage">Analyzing your work history</div>
                                         <div class="extraction-stage">Identifying skills and experience</div>
                                         <div class="extraction-stage">Separating education and contact details</div>
@@ -271,7 +271,7 @@
                                 <button type="button" class="btn btn-primary resume-continue" id="btn-resume-continue" hidden>Continue to profile setup &rarr;</button>
                             </div>
                             <button type="button" class="finish-later" id="btn-finish-later">
-                                Continue without a resume for now
+                                Continue without a résumé for now
                             </button>
 
                             <div class="profile-review" id="profile-review">
@@ -1762,7 +1762,7 @@
             ];
             const skills = extraction.skills || [];
             renderResumeSections(window.lastResumeText || '', extraction);
-            document.getElementById('extraction-heading-text').textContent = 'We read your resume';
+            document.getElementById('extraction-heading-text').textContent = 'We read your résumé';
             document.querySelector('.extraction-badge').style.display = 'none';
             document.getElementById('extraction-stage-list').style.display = 'none';
             const profile = document.getElementById('extraction-profile');
@@ -1866,7 +1866,7 @@
         async function readResumeText(file) {
             const format = detectResumeFormat(file);
             if (format === 'docx') {
-                if (!window.mammoth) throw new Error('Resume reader is unavailable.');
+                if (!window.mammoth) throw new Error('Résumé reader is unavailable.');
                 const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
                 return result.value;
             }
@@ -1876,7 +1876,7 @@
                 // saves fine below — only automatic field-detection is skipped.
                 throw new Error('DOC_UNSUPPORTED');
             }
-            if (!window.pdfjsLib) throw new Error('Resume reader is unavailable.');
+            if (!window.pdfjsLib) throw new Error('Résumé reader is unavailable.');
             const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
             const pages = [];
             for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
@@ -2199,14 +2199,14 @@
             if (!file) return;
             selectedResumeFile = file;
             if (!detectResumeFormat(file)) {
-                status.textContent = 'Please choose a PDF, DOC, or DOCX resume.';
+                status.textContent = 'Please choose a PDF, DOC, or DOCX résumé.';
                 status.style.color = '#EF4444';
                 status.style.display = 'block';
                 event.target.value = '';
                 return;
             }
             clearResumeDerivedFields();
-            status.textContent = 'Reading your resume and filling what we can…';
+            status.textContent = 'Reading your résumé and filling what we can…';
             status.style.color = '#008066';
             status.style.display = 'block';
             document.getElementById('resume-extraction-panel').classList.add('is-visible');
@@ -2228,7 +2228,7 @@
                 finishExtractionAnimation();
                 status.textContent = error.message === 'DOC_UNSUPPORTED'
                     ? "We'll save your .doc file, but can't automatically read the older Word format yet — please fill in the fields below, or upload a PDF/DOCX instead for auto-fill."
-                    : 'Resume selected. We could not read its text automatically, so please complete the profile fields below.';
+                    : 'Résumé selected. We could not read its text automatically, so please complete the profile fields below.';
                 status.style.color = '#A16207';
                 status.style.display = 'block';
                 renderExtractionSummary();
@@ -2247,7 +2247,7 @@
             const button = document.getElementById('btn-resume-continue');
             const status = document.getElementById('resume-status');
             button.disabled = true;
-            button.textContent = 'Saving resume…';
+            button.textContent = 'Saving résumé…';
             try {
                 if (!currentUserId) {
                     const { data: sessionData } = await supabaseClient.auth.getSession();
@@ -2269,7 +2269,7 @@
                 button.disabled = false;
                 button.textContent = 'Continue to profile setup →';
                 if (status) {
-                    status.textContent = `Could not save resume: ${error.message || error}. Proceeding to profile setup…`;
+                    status.textContent = `Could not save résumé: ${error.message || error}. Proceeding to profile setup…`;
                     status.style.color = '#B45309';
                     status.style.display = 'block';
                 }
@@ -2329,7 +2329,7 @@
                 localStorage.setItem('onb_resume_url', profile.resume_url);
                 const resumeStatus = document.getElementById('resume-status');
                 if (resumeStatus) {
-                    resumeStatus.innerHTML = `✅ Saved Resume: <a href="${profile.resume_url}" target="_blank" style="color: var(--success-text); text-decoration: underline;">View Resume</a>`;
+                    resumeStatus.innerHTML = `✅ Saved Résumé: <a href="${profile.resume_url}" target="_blank" style="color: var(--success-text); text-decoration: underline;">View Résumé</a>`;
                     resumeStatus.style.display = 'block';
                 }
                 setReviewVisibility(true);
@@ -2436,12 +2436,12 @@
             if (profileMode && profile && profile.resume_url) {
                 const autofillStatus = document.getElementById('details-autofill-status');
                 if (autofillStatus) {
-                    autofillStatus.textContent = 'Reading your saved resume to fill in what we can…';
+                    autofillStatus.textContent = 'Reading your saved résumé to fill in what we can…';
                     autofillStatus.style.display = 'block';
                 }
                 try {
                     const response = await fetch(profile.resume_url);
-                    if (!response.ok) throw new Error('Could not download saved resume.');
+                    if (!response.ok) throw new Error('Could not download saved résumé.');
                     const blob = await response.blob();
                     const urlPath = new URL(profile.resume_url).pathname;
                     const resumeName = decodeURIComponent(urlPath.split('/').pop() || 'resume.pdf');
@@ -2454,14 +2454,14 @@
                     const filledCount = prefillFromResume(text);
                     if (autofillStatus) {
                         autofillStatus.textContent = filledCount > 0
-                            ? 'We filled in what we could find in your resume below — please review and complete anything still blank.'
-                            : "We couldn't find anything new in your resume for the fields below — please fill them in.";
+                            ? 'We filled in what we could find in your résumé below — please review and complete anything still blank.'
+                            : "We couldn't find anything new in your résumé for the fields below — please fill them in.";
                     }
                 } catch (err) {
                     if (autofillStatus) {
                         autofillStatus.textContent = err.message === 'DOC_UNSUPPORTED'
-                            ? "We can't automatically read your saved .doc resume yet — please fill in the fields below."
-                            : "We couldn't automatically re-read your saved resume — please fill in the fields below.";
+                            ? "We can't automatically read your saved .doc résumé yet — please fill in the fields below."
+                            : "We couldn't automatically re-read your saved résumé — please fill in the fields below.";
                     }
                 }
             }
@@ -2688,7 +2688,7 @@
         if (isUpgradeFromManual) {
             document.getElementById('btn-finish-later')?.style.setProperty('display', 'none');
             const uploadTitle = document.querySelector('.form-step:first-child > .card > .card-title');
-            if (uploadTitle) uploadTitle.textContent = 'Add Your Resume to Unlock Auto-Apply';
+            if (uploadTitle) uploadTitle.textContent = 'Add Your Résumé to Unlock Auto-Apply';
         } else {
             document.getElementById('btn-finish-later').addEventListener('click', async () => {
                 localStorage.setItem('onb_track', 'manual');
@@ -2704,7 +2704,7 @@
 
             // On Step 1 (initial upload), resume is required unless user chose 'Continue without a resume for now'
             if (!profileOnly && !isManualTrack && !file && !savedResumeUrl) {
-                errorMsg.textContent = "Please upload your resume before continuing, or click 'Continue without a resume for now'.";
+                errorMsg.textContent = "Please upload your résumé before continuing, or click 'Continue without a résumé for now'.";
                 errorMsg.style.display = 'block';
                 document.getElementById('resume-file')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 return;
@@ -2770,7 +2770,7 @@
             if (file) {
                 btnNext.disabled = true;
                 const originalText = btnNext.innerHTML;
-                btnNext.innerHTML = "Uploading Resume...";
+                btnNext.innerHTML = "Uploading Résumé...";
                 try {
                     const ext = (file.name.split('.').pop() || 'pdf').toLowerCase();
                     const fileName = `${currentUserId}_${Date.now()}.${ext}`;
@@ -2780,7 +2780,7 @@
                     const { data: publicUrlData } = supabaseClient.storage.from('resumes').getPublicUrl(fileName);
                     localStorage.setItem('onb_resume_url', publicUrlData.publicUrl);
                 } catch (err) {
-                    errorMsg.textContent = "Failed to upload resume: " + err.message;
+                    errorMsg.textContent = "Failed to upload résumé: " + err.message;
                     errorMsg.style.display = 'block';
                     btnNext.disabled = false;
                     btnNext.innerHTML = originalText;
@@ -2946,7 +2946,7 @@
 
             const resumeUrl = localStorage.getItem('onb_resume_url');
             if (!isManualTrack && !resumeUrl) {
-                errorMsg.textContent = "Resume not found. Please go back and upload your resume.";
+                errorMsg.textContent = "Résumé not found. Please go back and upload your résumé.";
                 errorMsg.style.display = 'block';
                 return;
             }
@@ -2967,7 +2967,7 @@
 
             const resumeUrl = localStorage.getItem('onb_resume_url');
             if (!isManualTrack && !resumeUrl) {
-                errorMsg.textContent = "Resume not found. Please go back and upload your resume.";
+                errorMsg.textContent = "Résumé not found. Please go back and upload your résumé.";
                 errorMsg.style.display = 'block';
                 return;
             }

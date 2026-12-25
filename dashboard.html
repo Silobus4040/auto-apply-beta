@@ -1223,11 +1223,11 @@
             .jobs-table td[data-label="Career Page"] { width: 100%; order: 3; }
 
             /* Resume & Cover Letter buttons side by side (Order 4) */
-            .jobs-table td[data-label="Resume & Cover Letter"] { width: 100%; order: 4; }
-            .jobs-table td[data-label="Resume & Cover Letter"] > div {
+            .jobs-table td[data-label="Résumé & Cover Letter"] { width: 100%; order: 4; }
+            .jobs-table td[data-label="Résumé & Cover Letter"] > div {
                 display: flex !important; flex-direction: row !important; flex-wrap: wrap; gap: 0.55rem;
             }
-            .jobs-table td[data-label="Resume & Cover Letter"] .table-btn { margin-top: 0 !important; }
+            .jobs-table td[data-label="Résumé & Cover Letter"] .table-btn { margin-top: 0 !important; }
 
             /* View Submitted Form button at the very bottom (Order 5) */
             .jobs-table td[data-label="Submitted Form"].mobile-qa-cell { width: 100%; order: 5; display: block !important; }
@@ -1245,14 +1245,14 @@
                 color: #000000;
                 font-weight: 700;
             }
-            .jobs-table td[data-label="Resume & Cover Letter"] .table-btn {
+            .jobs-table td[data-label="Résumé & Cover Letter"] .table-btn {
                 background: #ffffff;
                 border-color: rgba(15, 23, 42, 0.14);
                 color: #3f3f46;
                 font-weight: 700;
                 box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
             }
-            [data-theme="dark"] .jobs-table td[data-label="Resume & Cover Letter"] .table-btn {
+            [data-theme="dark"] .jobs-table td[data-label="Résumé & Cover Letter"] .table-btn {
                 background: rgba(255, 255, 255, 0.08);
                 border-color: rgba(255, 255, 255, 0.16);
                 color: #f4f4f5;
@@ -2082,7 +2082,7 @@
                         <div class="founder-msg-avatar">OS</div>
                         <div class="founder-msg-bubbles">
                             <div class="founder-bubble">
-                                Hi, I'm <strong>Obruche Siloko</strong>, founder of Role Rover 👋 I built this to kill the stress of job hunting — I mean all the endless searching, lengthy application form filling, rewriting your resume per role, and thinking of the perfect words to use on each cover letter, like one professing an undying love for a company.
+                                Hi, I'm <strong>Obruche Siloko</strong>, founder of Role Rover 👋 I built this to kill the stress of job hunting — I mean all the endless searching, lengthy application form filling, rewriting your résumé per role, and thinking of the perfect words to use on each cover letter, like one professing an undying love for a company.
                             </div>
                             <div class="founder-bubble">
                                 <span id="founder-chat-user-name">Friend</span>, if you have any questions, ideas, or something you love (or hate) about the App? I'd love to hear it — your feedback decides what I fix, keep, or build next.
@@ -2149,7 +2149,7 @@
                 <button class="close-modal" onclick="closeModal('skill-gap-info-modal')">&times;</button>
                 <h2 style="font-size: 1.4rem; font-weight: 900; margin-bottom: 0.75rem; text-transform: uppercase; letter-spacing: -0.5px;">📊 Market Intelligence</h2>
                 <p style="color: var(--text-body); font-size: 0.95rem; line-height: 1.6;">
-                    Market Intelligence shows the exact skills and tools the market is asking for in your target role, pulled from every live job posting we track — and which ones your resume is currently missing.
+                    Market Intelligence shows the exact skills and tools the market is asking for in your target role, pulled from every live job posting we track — and which ones your résumé is currently missing.
                 </p>
                 <p id="skill-gap-info-modal-reason" style="color: var(--text-body); font-size: 0.95rem; line-height: 1.6; margin-top: 0.75rem;">
                     We don't have enough data to show this yet for your profile — either your target role isn't set, or we're not tracking enough postings for that role and experience level yet. Set or confirm your target role in your profile, or check back soon as we track more jobs.
@@ -2255,7 +2255,7 @@
             <div style="position: absolute; top: -20px; right: -10px; opacity: 0.04; font-size: 10rem; pointer-events: none;">🧠</div>
             <h3 style="font-size: 1.15rem; font-weight: 900; color: #000000; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: -0.5px; flex-shrink: 0;">Market Intelligence</h3>
             <p style="color: var(--text-body); font-size: 0.95rem; margin-bottom: 1rem; max-width: 800px; line-height: 1.5; flex-shrink: 0;">
-                We analyze <strong id="mi-total-analyzed" style="color: #000000;">0</strong> live job postings for your target role to show you what employers are paying, which skills and tools come up again and again, and which ones your resume does not yet demonstrate.
+                We analyze <strong id="mi-total-analyzed" style="color: #000000;">0</strong> live job postings for your target role to show you what employers are paying, which skills and tools come up again and again, and which ones your résumé does not yet demonstrate.
             </p>
             <p style="color: var(--text-body); font-size: 0.95rem; margin-bottom: 1.5rem; max-width: 800px; line-height: 1.5; flex-shrink: 0;">
                 The result is a clear, prioritized path: know what the market wants, see where you stand, and focus on what will actually improve your chances — so you don't rely on random advice from Friends &amp; ChatGPT 😊, or guesswork.
@@ -2350,7 +2350,7 @@
                         <tr>
                             <th>Company / Role</th>
                             <th>Career Page</th>
-                            <th>Resume &amp; Cover Letter</th>
+                            <th>Résumé &amp; Cover Letter</th>
                             <th>Status</th>
                         </tr>
                     </thead>
@@ -2389,7 +2389,7 @@
     <div class="modal-overlay" id="resume-modal">
         <div class="desc-modal" style="max-width: 900px; width: 90%; max-height: 90vh; display: flex; flex-direction: column;">
             <button class="close-modal" onclick="closeModal('resume-modal')">&times;</button>
-            <h2 id="resume-modal-title">Tailored Resume</h2>
+            <h2 id="resume-modal-title">Tailored Résumé</h2>
             <div class="modal-company" id="resume-modal-company">Company Name</div>
             <div style="margin-bottom: 0.5rem;">
                 <div id="resume-modal-filename" style="font-size: 0.8rem; color: #71717A; word-break: break-all;"></div>
@@ -4421,7 +4421,7 @@
                                 <th>Company / Role</th>
                                 <th>Status</th>
                                 <th>Career Page</th>
-                                <th>Resume &amp; Cover Letter</th>
+                                <th>Résumé &amp; Cover Letter</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -4437,7 +4437,7 @@
 
                 const jobUrl = (job.applyUrl && job.applyUrl !== '#') ? job.applyUrl : (job.link && job.link !== '#') ? job.link : '#';
                 const jobLinkButton = jobUrl !== '#' ? `<a href="${jobUrl}" target="_blank" class="table-btn table-btn-sm table-btn-posting">View Posting</a>` : '';
-                const resumeButton = job.resumeUrl ? `<button class="table-btn table-btn-sm" onclick="openDocument(${index}, 'resume')">📄 Custom Resume</button>` : '';
+                const resumeButton = job.resumeUrl ? `<button class="table-btn table-btn-sm" onclick="openDocument(${index}, 'resume')">📄 Custom Résumé</button>` : '';
                 const coverLetterButton = job.coverLetterUrl ? `<button class="table-btn table-btn-sm" onclick="openDocument(${index}, 'coverLetter')">✉️ Custom Cover Letter</button>` : '';
                 const qaButton = job.status === 'applied' ? `<button class="table-btn table-btn-sm table-btn-submitted" onclick="openQAModal(${index})">📋 View Submitted Form</button>` : '';
                 // Reassure the user Rover is handling this, not asking them to -- see
@@ -4466,7 +4466,7 @@
                         <td data-label="Career Page">
                             ${jobLinkButton}
                         </td>
-                        <td data-label="Resume & Cover Letter">
+                        <td data-label="Résumé & Cover Letter">
                             <div class="document-actions">
                                 ${resumeButton}
                                 ${coverLetterButton}
@@ -4552,8 +4552,8 @@
         async function openDocument(index, type) {
             const job = currentJobs[index];
             const docUrl = type === 'coverLetter' ? job.coverLetterUrl : job.resumeUrl;
-            const docTitle = type === 'coverLetter' ? `Custom Cover Letter` : `Custom Resume`;
-            const actionBtnText = type === 'coverLetter' ? `📄 View Custom Cover Letter` : `📄 View Custom Resume`;
+            const docTitle = type === 'coverLetter' ? `Custom Cover Letter` : `Custom Résumé`;
+            const actionBtnText = type === 'coverLetter' ? `📄 View Custom Cover Letter` : `📄 View Custom Résumé`;
             const filename = extractFilenameFromUrl(docUrl);
             const viewerUrl = `view-document.html?title=${encodeURIComponent(docTitle + ' for ' + job.title)}&company=${encodeURIComponent(job.companyName)}&url=${encodeURIComponent(docUrl)}`;
 
@@ -4587,7 +4587,7 @@
             }
 
             // On desktop (> 768px), use standard full preview modal
-            openInAppDocumentViewer(docUrl, type === 'coverLetter' ? `Cover Letter for ${job.title}` : `Resume for ${job.title}`, job.companyName, filename);
+            openInAppDocumentViewer(docUrl, type === 'coverLetter' ? `Cover Letter for ${job.title}` : `Résumé for ${job.title}`, job.companyName, filename);
         }
 
         function flipCardBack(index) {
@@ -5415,7 +5415,7 @@
                         This email is your two-way communications hub to receive and reply to recruiter messages.
                     </p>
                     <p style="max-width: 440px; text-align: center; line-height: 1.5; font-size: 0.88rem; color: #52525b; margin: 0 auto 0.45rem auto;">
-                        This email address is used by Rover on your job applications, resumes, and cover letters to safely access OTP codes and organize every email received, such as:
+                        This email address is used by Rover on your job applications, résumés, and cover letters to safely access OTP codes and organize every email received, such as:
                     </p>
                     <div style="text-align: left; display: inline-block; margin: 0 auto 0.75rem auto;">
                         <ul style="margin: 0; padding-left: 1.25rem; line-height: 1.6; font-size: 0.88rem; color: #3f3f46;">
@@ -6086,7 +6086,7 @@
             if (typeof index === 'number') {
                 openDraftResumeEditor(index, primaryUrl, fallbackUrl);
             } else {
-                alert('This resume PDF has not been generated yet. Click Edit to review and generate it.');
+                alert('This résumé PDF has not been generated yet. Click Edit to review and generate it.');
             }
         }
 
@@ -6232,11 +6232,11 @@
                     <div style="padding: 0.65rem 1.1rem; border-bottom: 1px solid #f4f4f5; display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; background: #fafafa;">
                         <div style="display: flex; align-items: center; gap: 0.45rem; min-width: 0; flex: 1;">
                             <span style="font-size: 0.9rem; flex-shrink: 0;">📎</span>
-                            <span style="font-size: 0.78rem; font-weight: 700; color: #52525b; flex-shrink: 0;">Attached Resume:</span>
+                            <span style="font-size: 0.78rem; font-weight: 700; color: #52525b; flex-shrink: 0;">Attached Résumé:</span>
                             <span style="font-size: 0.78rem; color: #18181b; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(atsResumeFilename)}</span>
                         </div>
                         <div style="display: flex; gap: 0.4rem; flex-shrink: 0;">
-                            <a id="draft-resume-view-${index}" href="${resumeUrl}" target="_blank" rel="noopener noreferrer" onclick="return openDraftResumeDirect(event, ${index}, '${resumeUrl}', '${baseResumeUrl}')" style="border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:7px;padding:0.25rem 0.6rem;font-size:0.74rem;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;" title="Open attached resume PDF">View PDF</a>
+                            <a id="draft-resume-view-${index}" href="${resumeUrl}" target="_blank" rel="noopener noreferrer" onclick="return openDraftResumeDirect(event, ${index}, '${resumeUrl}', '${baseResumeUrl}')" style="border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:7px;padding:0.25rem 0.6rem;font-size:0.74rem;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;" title="Open attached résumé PDF">View PDF</a>
                             <button type="button" id="draft-resume-edit-${index}" onclick="openDraftResumeEditor(${index}, '${resumeUrl}', '${baseResumeUrl}')" style="border:none;background:#059669;color:#fff;border-radius:7px;padding:0.25rem 0.6rem;font-size:0.74rem;font-weight:700;cursor:pointer;">Edit</button>
                         </div>
                     </div>
@@ -6562,7 +6562,7 @@
                     <div style="margin: 0 1.25rem 1.25rem; padding: 0.65rem 0.85rem; background: #fafafa; border: 1px solid #e4e4e7; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap;">
                         <div style="display: flex; align-items: center; gap: 0.45rem; min-width: 0; flex: 1;">
                             <span style="font-size: 0.9rem; flex-shrink: 0;">📎</span>
-                            <span style="font-size: 0.78rem; font-weight: 700; color: #52525b; flex-shrink: 0;">Attached Resume:</span>
+                            <span style="font-size: 0.78rem; font-weight: 700; color: #52525b; flex-shrink: 0;">Attached Résumé:</span>
                             <span style="font-size: 0.78rem; color: #18181b; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(atsResumeFilename)}</span>
                         </div>
                         <a id="draft-resume-view-${index}" href="${sentResumeUrl}" target="_blank" rel="noopener noreferrer" onclick="return openDraftResumeDirect(event, ${index}, '${sentResumeUrl}', '${sentBaseResumeUrl}')" style="border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:7px;padding:0.25rem 0.65rem;font-size:0.74rem;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;flex-shrink:0;">View PDF</a>
@@ -6826,8 +6826,8 @@
     },
     {
       id: 'cv_revamp_ats_fee',
-      title: '6. Be Cautious of Paid CV Revamp or ATS Improvement Requests',
-      body: 'Be cautious if a recruiter asks you to pay for a CV revamp or ATS improvement. Role Rover will always tailor your CV per job posting to match the job description.'
+      title: '6. Be Cautious of Paid Résumé Revamp or ATS Improvement Requests',
+      body: 'Be cautious if a recruiter asks you to pay for a résumé revamp or ATS improvement. Role Rover will always tailor your résumé per job posting to match the job description.'
     },
     {
       id: 'independent_verify',
@@ -7767,7 +7767,7 @@
     <div id="copilot-doc-modal" class="modal-overlay" onclick="if(event.target===this) closeCopilotDocModal();" style="z-index:10020;">
         <div class="modal-content" style="max-width:640px;width:96vw;height:88dvh;display:flex;flex-direction:column;padding:1rem;border-radius:16px;background:#fff;box-shadow:0 20px 50px rgba(0,0,0,0.28);">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;padding-bottom:0.65rem;border-bottom:1px solid #e4e4e7;flex-shrink:0;">
-                <h3 id="copilot-doc-modal-title" style="margin:0;font-size:0.98rem;font-weight:800;color:#09090b;">Edit Tailored Resume</h3>
+                <h3 id="copilot-doc-modal-title" style="margin:0;font-size:0.98rem;font-weight:800;color:#09090b;">Edit Tailored Résumé</h3>
                 <button type="button" onclick="closeCopilotDocModal()" style="border:1px solid #e4e4e7;background:#fff;color:#3f3f46;border-radius:8px;padding:0.3rem 0.65rem;font-size:0.78rem;font-weight:700;cursor:pointer;">Close</button>
             </div>
             <div id="copilot-doc-view-wrap" style="display:none;flex:1;min-height:0;flex-direction:column;gap:0.5rem;padding-top:0.65rem;">
@@ -7984,7 +7984,7 @@
             const editWrap = document.getElementById('copilot-doc-edit-wrap');
             const preview = document.getElementById('copilot-doc-preview');
             const openLink = document.getElementById('copilot-doc-open-link');
-            if (title) title.textContent = 'Tailored Resume';
+            if (title) title.textContent = 'Tailored Résumé';
             if (editWrap) editWrap.style.display = 'none';
             if (viewWrap) viewWrap.style.display = 'flex';
             if (preview) {
@@ -8032,14 +8032,14 @@
                 const client = window.supabaseClient || supabaseClient;
                 const { data: { session } } = await client.auth.getSession();
                 const jwt = session ? session.access_token : '';
-                if (!jwt) throw new Error('Please sign in again to access your resume.');
+                if (!jwt) throw new Error('Please sign in again to access your résumé.');
                 const res = await window.rrAuth.fetch('https://n8n.leadscompass.ai/copilot-doc-info', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${jwt}` },
                     body: JSON.stringify({ draftResumeUrl: resumeUrl, fallbackResumeUrl: baseResumeUrl || '' }),
                 });
                 const data = await res.json().catch(() => ({}));
-                if (!res.ok) throw new Error(data.error || 'Could not load resume');
+                if (!res.ok) throw new Error(data.error || 'Could not load résumé');
                 draftResumeEditContext = { index, resumeUrl: data.resumeUrl || resumeUrl, baseResumeUrl };
                 copilotDocsCache = { resumeUrl: data.resumeUrl || resumeUrl, resumeText: data.resumeText || '', pdfReady: data.pdfReady !== false };
                 return copilotDocsCache;
@@ -8071,7 +8071,7 @@
             loadDraftDocInfo(index, resumeUrl, baseResumeUrl)
                 .then(doc => {
                     if (!doc || doc.pdfReady === false) {
-                        throw new Error('Resume PDF is still generating. Please try again in a few seconds.');
+                        throw new Error('Résumé PDF is still generating. Please try again in a few seconds.');
                     }
                     const finalUrl = doc.resumeUrl || resumeUrl;
                     if (el) {
@@ -8083,7 +8083,7 @@
                 })
                 .catch(err => {
                     if (win) try { win.close(); } catch {}
-                    alert(err.message || 'Could not open resume PDF.');
+                    alert(err.message || 'Could not open résumé PDF.');
                 })
                 .finally(() => {
                     if (el) el.textContent = 'View PDF';
@@ -8104,7 +8104,7 @@
                 const ta = document.getElementById('copilot-doc-textarea');
                 const secWrap = document.getElementById('copilot-resume-sections-wrap');
                 const st = document.getElementById('copilot-doc-edit-status');
-                if (title) title.textContent = 'Edit Tailored Resume';
+                if (title) title.textContent = 'Edit Tailored Résumé';
                 if (viewWrap) viewWrap.style.display = 'none';
                 if (editWrap) editWrap.style.display = 'flex';
                 if (secWrap) {
@@ -8115,7 +8115,7 @@
                 if (st) st.textContent = 'Edits will regenerate the PDF attached to this draft.';
                 if (m) m.classList.add('active');
             } catch (e) {
-                alert(e.message || 'Could not open resume editor.');
+                alert(e.message || 'Could not open résumé editor.');
             } finally {
                 if (btn) { btn.disabled = false; btn.textContent = 'Edit'; }
             }
@@ -8152,7 +8152,7 @@
                     viewEl.href = data.updatedUrl || blobUrl;
                     viewEl.dataset.ready = '1';
                 }
-                if (st) st.textContent = '✓ Resume PDF updated for this draft!';
+                if (st) st.textContent = '✓ Résumé PDF updated for this draft!';
                 setTimeout(() => closeCopilotDocModal(), 900);
             } catch (e) {
                 if (st) st.textContent = `Error: ${e.message}`;
@@ -8162,7 +8162,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = 'd7c4025d9bb7';
+            const RR_APP_BUILD = 'cc78c41d04dd';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();

@@ -10,7 +10,7 @@ How to read the numbers: values marked **(measured)** were read from the live re
 ## 1. Principles
 
 1. **Show the product, not decoration.** Every hero and feature block uses a crisp screenshot of the real app (swipe card, matched jobs, tailored resume, tracker).
-2. **One accent.** Teal is the only brand color on screen at once. Neutrals do the rest. Lime now lives in the logo only.
+2. **One accent.** Teal is the only brand color on screen at once. Neutrals do the rest. Lime now lives in the logo only. Homepage exception (2026-12-25): orange `#FF8A3D` marks "the win" in three spots only: "interview." in the headline, the "Best Value" badge, and the "Interview" tracker tag. Black text on it. Never on buttons; teal stays the action color.
 3. **One font, sentence case.** All caps only for tiny labels.
 4. **Few shapes.** Three corner radii, two shadows, one spacing scale. No colored glows.
 5. **Quiet motion.** Native scrolling, short fades, nothing that blocks reading.
