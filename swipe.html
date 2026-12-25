@@ -5919,6 +5919,9 @@
             if (emptyStateEl) emptyStateEl.style.display = 'none';
             const deckSection = document.getElementById('swipe-deck-section');
             if (deckSection) deckSection.style.display = 'block';
+            // No card on screen: nothing to decline or apply to.
+            const actionBar = deckSection && deckSection.querySelector('.swipe-actions');
+            if (actionBar) actionBar.style.setProperty('display', pooledJobIndex >= pooledJobs.length ? 'none' : '', 'important');
 
             if (pooledJobIndex >= pooledJobs.length) {
                 // Real jobs can already be assigned (job_queue_assignments) but
@@ -12038,7 +12041,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = 'd7c4025d9bb7';
+            const RR_APP_BUILD = '3027c3beb7a7';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
