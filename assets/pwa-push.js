@@ -96,6 +96,16 @@
         }
     }
 
+    // The app reloads itself after an update or a login renewal. Someone in the middle of
+    // something should not be met by the install pop-up again, so it waits for a fresh visit.
+    function openedByReload() {
+        try {
+            return performance.getEntriesByType('navigation')[0].type === 'reload';
+        } catch (e) {
+            return false;
+        }
+    }
+
     function dismissForHours(hours) {
         try {
             localStorage.setItem(DISMISS_KEY, String(Date.now() + hours * 3600 * 1000));
@@ -1014,6 +1024,8 @@
             subscribeAndSync(false).catch(() => {});
             return;
         }
+
+        if (openedByReload()) return;
 
         // Prioritize Phone Alerts setup on load when pending; Founder toast defers cleanly
         setTimeout(() => {
