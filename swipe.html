@@ -3680,13 +3680,15 @@
             return err.status >= 400 && err.status < 500 && err.status !== 429;
         }
 
-        // Waits before the next try. The first retry is quick and silent, unless the user already
-        // sat through a timeout; after that they see it and can press "Try again". Also resumes when the phone is back
-        // online. After 12 tries it stops asking the server and waits for one of those two.
-        function deckRetryWait(attempt, err) {
+        // Waits before the next try. A quick first failure is retried silently; once the user has
+        // waited 5 seconds they see it and can press "Try again" (supabase-js has by then retried
+        // for about 7 seconds itself). Also resumes when the phone is back online. After 12 tries
+        // it stops asking the server and waits for one of those two.
+        let deckTryStarted = 0; // page start
+        function deckRetryWait(attempt) {
             const what = HIRING_MODE ? 'social posts' : 'deck';
             const box = document.getElementById('deck-empty-state');
-            const showing = (attempt > 0 || (err && err.name === 'RRTimeoutError')) && box && pooledJobs.length <= pooledJobIndex;
+            const showing = (attempt > 0 || performance.now() - deckTryStarted > 5000) && box && pooledJobs.length <= pooledJobIndex;
             const setText = (title, text) => {
                 const h3 = box.querySelector('h3');
                 const p = box.querySelector('p');
@@ -3701,6 +3703,7 @@
                     window.removeEventListener('online', go);
                     if (button) button.remove();
                     if (showing) setText(`Loading your ${what}...`, 'Connecting again...');
+                    deckTryStarted = performance.now();
                     resolve();
                 };
                 if (showing) {
@@ -3749,7 +3752,7 @@
                     return;
                 }
                 console.error('sign-in check failed', attempt, problem);
-                await deckRetryWait(attempt, problem);
+                await deckRetryWait(attempt);
                 // After a failed renewal supabase-js repeats that failure for 60 seconds without
                 // asking the server (REFRESH_FAILURE_COOLDOWN_MS, auth-js 2.121), so "Try again"
                 // would keep failing once back online. A reload starts clean. Only do it when the
@@ -3816,7 +3819,7 @@
                     return;
                 }
                 console.error('profile load failed', attempt, profErr);
-                await deckRetryWait(attempt, profErr);
+                await deckRetryWait(attempt);
             }
 
             if (profile && profile.onboarding_complete === false) {
@@ -4265,7 +4268,7 @@
                 if (error) {
                     console.error('loadSocialLeadsIntoDeck failed', error);
                     if (!HIRING_MODE) return;
-                    await deckRetryWait(attempt, error);
+                    await deckRetryWait(attempt);
                     return loadSocialLeadsIntoDeck(userId, attempt + 1);
                 }
                 // Founder mandate: Leads tagged "Location not verified" or leads with
@@ -5054,7 +5057,7 @@
                         // No answer is not "no jobs": keep trying, and don't use up the
                         // tries below, which are for waiting on scoring.
                         console.error('match-pool-jobs failed', failures, error);
-                        await deckRetryWait(failures++, error);
+                        await deckRetryWait(failures++);
                         attempt--;
                         continue;
                     }
@@ -12041,7 +12044,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '3027c3beb7a7';
+            const RR_APP_BUILD = '76ac35f47023';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
