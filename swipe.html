@@ -2051,7 +2051,7 @@
                                 Hi, I'm <strong>Obruche Siloko</strong> the founder of Role Rover 👋
                             </div>
                             <div class="founder-bubble">
-                                I built this because job hunting has become a stressful, repetitive process: I mean, the endless searching for open roles, the lengthy application forms, rewriting your resume for every single role, and thinking of the perfect words to use for every cover letter like one professing undying love to a company.
+                                I built this because job hunting has become a stressful, repetitive process: I mean, the endless searching for open roles, the lengthy application forms, rewriting your résumé for every single role, and thinking of the perfect words to use for every cover letter like one professing undying love to a company.
                             </div>
                             <div class="founder-bubble">
                                 My goal is simple: help you land more interviews with less effort, and hope you crush the interviews and land multiple job offers.
@@ -2683,8 +2683,8 @@
     },
     {
       id: 'cv_revamp_ats_fee',
-      title: '6. Be Cautious of Paid CV Revamp Requests',
-      body: 'Be cautious if a recruiter asks you to pay for a CV revamp or an "ATS score improvement" as a condition of applying or moving forward. RoleRover already tailors your CV to each job description, so you do not need to pay a recruiter for this service.'
+      title: '6. Be Cautious of Paid Résumé Revamp Requests',
+      body: 'Be cautious if a recruiter asks you to pay for a résumé revamp or an "ATS score improvement" as a condition of applying or moving forward. RoleRover already tailors your résumé to each job description, so you do not need to pay a recruiter for this service.'
     },
     {
       id: 'independent_verify',
@@ -2919,7 +2919,7 @@
                 <div class="rr-sv-welcome-box">
                   <span class="rr-sv-section-title">Hiring Posts (Social Media)</span>
                   <p style="margin:0 0 12px;">Every day, founders, small and medium-sized businesses (SMEs), and hiring managers share job openings directly on LinkedIn, Facebook, and X (formerly Twitter).</p>
-                  <p style="margin:0;">Many of these posts include an application email address, giving you a more direct way to reach the person hiring. Instead of applying through a company's career page, you can send your CV to the email address listed in the post.</p>
+                  <p style="margin:0;">Many of these posts include an application email address, giving you a more direct way to reach the person hiring. Instead of applying through a company's career page, you can send your résumé to the email address listed in the post.</p>
 
                   <span class="rr-sv-section-title">Post Vetting</span>
                   <p style="margin:0;">Individuals running employment fraud can also publish convincing hiring posts on social media to deceive unsuspecting victims. You don't have to figure out on your own whether a post/poster is a scam or not — Rover helps minimize that risk before you apply.</p>
@@ -6168,7 +6168,7 @@
                             const isAdded = confirmedNames.has(normalized);
                             return `<span class="fit-gap-item ${isAdded ? 'is-added' : ''}">
                                 <span class="fit-gap-label" style="${isAdded ? 'text-decoration: line-through; opacity: 0.7;' : ''}">${escapeHtml(gap.label)}</span>
-                                <button type="button" class="fit-gap-add-btn ${isAdded ? 'is-added' : ''}" ${isAdded ? 'disabled' : ''} data-job-id="${escapeHtml(String(job.id || ''))}" data-gap-skill="${escapeHtml(normalized)}" data-skill-label="${escapeHtml(gap.label)}" data-gap-category="${escapeHtml(gap.category)}" onclick="addConfirmedSkillFromChip(this, '${jobIndex}')" title="I have this -- add it to my resume and cover letter for this job">${isAdded ? '✓ Added' : '+ Add'}</button>
+                                <button type="button" class="fit-gap-add-btn ${isAdded ? 'is-added' : ''}" ${isAdded ? 'disabled' : ''} data-job-id="${escapeHtml(String(job.id || ''))}" data-gap-skill="${escapeHtml(normalized)}" data-skill-label="${escapeHtml(gap.label)}" data-gap-category="${escapeHtml(gap.category)}" onclick="addConfirmedSkillFromChip(this, '${jobIndex}')" title="I have this -- add it to my résumé and cover letter for this job">${isAdded ? '✓ Added' : '+ Add'}</button>
                             </span>`;
                         }).join('')}
                     </div>
@@ -7763,7 +7763,7 @@
                         This email is your two-way communications hub to receive and reply to recruiter messages.
                     </p>
                     <p style="max-width: 440px; text-align: center; line-height: 1.5; font-size: 0.88rem; color: #52525b; margin: 0 auto 0.45rem auto;">
-                        This email address is used by Rover on your job applications, resumes, and cover letters to safely access OTP codes and organize every email received, such as:
+                        This email address is used by Rover on your job applications, résumés, and cover letters to safely access OTP codes and organize every email received, such as:
                     </p>
                     <div style="text-align: left; display: inline-block; margin: 0 auto 0.75rem auto;">
                         <ul style="margin: 0; padding-left: 1.25rem; line-height: 1.6; font-size: 0.88rem; color: #3f3f46;">
@@ -8393,7 +8393,7 @@
             if (typeof index === 'number') {
                 openDraftResumeEditor(index, primaryUrl, fallbackUrl);
             } else {
-                alert('This resume PDF has not been generated yet. Click Edit to review and generate it.');
+                alert('This résumé PDF has not been generated yet. Click Edit to review and generate it.');
             }
         }
 
@@ -8492,11 +8492,11 @@
                     <div style="padding: 0.65rem 1.1rem; border-bottom: 1px solid #f4f4f5; display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; background: #fafafa;">
                         <div style="display: flex; align-items: center; gap: 0.45rem; min-width: 0; flex: 1;">
                             <span style="font-size: 0.9rem; flex-shrink: 0;">📎</span>
-                            <span style="font-size: 0.78rem; font-weight: 700; color: #52525b; flex-shrink: 0;">Attached Resume:</span>
+                            <span style="font-size: 0.78rem; font-weight: 700; color: #52525b; flex-shrink: 0;">Attached Résumé:</span>
                             <span style="font-size: 0.78rem; color: #18181b; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(atsResumeFilename)}</span>
                         </div>
                         <div style="display: flex; gap: 0.4rem; flex-shrink: 0;">
-                            <a id="draft-resume-view-${index}" href="${resumeUrl}" target="_blank" rel="noopener noreferrer" onclick="return openDraftResumeDirect(event, ${index}, '${resumeUrl}', '${baseResumeUrl}')" style="border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:7px;padding:0.25rem 0.6rem;font-size:0.74rem;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;" title="Open attached resume PDF">View PDF</a>
+                            <a id="draft-resume-view-${index}" href="${resumeUrl}" target="_blank" rel="noopener noreferrer" onclick="return openDraftResumeDirect(event, ${index}, '${resumeUrl}', '${baseResumeUrl}')" style="border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:7px;padding:0.25rem 0.6rem;font-size:0.74rem;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;" title="Open attached résumé PDF">View PDF</a>
                             <button type="button" id="draft-resume-edit-${index}" onclick="openDraftResumeEditor(${index}, '${resumeUrl}', '${baseResumeUrl}')" style="border:none;background:#059669;color:#fff;border-radius:7px;padding:0.25rem 0.6rem;font-size:0.74rem;font-weight:700;cursor:pointer;">Edit</button>
                         </div>
                     </div>
@@ -8880,7 +8880,7 @@
                     <div style="margin: 0 1.25rem 1.25rem; padding: 0.65rem 0.85rem; background: #fafafa; border: 1px solid #e4e4e7; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap;">
                         <div style="display: flex; align-items: center; gap: 0.45rem; min-width: 0; flex: 1;">
                             <span style="font-size: 0.9rem; flex-shrink: 0;">📎</span>
-                            <span style="font-size: 0.78rem; font-weight: 700; color: #52525b; flex-shrink: 0;">Attached Resume:</span>
+                            <span style="font-size: 0.78rem; font-weight: 700; color: #52525b; flex-shrink: 0;">Attached Résumé:</span>
                             <span style="font-size: 0.78rem; color: #18181b; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(atsResumeFilename)}</span>
                         </div>
                         <a id="draft-resume-view-${index}" href="${sentResumeUrl}" target="_blank" rel="noopener noreferrer" onclick="return openDraftResumeDirect(event, ${index}, '${sentResumeUrl}', '${sentBaseResumeUrl}')" style="border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:7px;padding:0.25rem 0.65rem;font-size:0.74rem;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;flex-shrink:0;">View PDF</a>
@@ -9279,7 +9279,7 @@
                             if (!copilotQueuedToastShownIds.has(row.id)) {
                                 copilotQueuedToastShownIds.add(row.id);
                                 const activeCo = (copilotCurrentSession && copilotCurrentSession.company_name) || (copilotSavedSession && copilotSavedSession.company_name) || 'current application';
-                                showCopilotQueuedToast({ company_name: row.company_name }, `${row.company_name || 'Application'}: Tailored resume & cover letter created — queued behind ${activeCo}`);
+                                showCopilotQueuedToast({ company_name: row.company_name }, `${row.company_name || 'Application'}: Tailored résumé & cover letter created — queued behind ${activeCo}`);
                             }
                             return;
                         }
@@ -9721,7 +9721,7 @@
                 void beam.offsetWidth;
                 beam.style.animation = 'copilotBlueScan 0.95s ease-in-out 1 forwards';
             }
-            badge.textContent = isResumeStage ? 'TAILORING RESUME' : 'TAILORING COVER LETTER';
+            badge.textContent = isResumeStage ? 'TAILORING RÉSUMÉ' : 'TAILORING COVER LETTER';
             badge.style.background = '#dbeafe';
             badge.style.color = '#1d4ed8';
 
@@ -9735,7 +9735,7 @@
                 const ifr = document.createElement('iframe');
                 ifr.dataset.pdfSrc = src;
                 ifr.src = src;
-                ifr.setAttribute('title', isResumeStage ? 'Tailored Resume PDF' : 'Tailored Cover Letter PDF');
+                ifr.setAttribute('title', isResumeStage ? 'Tailored Résumé PDF' : 'Tailored Cover Letter PDF');
                 ifr.style.cssText = 'width:100%;height:100%;border:0;display:block;background:#ffffff;pointer-events:none;';
                 body.appendChild(ifr);
             };
@@ -9808,10 +9808,10 @@
                 ? `Estimated time remaining: ${countdownLeft}s`
                 : 'Almost ready — wrapping up...';
             const stages = [
-                { icon: '', msg: 'Rover is tailoring your resume...', sub: 'Highlighting your most relevant wins for this role.' },
+                { icon: '', msg: 'Rover is tailoring your résumé...', sub: 'Highlighting your most relevant wins for this role.' },
                 { icon: '', msg: 'Rover is tailoring your cover letter...', sub: co ? `Crafting a tailored cover letter for ${co}.` : 'Crafting a tailored cover letter for this role.' },
                 { icon: '', msg: 'Usually takes about a minute', sub: countdownSub },
-                { icon: '', msg: 'Tailored resume & cover letter created', sub: 'Opening your live application now.' },
+                { icon: '', msg: 'Tailored résumé & cover letter created', sub: 'Opening your live application now.' },
                 { icon: '', msg: 'Opening browser...', sub: 'Launching a live browser session for your application.' },
                 { icon: '', msg: (copilotCurrentSession && copilotCurrentSession.current_step) || (co ? `Opening ${co} career page...` : 'Opening career page...'), sub: 'Loading the career page and application form...' },
             ];
@@ -10073,7 +10073,7 @@
                     waitEl.style.display = 'flex';
                     if (isInQueue) {
                         if (waitIcon) waitIcon.textContent = '⏳';
-                        if (waitMsg) waitMsg.textContent = 'Tailored Resume and Cover Letter Created — In Queue';
+                        if (waitMsg) waitMsg.textContent = 'Tailored Résumé and Cover Letter Created — In Queue';
                         if (waitSub) waitSub.innerHTML = 'Waiting for your current application to finish. <button type="button" onclick="openIncompleteAppsModal()" style="background:none;border:none;padding:0;color:#34d399;text-decoration:underline;font-weight:700;cursor:pointer;font-size:inherit;">View Incomplete Applications →</button>';
                     } else if (session.status === 'ready_to_submit') {
                         if (waitIcon) waitIcon.textContent = '🖥️';
@@ -10088,7 +10088,7 @@
                         } else {
                             const openLabel = co ? `Opening ${co} Career Page...` : 'Opening Career Page...';
                             if (waitIcon) waitIcon.textContent = '✅';
-                            if (waitMsg) waitMsg.textContent = `Tailored Resume and Cover Letter Created — ${openLabel}`;
+                            if (waitMsg) waitMsg.textContent = `Tailored Résumé and Cover Letter Created — ${openLabel}`;
                             if (waitSub) waitSub.textContent = 'Live view will appear automatically.';
                         }
                     }
@@ -10972,11 +10972,11 @@
             </style>
             <div id="copilot-waiting-overlay" style="display:none;position:absolute;inset:0;z-index:25;background:rgba(24,24,27,0.96);color:#e4e4e7;flex-direction:column;align-items:center;justify-content:center;padding:0.85rem;text-align:center;">
                 <div style="font-size:1.35rem;margin-bottom:0.25rem;flex-shrink:0;">🧑‍✈️</div>
-                <div style="font-weight:700;font-size:0.92rem;flex-shrink:0;">Rover is tailoring your resume & cover letter...</div>
+                <div style="font-weight:700;font-size:0.92rem;flex-shrink:0;">Rover is tailoring your résumé & cover letter...</div>
                 <div style="font-size:0.74rem;color:#a1a1aa;margin-top:0.2rem;flex-shrink:0;">Usually takes under 1 minute. Your answers will appear automatically.</div>
                 <div id="copilot-doc-scanner-card" style="display:none;position:relative;overflow:hidden;width:100%;height:100%;flex:1;min-height:0;margin:0;background:#ffffff;color:#0f172a;border-radius:0;padding:1rem 1.05rem;text-align:left;box-sizing:border-box;border:none;">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;margin-bottom:0.35rem;">
-                        <span id="copilot-doc-scan-head" style="font-size:0.82rem;font-weight:800;letter-spacing:0.04em;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">RESUME</span>
+                        <span id="copilot-doc-scan-head" style="font-size:0.82rem;font-weight:800;letter-spacing:0.04em;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">RÉSUMÉ</span>
                         <span id="copilot-doc-scan-badge" style="font-size:0.64rem;font-weight:800;padding:0.16rem 0.5rem;border-radius:999px;background:#dbeafe;color:#1d4ed8;white-space:nowrap;flex-shrink:0;">TAILORING</span>
                     </div>
                     <div id="copilot-doc-scan-sub" style="font-size:0.72rem;font-weight:600;color:#64748b;padding-bottom:0.45rem;margin-bottom:0.55rem;border-bottom:1px solid #e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></div>
@@ -11023,7 +11023,7 @@
             </div>
             <div id="social-draft-error-body" style="display:none;flex:1;min-height:0;padding:1.5rem 1.25rem;background:#fff;flex-direction:column;justify-content:center;gap:0.85rem;text-align:center;overflow-y:auto;">
                 <div style="display:inline-flex;align-items:center;justify-content:center;align-self:center;background:#fef2f2;color:#b91c1c;font-size:0.74rem;font-weight:800;padding:0.25rem 0.7rem;border-radius:999px;">Could Not Generate Draft</div>
-                <div id="social-draft-error-msg" style="font-size:0.86rem;color:#3f3f46;line-height:1.45;">Something went wrong while drafting your email and resume. Please try again.</div>
+                <div id="social-draft-error-msg" style="font-size:0.86rem;color:#3f3f46;line-height:1.45;">Something went wrong while drafting your email and résumé. Please try again.</div>
                 <div style="display:flex;gap:0.5rem;margin-top:0.25rem;">
                     <button type="button" id="social-draft-retry-btn" style="flex:1;border:none;background:#059669;color:#fff;border-radius:10px;padding:0.7rem 1rem;font-size:0.88rem;font-weight:800;cursor:pointer;">Retry</button>
                     <button type="button" onclick="closeSocialDraftError()" style="border:1px solid #d4d4d8;background:#fff;color:#18181b;border-radius:10px;padding:0.7rem 1rem;font-size:0.88rem;font-weight:700;cursor:pointer;">Close</button>
@@ -11031,7 +11031,7 @@
             </div>
             <div id="social-draft-ready-body" style="display:none;flex:1;min-height:0;padding:1.5rem 1.25rem;background:#fff;flex-direction:column;justify-content:center;gap:0.85rem;text-align:center;overflow-y:auto;">
                 <div style="display:inline-flex;align-items:center;justify-content:center;align-self:center;background:#ecfdf5;color:#047857;font-size:0.74rem;font-weight:800;padding:0.25rem 0.7rem;border-radius:999px;">✓ Application Draft Ready</div>
-                <div id="social-draft-ready-subject" style="font-weight:800;font-size:0.98rem;color:#18181b;line-height:1.35;">Your application email and tailored resume are ready in Drafts.</div>
+                <div id="social-draft-ready-subject" style="font-weight:800;font-size:0.98rem;color:#18181b;line-height:1.35;">Your application email and tailored résumé are ready in Drafts.</div>
                 <div id="social-draft-ready-preview" style="font-size:0.8rem;color:#52525b;line-height:1.45;background:#fafafa;border:1px solid #e4e4e7;border-radius:10px;padding:0.65rem 0.8rem;text-align:left;max-height:110px;overflow:hidden;"></div>
                 <div style="display:flex;gap:0.5rem;">
                     <button type="button" onclick="openSocialDraftInInbox()" style="flex:1;border:none;background:#059669;color:#fff;border-radius:10px;padding:0.7rem 1rem;font-size:0.88rem;font-weight:800;cursor:pointer;">Click to View Draft &rarr;</button>
@@ -11168,7 +11168,7 @@
                 return row;
             };
             bar.innerHTML = '<div style="font-size:0.7rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:#71717a;">Tailored Documents</div>';
-            if (showResume) bar.appendChild(makeRow('📄 Tailored Resume (PDF)', 'resume', Boolean(copilotDocsCache.resumeUrl), Boolean(copilotDocsCache.resumeText)));
+            if (showResume) bar.appendChild(makeRow('📄 Tailored Résumé (PDF)', 'resume', Boolean(copilotDocsCache.resumeUrl), Boolean(copilotDocsCache.resumeText)));
             if (showCoverPdf) bar.appendChild(makeRow('📄 Tailored Cover Letter (PDF)', 'cover_letter', Boolean(copilotDocsCache.coverLetterUrl), Boolean(copilotDocsCache.coverLetterText)));
             bar.style.display = 'flex';
         }
@@ -11211,7 +11211,7 @@
             const editWrap = document.getElementById('copilot-doc-edit-wrap');
             const preview = document.getElementById('copilot-doc-preview');
             const openLink = document.getElementById('copilot-doc-open-link');
-            if (title) title.textContent = docType === 'cover_letter' ? 'Tailored Cover Letter' : 'Tailored Resume';
+            if (title) title.textContent = docType === 'cover_letter' ? 'Tailored Cover Letter' : 'Tailored Résumé';
             if (editWrap) editWrap.style.display = 'none';
             if (viewWrap) viewWrap.style.display = 'flex';
             if (preview) {
@@ -11424,7 +11424,7 @@
             const ta = document.getElementById('copilot-doc-textarea');
             const secWrap = document.getElementById('copilot-resume-sections-wrap');
             const st = document.getElementById('copilot-doc-edit-status');
-            if (title) title.textContent = docType === 'cover_letter' ? 'Edit Tailored Cover Letter' : 'Edit Tailored Resume';
+            if (title) title.textContent = docType === 'cover_letter' ? 'Edit Tailored Cover Letter' : 'Edit Tailored Résumé';
             if (viewWrap) viewWrap.style.display = 'none';
             if (editWrap) editWrap.style.display = 'flex';
             if (docType === 'resume' && secWrap) {
@@ -11447,7 +11447,7 @@
             const p = (async () => {
                 const { data: { session } } = await supabaseClient.auth.getSession();
                 const jwt = session ? session.access_token : '';
-                if (!jwt) throw new Error('Please sign in again to access your resume.');
+                if (!jwt) throw new Error('Please sign in again to access your résumé.');
                 const res = await window.rrAuth.fetch('https://n8n.leadscompass.ai/copilot-doc-info', {
                     method: 'POST',
                     headers: {
@@ -11460,7 +11460,7 @@
                     }),
                 });
                 const data = await res.json().catch(() => ({}));
-                if (!res.ok) throw new Error(data.error || 'Could not load resume');
+                if (!res.ok) throw new Error(data.error || 'Could not load résumé');
                 draftResumeEditContext = { index, resumeUrl: data.resumeUrl || resumeUrl, baseResumeUrl };
                 copilotDocsCache = {
                     resumeUrl: data.resumeUrl || resumeUrl,
@@ -11496,7 +11496,7 @@
             loadDraftDocInfo(index, resumeUrl, baseResumeUrl)
                 .then(doc => {
                     if (!doc || doc.pdfReady === false) {
-                        throw new Error('Resume PDF is still generating. Please try again in a few seconds.');
+                        throw new Error('Résumé PDF is still generating. Please try again in a few seconds.');
                     }
                     const finalUrl = doc.resumeUrl || resumeUrl;
                     if (el) {
@@ -11508,7 +11508,7 @@
                 })
                 .catch(err => {
                     if (win) try { win.close(); } catch {}
-                    alert(err.message || 'Could not open resume PDF.');
+                    alert(err.message || 'Could not open résumé PDF.');
                 })
                 .finally(() => {
                     if (el) el.textContent = 'View PDF';
@@ -11525,7 +11525,7 @@
                 const st = document.getElementById('copilot-doc-edit-status');
                 if (st) st.textContent = 'Edits will regenerate the PDF attached to this draft.';
             } catch (e) {
-                alert(e.message || 'Could not open resume editor.');
+                alert(e.message || 'Could not open résumé editor.');
             } finally {
                 if (btn) { btn.disabled = false; btn.textContent = 'Edit'; }
             }
@@ -11593,7 +11593,7 @@
                         viewEl.href = data.updatedUrl || blobUrl;
                         viewEl.dataset.ready = '1';
                     }
-                    if (st) st.textContent = '✓ Resume PDF updated for this draft!';
+                    if (st) st.textContent = '✓ Résumé PDF updated for this draft!';
                     setTimeout(() => closeCopilotDocModal(), 900);
                     return;
                 }
@@ -11881,7 +11881,7 @@
                     modalTimer.textContent = '';
                 } else if (secs < 6) {
                     modalIcon.textContent = '📄';
-                    modalStatus.textContent = 'Tailoring your Resume...';
+                    modalStatus.textContent = 'Tailoring your Résumé...';
                     modalTimer.textContent = '';
                 } else {
                     modalIcon.textContent = '⏳';
@@ -11907,7 +11907,7 @@
                 toast.textContent = secs < 3
                     ? '✉️ Drafting Email... (Tap to view)'
                     : secs < 6
-                        ? '📄 Tailoring your Resume... (Tap to view)'
+                        ? '📄 Tailoring your Résumé... (Tap to view)'
                         : `⏳ This usually takes within a minute · ${countdown}s (Tap to view)`;
             }
         }
@@ -11922,7 +11922,7 @@
             const subjEl = document.getElementById('social-draft-ready-subject');
             const prevEl = document.getElementById('social-draft-ready-preview');
             if (subjEl) subjEl.textContent = subject || 'Your application draft is ready to review.';
-            if (prevEl) prevEl.textContent = previewText || 'Your email draft and tailored resume are waiting in Drafts.';
+            if (prevEl) prevEl.textContent = previewText || 'Your email draft and tailored résumé are waiting in Drafts.';
             if (waitBody) waitBody.style.display = 'none';
             if (readyBody) readyBody.style.display = 'flex';
             if (typeof playCopilotChime === 'function') playCopilotChime('ready');
@@ -11991,7 +11991,7 @@
             })
             .then(data => {
                 const subj = (data && data.subject) || `Application for ${job.title || 'Role'}`;
-                const prev = (data && data.body) ? String(data.body).replace(/\s+/g, ' ').slice(0, 180) : 'Tap below to review your tailored email & resume in Drafts.';
+                const prev = (data && data.body) ? String(data.body).replace(/\s+/g, ' ').slice(0, 180) : 'Tap below to review your tailored email & résumé in Drafts.';
                 showSocialDraftReady(subj, prev);
             })
             .catch(async err => {
@@ -12044,7 +12044,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '76ac35f47023';
+            const RR_APP_BUILD = 'fe92fd3fd992';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
