@@ -3543,9 +3543,11 @@
             try {
                 const isPremium = userProfile && ((userProfile.subscription_tier || '').trim().toLowerCase() === 'premium' || (userProfile.applications_limit && userProfile.applications_limit >= 50));
                 
-                const { data: { session } } = await supabaseClient.auth.getSession();
+                const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
                 if (!session) {
-                    window.location.href = 'login.html';
+                    btn.disabled = false;
+                    btn.textContent = 'Proceed to Checkout →';
+                    window.rrAuth.explainNoUser(sessionError);
                     return;
                 }
 
@@ -12036,7 +12038,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '00a6d3aecbda';
+            const RR_APP_BUILD = 'd7c4025d9bb7';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();

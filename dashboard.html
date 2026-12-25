@@ -2720,9 +2720,11 @@
             try {
                 const isPremium = userProfile && ((userProfile.subscription_tier || '').trim().toLowerCase() === 'premium' || (userProfile.applications_limit && userProfile.applications_limit >= 50));
                 
-                const { data: { session } } = await supabaseClient.auth.getSession();
+                const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
                 if (!session) {
-                    window.location.href = 'login.html';
+                    btn.disabled = false;
+                    btn.textContent = 'Proceed to Checkout →';
+                    window.rrAuth.explainNoUser(sessionError);
                     return;
                 }
 
@@ -2920,12 +2922,103 @@
             btn.removeAttribute('style');
         }
 
-        (async function authGuard() {
-            const { data: { session } } = await supabaseClient.auth.getSession();
+        // --- Opening the page on a bad connection (2026-12-25), same as swipe.html ---
+        // A failed profile read used to look like "never signed up" and sent signed-in users to
+        // onboarding; a failed sign-in renewal sent them to login; and a failed applications read
+        // left the grey loading rows up forever.
+        // Docs: https://supabase.com/docs/guides/api/automatic-retries-in-supabase-js
+        function withTimeout(promise, ms) {
+            let timer;
+            return Promise.race([
+                promise,
+                new Promise((_, reject) => {
+                    timer = setTimeout(() => reject(Object.assign(new Error('Timed out'), { name: 'RRTimeoutError' })), ms);
+                }),
+            ]).finally(() => clearTimeout(timer));
+        }
 
-            if (!session) {
-                window.location.href = 'login.html';
-                return;
+        // Only the server refusing the sign-in means signed out. No connection, a timeout or a
+        // failing server does not: the saved sign-in is still good (same rule as auth-renew.js).
+        function isSignedOut(err) {
+            if (!err || err.name === 'AuthSessionMissingError') return true;
+            return err.status >= 400 && err.status < 500 && err.status !== 429;
+        }
+
+        // Waits before the next try. The first retry is quick and silent, unless the user already
+        // sat through a timeout; after that they see it and can press "Try again". Also resumes
+        // when the phone is back online. After 12 tries it waits for one of those two.
+        function dashRetryWait(attempt, err) {
+            const list = document.getElementById('job-list');
+            const showing = (attempt > 0 || (err && err.name === 'RRTimeoutError')) && list;
+            return new Promise(resolve => {
+                let timer = null;
+                let box = null;
+                const go = () => {
+                    clearTimeout(timer);
+                    window.removeEventListener('online', go);
+                    if (box) {
+                        box.remove();
+                        list.style.display = '';
+                    }
+                    resolve();
+                };
+                if (showing) {
+                    box = document.createElement('div');
+                    box.id = 'dash-cannot-connect';
+                    box.className = 'empty-state';
+                    box.style.cssText = 'padding:3rem 1.5rem;text-align:center;';
+                    box.innerHTML = `<h3 style="font-size:1.3rem;font-weight:800;margin-bottom:0.5rem;color:#000;">We couldn't load your dashboard</h3>
+                        <p>${attempt < 12 ? 'Please check your internet connection. Rover is trying again by itself.' : 'Please check your internet connection, then tap Try again.'}</p>
+                        <button type="button" id="dash-try-again-btn" style="margin-top:1.25rem;border:none;background:#000;color:#fff;border-radius:10px;padding:0.8rem 1.6rem;font-size:0.95rem;font-weight:800;cursor:pointer;">Try again</button>`;
+                    box.querySelector('button').onclick = go;
+                    // At the top, so it is on screen on a phone without scrolling.
+                    (document.querySelector('.info-strip') || list).before(box);
+                    // Keep applications already on screen (saved view); hide only the loading rows.
+                    if (!currentJobs.length) list.style.display = 'none';
+                }
+                window.addEventListener('online', go);
+                if (attempt < 12) timer = setTimeout(go, showing ? Math.min(5000 * Math.max(attempt, 1), 30000) : 2000);
+            });
+        }
+
+        (async function authGuard() {
+            let session = null;
+            for (let attempt = 0; !session; attempt++) {
+                let problem = null;
+                try {
+                    const { data, error: sessionError } = await withTimeout(supabaseClient.auth.getSession(), 12000);
+                    const badToken = sessionError && sessionError.message && sessionError.message.includes('JWT');
+                    if (data && data.session && !badToken) {
+                        session = data.session;
+                    } else if (!badToken && !isSignedOut(sessionError)) {
+                        problem = sessionError;
+                    } else {
+                        const { data: ref, error: refErr } = await withTimeout(supabaseClient.auth.refreshSession(), 12000);
+                        if (!refErr && ref && ref.session) session = ref.session;
+                        else problem = refErr;
+                    }
+                } catch (e) {
+                    problem = e;
+                }
+                if (session) break;
+                if (isSignedOut(problem)) {
+                    window.location.href = 'login.html';
+                    return;
+                }
+                console.error('sign-in check failed', attempt, problem);
+                await dashRetryWait(attempt, problem);
+                // After a failed renewal supabase-js repeats that failure for 60 seconds without
+                // asking the server (REFRESH_FAILURE_COOLDOWN_MS, auth-js 2.121), so "Try again"
+                // would keep failing once back online. A reload starts clean. Only do it when the
+                // sign-in server answers, or an offline phone would get the browser's error page.
+                if (problem.name === 'AuthRetryableFetchError') {
+                    const back = await withTimeout(fetch(`${SUPABASE_URL}/auth/v1/health`, { headers: { apikey: SUPABASE_ANON_KEY }, cache: 'no-store' }), 8000)
+                        .then(r => r.ok, () => false);
+                    if (back) {
+                        window.location.reload();
+                        return;
+                    }
+                }
             }
 
             const user = session.user;
@@ -2973,18 +3066,28 @@
                 return;
             }
 
-            const rolesPromise = (user.id === 'cbc2ad35-f715-466d-a9e3-e8ee4d60058e')
-                ? Promise.resolve('Backend Engineer, Backend Software Engineer, API Engineer')
-                : fetchConfirmedRoleNames(user.id);
-
-            const [{ data: profile }, prefetchedRoles] = await Promise.all([
-                supabaseClient
-                    .from('profiles')
-                    .select('id, onboarding_complete, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, resume_url, resume_invalid, resume_invalid_reason, target_job_titles, target_location, country, workplace_type, remote_scope, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, has_completed_first_login, has_seen_inbox_intro, founder_chat_last_read_at, founder_welcome_shown_at, read_email_ids, has_seen_copilot_mode_info, theme_preference, updated_at')
-                    .eq('id', user.id)
-                    .single(),
-                rolesPromise,
-            ]);
+            let profile = null;
+            let prefetchedRoles = null;
+            for (let attempt = 0; !profile; attempt++) {
+                const rolesPromise = (user.id === 'cbc2ad35-f715-466d-a9e3-e8ee4d60058e')
+                    ? Promise.resolve('Backend Engineer, Backend Software Engineer, API Engineer')
+                    : withTimeout(fetchConfirmedRoleNames(user.id), 15000).catch(() => null);
+                const [{ data, error }, roles] = await Promise.all([
+                    withTimeout(supabaseClient
+                        .from('profiles')
+                        .select('id, onboarding_complete, launch_waitlisted_at, initial_scrape_requested_at, Application_email, master_resume, resume_url, resume_invalid, resume_invalid_reason, target_job_titles, target_location, country, workplace_type, remote_scope, scraper_status, deck_ready, first_name, last_name, subscription_tier, applications_limit, application_credit_used, has_completed_first_login, has_seen_inbox_intro, founder_chat_last_read_at, founder_welcome_shown_at, read_email_ids, has_seen_copilot_mode_info, theme_preference, updated_at')
+                        .eq('id', user.id)
+                        .single(), 15000).catch(err => ({ data: null, error: err })),
+                    rolesPromise,
+                ]);
+                profile = data;
+                prefetchedRoles = roles;
+                // PGRST116 = the server answered: this account has no profile yet. Any other
+                // error means we don't know, so keep trying rather than sending them to sign up.
+                if (profile || (error && error.code === 'PGRST116')) break;
+                console.error('profile load failed', attempt, error);
+                await dashRetryWait(attempt, error);
+            }
 
             if (!profile || !profile.onboarding_complete) {
                 window.location.href = 'onboarding.html';
@@ -3169,7 +3272,14 @@
             }
             fetchHiringCount(user.id);
 
-            await fetchUserJobs(user, profile);
+            const jobsError = await fetchUserJobs(user, profile);
+            // Keep retrying in the background, so the rest of the page still starts.
+            if (jobsError) (async () => {
+                for (let attempt = 0, err = jobsError; err; attempt++) {
+                    await dashRetryWait(attempt, err);
+                    err = await fetchUserJobs(user, profile);
+                }
+            })();
             setupRealtime(user.id);
             if (window.initActionRequiredModal) {
                 window.initActionRequiredModal(user, profile, supabaseClient);
@@ -3459,6 +3569,7 @@
         // and the realtime callback don't have a fresh profile handy (and
         // polling specifically WANTS a fresh scraper_status), so they omit
         // the args and this falls back to fetching them itself, unchanged.
+        // Resolves to the error when the applications could not be read, otherwise to nothing.
         async function fetchUserJobs(user, profile) {
             if (!user) {
                 const { data: { user: fetchedUser } } = await supabaseClient.auth.getUser();
@@ -3480,10 +3591,13 @@
                     .eq('id', user.id)
                     .single();
 
-            const [{ data: jobs, error }, { data: fetchedProfile }] = await Promise.all([jobsPromise, profilePromise]);
+            const [{ data: jobs, error }, { data: fetchedProfile }] = await Promise.all([
+                withTimeout(jobsPromise, 20000).catch(err => ({ data: null, error: err })),
+                withTimeout(profilePromise, 20000).catch(() => ({ data: null })),
+            ]);
             profile = fetchedProfile;
 
-            if (error) return;
+            if (error) return error;
 
             const scraperStatus = profile ? profile.scraper_status : 'idle';
             const isReallyScanning = scraperStatus === 'scanning' && !profile.deck_ready;
@@ -3635,10 +3749,11 @@
                 }
             } catch (e) {}
             // Brand-new / 0-assignment users only: fall back to match-pool-jobs to trigger initial assignment
-            const { data, error } = await supabaseClient.functions.invoke('match-pool-jobs', { body: {} });
+            const { data, error } = await withTimeout(supabaseClient.functions.invoke('match-pool-jobs', { body: {} }), 30000)
+                .catch(err => ({ data: null, error: err }));
             if (error) {
-                if (attempt < 2) {
-                    setTimeout(() => fetchPoolCount(userId, attempt + 1), 1500);
+                if (attempt < 8) {
+                    setTimeout(() => fetchPoolCount(userId, attempt + 1), Math.min(1500 * attempt * attempt, 30000));
                 }
                 return;
             }
@@ -5474,10 +5589,14 @@
             try {
                 let { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
                 if (!session || (sessionError && sessionError.message && sessionError.message.includes('JWT'))) {
+                    let renewError = null;
                     try {
-                        const { data: ref } = await supabaseClient.auth.refreshSession();
+                        const { data: ref, error } = await supabaseClient.auth.refreshSession();
+                        renewError = error;
                         if (ref && ref.session) session = ref.session;
-                    } catch(e) {}
+                    } catch(e) { renewError = e; }
+                    // Could not reach the server: show the inbox error below, not the login page.
+                    if (!session && !isSignedOut(renewError)) throw renewError;
                 }
                 if (!session) {
                     window.location.href = 'login.html';
@@ -8043,7 +8162,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '00a6d3aecbda';
+            const RR_APP_BUILD = 'd7c4025d9bb7';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
