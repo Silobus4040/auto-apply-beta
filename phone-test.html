@@ -37,6 +37,7 @@
         { id: 'apps-cut', page: '/dashboard', name: '6. Dashboard: only the applications list fails', see: 'The page opens, and within about 10 seconds the message shows (you may need to scroll). Turn the connection on and tap Try again: your applications appear.' },
         { id: 'buy-cut', page: '/dashboard', name: '7. Buy button: connection drops before paying', later: true, see: 'Wait for the dashboard to open, then cut the connection here. Tap Upgrade, then Proceed to Checkout, and wait up to 30 seconds: "We could not reach the server". You must NOT be sent to login.' },
         { id: 'update', page: '/swipe', name: '8. App updates itself', later: true, see: 'Wait for the page to open and count to 30. Tap "Pretend there is an update", switch to another app, then come back: the page should reload by itself and this bar disappears.' },
+        { id: 'saved-cut', page: '/dashboard', name: '9. Dashboard: connection drops, but your applications are saved on the phone', see: 'First open the normal dashboard, then start this test within 5 minutes. Your applications should show and stay, with NO error message. The app keeps trying quietly.' },
     ];
 
     // Runs inside the opened page, before any of its own code.
@@ -56,12 +57,13 @@
             if (test.id === 'apps-cut' && !u.includes('/rest/v1/job_applications')) return real(input, init);
             return Promise.reject(new TypeError('Failed to fetch'));
         };
-        // Pretend the login has run out and no deck is saved on this phone, without changing either.
+        // Pretend the login has run out and no deck or dashboard is saved on this phone, without changing either.
         const get = Storage.prototype.getItem, set = Storage.prototype.setItem;
         let renewed = false;
+        const hideSaved = test.id === 'dash-cut' || test.id === 'apps-cut';
         Storage.prototype.getItem = function (k) {
             const v = get.call(this, k);
-            if (/^deckJobs_/.test(k)) return null;
+            if (/^deckJobs_/.test(k) || (hideSaved && /^dashSnap_/.test(k))) return null;
             // Keep the install / alerts pop-up from covering the result of the test.
             if (k === 'rr_push_prompt_dismissed_until') return String(Date.now() + 3600000);
             if (v && /^sb-.*-auth-token$/.test(k) && !renewed && loginTest()) {
@@ -70,6 +72,7 @@
             return v;
         };
         Storage.prototype.setItem = function (k, v) {
+            if (hideSaved && /^dashSnap_/.test(k)) return;
             if (/^sb-.*-auth-token$/.test(k)) renewed = true;
             return set.call(this, k, v);
         };

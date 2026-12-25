@@ -2947,11 +2947,13 @@
         // Waits before the next try. A quick first failure is retried silently; once the user has
         // waited 5 seconds they see it and can press "Try again" (supabase-js has by then retried
         // for about 7 seconds itself). Also resumes when the phone is back online. After 12 tries
-        // it waits for one of those two.
+        // it waits for one of those two. If applications are already on screen (saved view), there
+        // is nothing to tell them: it says nothing and keeps trying every 30 seconds.
         let dashTryStarted = 0; // page start
         function dashRetryWait(attempt) {
             const list = document.getElementById('job-list');
-            const showing = (attempt > 0 || performance.now() - dashTryStarted > 5000) && list;
+            const quiet = currentJobs.length > 0;
+            const showing = !quiet && (attempt > 0 || performance.now() - dashTryStarted > 5000) && list;
             return new Promise(resolve => {
                 let timer = null;
                 let box = null;
@@ -2976,11 +2978,10 @@
                     box.querySelector('button').onclick = go;
                     // At the top, so it is on screen on a phone without scrolling.
                     (document.querySelector('.info-strip') || list).before(box);
-                    // Keep applications already on screen (saved view); hide only the loading rows.
-                    if (!currentJobs.length) list.style.display = 'none';
+                    list.style.display = 'none'; // only loading rows in it
                 }
                 window.addEventListener('online', go);
-                if (attempt < 12) timer = setTimeout(go, showing ? Math.min(5000 * Math.max(attempt, 1), 30000) : 2000);
+                if (quiet || attempt < 12) timer = setTimeout(go, attempt || showing ? Math.min(5000 * Math.max(attempt, 1), 30000) : 2000);
             });
         }
 
@@ -8165,7 +8166,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = 'fe92fd3fd992';
+            const RR_APP_BUILD = 'a22dfac4f2d6';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
