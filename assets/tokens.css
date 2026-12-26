@@ -92,7 +92,7 @@ nav {
   /* no backdrop-filter here: it would trap the position:fixed mobile menu panel inside the nav */
   box-shadow: var(--shadow-sm);
 }
-nav .logo img { height: 34px !important; }
+nav .logo img { height: 44px !important; }
 .nav-links { margin-left: clamp(1.5rem, 3vw, 3rem); }
 .nav-actions { padding-left: clamp(1rem, 3vw, 3rem); gap: 0.5rem; }
 .nav-link { text-transform: none; font-weight: 500; font-size: 0.95rem; color: var(--text); transition: color var(--t-hover) ease; }

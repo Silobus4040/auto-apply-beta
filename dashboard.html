@@ -14,19 +14,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <title>RoleRover | Dashboard</title>
-    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=b42bb4b2ad">
     <link rel="manifest" href="/manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Role Rover">
-    <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=aa7bfe6180">
     <meta name="theme-color" content="#FFFFFF">
     <meta name="robots" content="noindex,nofollow">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="assets/tokens.css">
+    <link rel="stylesheet" href="assets/tokens.css?v=bc933ef3c4">
     <link rel="stylesheet" href="assets/action-required-modal.css?v=20261117_7">
     <script src="assets/action-required-modal.js?v=1c6500eaf5"></script>
-    <script src="assets/pwa-push.js?v=74a348da50"></script>
+    <script src="assets/pwa-push.js?v=8dd9fff9de"></script>
     <script src="assets/bug-report-modal.js?v=e9ece56f5f" defer></script>
     <script src="https://unpkg.com/lucide@latest" defer></script>
     <style>
@@ -424,14 +424,13 @@
             100% { transform: scale(0.96); opacity: 0.7; }
         }
         .spinner { width: 36px; height: 36px; border: 3px solid rgba(0, 0, 0, 0.06); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 1.5rem; }
-        /* Rover loading state — compass spins while roles are populating */
+        /* Rover loading state: he searches while roles are populating */
         .rover-loading {
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             padding: 3rem 2rem; text-align: center;
         }
         .rover-loading-svg {
-            animation: rover-spin 4s linear infinite;
-            width: 100px; height: 100px; margin-bottom: 1.5rem;
+            width: 140px; height: 140px; margin-bottom: 1rem;
         }
         .rover-loading h3 {
             color: #000000; font-size: 1.1rem; font-weight: 800; margin-bottom: 0.5rem;
@@ -1962,7 +1961,7 @@
         <!-- Left Sidebar -->
         <aside class="app-sidebar" id="app-sidebar">
             <div class="sidebar-logo-area">
-                <img src="assets/role_rover_logo.png?v=c925c25257" alt="Role Rover" style="height: 28px; width: auto; display: inline-block; vertical-align: middle;" />
+                <img src="assets/role_rover_logo.png?v=9ff8931214" alt="Role Rover" style="height: 36px; width: auto; display: inline-block; vertical-align: middle;" />
                 <button class="hamburger-btn" onclick="toggleSidebar()" style="margin-left: auto;" aria-label="Close Menu">✕</button>
             </div>
             <div class="sidebar-nav">
@@ -2428,7 +2427,7 @@
                             <i data-lucide="menu" style="width: 16px; height: 16px;"></i>
                             <span>Menu</span>
                         </button>
-                        <img src="assets/role_rover_logo.png?v=c925c25257" alt="Role Rover" class="email-header-logo" style="height: 24px; width: auto; display: block;" />
+                        <img src="assets/role_rover_logo.png?v=9ff8931214" alt="Role Rover" class="email-header-logo" style="height: 30px; width: auto; display: block;" />
                         <span id="email-mobile-active-folder" class="email-mobile-active-folder">All Mail</span>
                     </div>
                     <div style="display: flex; align-items: center; gap: 0.5rem;">
@@ -2440,7 +2439,7 @@
                     <div id="email-drawer-backdrop" class="email-drawer-backdrop" onclick="closeEmailDrawer()"></div>
                     <nav class="email-folder-nav" id="email-folder-nav" aria-label="Rover Inbox folders">
                         <div class="email-drawer-mobile-head">
-                            <img src="assets/role_rover_logo.png?v=c925c25257" alt="Role Rover" style="height: 22px; width: auto; display: block;" />
+                            <img src="assets/role_rover_logo.png?v=9ff8931214" alt="Role Rover" style="height: 28px; width: auto; display: block;" />
                             <button type="button" onclick="closeEmailDrawer()" aria-label="Close menu" style="background: none; border: 1px solid var(--border); border-radius: 6px; padding: 0.3rem; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #18181b;"><i data-lucide="x" style="width: 15px; height: 15px;"></i></button>
                         </div>
                         <p class="email-folder-label">Mailboxes</p>
@@ -4411,27 +4410,7 @@
                     if (container.querySelector('.scan-rotator')) return;
                     container.innerHTML = `
                         <div class="rover-loading">
-                            <svg class="rover-loading-svg" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <defs>
-                                    <linearGradient id="compass-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                                        <stop offset="0%" stop-color="#B2FF33" />
-                                        <stop offset="100%" stop-color="#33FFAA" />
-                                    </linearGradient>
-                                </defs>
-                                <circle cx="28" cy="28" r="26" stroke="url(#compass-grad)" stroke-width="4" fill="none"/>
-                                <circle cx="28" cy="28" r="22" stroke="#000" stroke-width="1" stroke-dasharray="1.5 2.5" opacity="0.2" fill="none"/>
-                                <text x="28" y="10" font-family="'Outfit', sans-serif" font-size="8" font-weight="900" fill="#000" text-anchor="middle" dominant-baseline="middle">N</text>
-                                <text x="28" y="46" font-family="'Outfit', sans-serif" font-size="8" font-weight="900" fill="#000" text-anchor="middle" dominant-baseline="middle">S</text>
-                                <text x="10" y="28" font-family="'Outfit', sans-serif" font-size="8" font-weight="900" fill="#000" text-anchor="middle" dominant-baseline="middle">W</text>
-                                <text x="46" y="28" font-family="'Outfit', sans-serif" font-size="8" font-weight="900" fill="#000" text-anchor="middle" dominant-baseline="middle">E</text>
-                                <g transform="rotate(-8 28 28)">
-                                    <polygon points="28,28 25,28 28,18" fill="#D4FF33"/>
-                                    <polygon points="28,28 31,28 28,18" fill="#00FFCC"/>
-                                    <polygon points="28,28 25,28 28,38" fill="#a1a1aa"/>
-                                    <polygon points="28,28 31,28 28,38" fill="#52525b"/>
-                                    <circle cx="28" cy="28" r="2" fill="#ffffff" stroke="#18181b" stroke-width="0.8"/>
-                                </g>
-                            </svg>
+                            <img class="rover-loading-svg" src="/assets/rover/searching.svg?v=aecd25bc3e" alt="">
                             <ul class="scan-rotator">
                                 <li style="animation-delay: 0s;">Rover just started roving — this usually takes about 3 minutes.</li>
                                 <li style="animation-delay: 3.6s;">Scanning company career pages for your target roles...</li>
@@ -8230,7 +8209,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '223b54845263';
+            const RR_APP_BUILD = '1b9fa0eb7d79';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
