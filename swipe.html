@@ -7,18 +7,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light">
     <title>RoleRover | Swipe</title>
-    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=b42bb4b2ad">
     <link rel="manifest" href="/manifest.json">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="Role Rover">
-    <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=aa7bfe6180">
     <meta name="theme-color" content="#FFFFFF">
     <meta name="robots" content="noindex,nofollow">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Outfit:wght@800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="assets/action-required-modal.css?v=20261117_7">
     <script src="assets/action-required-modal.js?v=1c6500eaf5"></script>
-    <script src="assets/pwa-push.js?v=74a348da50"></script>
+    <script src="assets/pwa-push.js?v=8dd9fff9de"></script>
     <script src="assets/bug-report-modal.js?v=e9ece56f5f"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
@@ -39,10 +39,10 @@
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             padding: 3rem 2rem; text-align: center;
         }
-        .rover-loading-svg {
-            animation: rover-spin 4s linear infinite;
-            width: 100px; height: 100px; margin-bottom: 1.5rem;
-        }
+        /* Rover, the mascot (2026-12-26). Moving SVGs in assets/rover, made by mascot/app.cjs */
+        .rover-pose { display: block; width: 170px; height: 170px; margin: 0 auto 0.9rem; }
+        /* his arms and legs are black: on the dark waiting screens he stands on a white tile */
+        .rover-pose-slot .rover-pose { background: #fff; border-radius: 28px; padding: 8px; box-sizing: border-box; }
         .rover-loading h3 {
             color: #000000; font-size: 1.1rem; font-weight: 800; margin-bottom: 0.5rem;
         }
@@ -1928,7 +1928,7 @@
         <!-- Left Sidebar -->
         <aside class="app-sidebar" id="app-sidebar">
             <div class="sidebar-logo-area">
-                <img src="assets/role_rover_logo.png?v=c925c25257" alt="Role Rover" style="height: 28px; width: auto; display: inline-block; vertical-align: middle;" />
+                <img src="assets/role_rover_logo.png?v=9ff8931214" alt="Role Rover" style="height: 36px; width: auto; display: inline-block; vertical-align: middle;" />
                 <button class="hamburger-btn" onclick="toggleSidebar()" style="margin-left: auto;" aria-label="Close Menu">✕</button>
             </div>
             <div class="sidebar-nav">
@@ -2260,27 +2260,7 @@
              any jobs yet" branch ever shows this -- never by default. -->
         <div id="deck-loading-state" style="display: none;">
             <div class="rover-loading">
-                <svg class="rover-loading-svg" viewBox="0 0 56 56" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <defs>
-                        <linearGradient id="compass-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                            <stop offset="0%" stop-color="#B2FF33" />
-                            <stop offset="100%" stop-color="#33FFAA" />
-                        </linearGradient>
-                    </defs>
-                    <circle cx="28" cy="28" r="26" stroke="url(#compass-grad)" stroke-width="4" fill="none"/>
-                    <circle cx="28" cy="28" r="22" stroke="#000" stroke-width="1" stroke-dasharray="1.5 2.5" opacity="0.2" fill="none"/>
-                    <text x="28" y="10" font-family="'Outfit', sans-serif" font-size="8" font-weight="900" fill="#000" text-anchor="middle" dominant-baseline="middle">N</text>
-                    <text x="28" y="46" font-family="'Outfit', sans-serif" font-size="8" font-weight="900" fill="#000" text-anchor="middle" dominant-baseline="middle">S</text>
-                    <text x="10" y="28" font-family="'Outfit', sans-serif" font-size="8" font-weight="900" fill="#000" text-anchor="middle" dominant-baseline="middle">W</text>
-                    <text x="46" y="28" font-family="'Outfit', sans-serif" font-size="8" font-weight="900" fill="#000" text-anchor="middle" dominant-baseline="middle">E</text>
-                    <g transform="rotate(-8 28 28)">
-                        <polygon points="28,28 25,28 28,18" fill="#D4FF33"/>
-                        <polygon points="28,28 31,28 28,18" fill="#00FFCC"/>
-                        <polygon points="28,28 25,28 28,38" fill="#a1a1aa"/>
-                        <polygon points="28,28 31,28 28,38" fill="#52525b"/>
-                        <circle cx="28" cy="28" r="2" fill="#ffffff" stroke="#18181b" stroke-width="0.8"/>
-                    </g>
-                </svg>
+                <img class="rover-pose" src="/assets/rover/searching.svg?v=aecd25bc3e" alt="">
                 <h3>Roving for roles</h3>
                 <p id="deck-loading-p" style="display: none;">Rover is roving thousands of roles to find the ones you're qualified for — this usually takes 3 minutes.</p>
                 <ul class="scan-rotator" id="deck-loading-rotator">
@@ -2302,6 +2282,7 @@
              a last resort if nothing else fires. -->
         <div id="deck-empty-state">
             <div class="empty-state">
+                <img class="rover-pose" src="/assets/rover/searching.svg?v=aecd25bc3e" alt="">
                 <h3>Loading your deck...</h3>
                 <p>Fetching your matched roles now.</p>
             </div>
@@ -2335,7 +2316,7 @@
                             <i data-lucide="menu" style="width: 16px; height: 16px;"></i>
                             <span>Menu</span>
                         </button>
-                        <img src="assets/role_rover_logo.png?v=c925c25257" alt="Role Rover" class="email-header-logo" style="height: 24px; width: auto; display: block;" />
+                        <img src="assets/role_rover_logo.png?v=9ff8931214" alt="Role Rover" class="email-header-logo" style="height: 30px; width: auto; display: block;" />
                         <span id="email-mobile-active-folder" class="email-mobile-active-folder">All Mail</span>
                     </div>
                     <div style="display: flex; align-items: center; gap: 0.5rem;">
@@ -2347,7 +2328,7 @@
                     <div id="email-drawer-backdrop" class="email-drawer-backdrop" onclick="closeEmailDrawer()"></div>
                     <nav class="email-folder-nav" id="email-folder-nav" aria-label="Rover Inbox folders">
                         <div class="email-drawer-mobile-head">
-                            <img src="assets/role_rover_logo.png?v=c925c25257" alt="Role Rover" style="height: 22px; width: auto; display: block;" />
+                            <img src="assets/role_rover_logo.png?v=9ff8931214" alt="Role Rover" style="height: 28px; width: auto; display: block;" />
                             <button type="button" onclick="closeEmailDrawer()" aria-label="Close menu" style="background: none; border: 1px solid var(--border); border-radius: 6px; padding: 0.3rem; cursor: pointer; display: flex; align-items: center; justify-content: center; color: #18181b;"><i data-lucide="x" style="width: 15px; height: 15px;"></i></button>
                         </div>
                         <p class="email-folder-label">Mailboxes</p>
@@ -5963,7 +5944,7 @@
                         </div>` : `
                         <div class="swipe-card swipe-empty" style="position: static; display: flex; align-items: center; justify-content: center; text-align: center;">
                             <div>
-                                <span style="font-size: 2rem; display: block; margin-bottom: 0.75rem;">🎉</span>
+                                <img class="rover-pose" src="/assets/rover/great-job.svg?v=7961b15d7b" alt="">
                                 <h4 style="font-weight: 800; margin-bottom: 0.35rem;">You're all caught up</h4>
                                 <p style="color: #71717a; font-size: 0.85rem;">Rover is watching LinkedIn, X (Twitter), and Facebook 24/7 for new hiring posts.</p>
                             </div>
@@ -5972,14 +5953,14 @@
                     stack.innerHTML = stillScoring ? `
                     <div class="swipe-card swipe-empty" style="position: static; display: flex; align-items: center; justify-content: center; text-align: center;">
                         <div>
-                            <span style="font-size: 2rem; display: block; margin-bottom: 0.75rem;">⏳</span>
+                            <img class="rover-pose" src="/assets/rover/searching.svg?v=aecd25bc3e" alt="">
                             <h4 style="font-weight: 800; margin-bottom: 0.35rem;">Hang On, you still have more jobs</h4>
                             <p style="color: #71717a; font-size: 0.85rem;">I am running from pillar to post to score these jobs -- they'll show up here any moment.</p>
                         </div>
                     </div>` : `
                     <div class="swipe-card swipe-empty" style="position: static; display: flex; align-items: center; justify-content: center; text-align: center;">
                         <div>
-                            <span style="font-size: 2rem; display: block; margin-bottom: 0.75rem;">🎉</span>
+                            <img class="rover-pose" src="/assets/rover/great-job.svg?v=7961b15d7b" alt="">
                             <h4 style="font-weight: 800; margin-bottom: 0.35rem;">You're all caught up</h4>
                             <p style="color: #71717a; font-size: 0.85rem;">We'll show more as Rover finds them.</p>
                         </div>
@@ -9803,6 +9784,16 @@
                 }
             }
         }
+        // Shows Rover doing the current step. Called on every tick, so it only touches the
+        // page when the pose changes (otherwise his animation would keep restarting).
+        function setRoverPose(el, pose) {
+            if (!el) return;
+            el.style.display = '';
+            const src = `/assets/rover/${pose}.svg`;
+            const img = el.querySelector('img.rover-pose');
+            if (img) { if (img.getAttribute('src') !== src) img.src = src; return; }
+            el.innerHTML = `<img class="rover-pose" src="${src}" alt="">`;
+        }
         function renderCopilotWaitStage() {
             const waitEl = document.getElementById('copilot-waiting-overlay');
             if (!waitEl) return;
@@ -9816,12 +9807,12 @@
                 ? `Estimated time remaining: ${countdownLeft}s`
                 : 'Almost ready — wrapping up...';
             const stages = [
-                { icon: '', msg: 'Rover is tailoring your résumé...', sub: 'Highlighting your most relevant wins for this role.' },
-                { icon: '', msg: 'Rover is tailoring your cover letter...', sub: co ? `Crafting a tailored cover letter for ${co}.` : 'Crafting a tailored cover letter for this role.' },
-                { icon: '', msg: 'Usually takes about a minute', sub: countdownSub },
-                { icon: '', msg: 'Tailored résumé & cover letter created', sub: 'Opening your live application now.' },
-                { icon: '', msg: 'Opening browser...', sub: 'Launching a live browser session for your application.' },
-                { icon: '', msg: (copilotCurrentSession && copilotCurrentSession.current_step) || (co ? `Opening ${co} career page...` : 'Opening career page...'), sub: 'Loading the career page and application form...' },
+                { pose: 'writing-cv', msg: 'Rover is tailoring your résumé...', sub: 'Highlighting your most relevant wins for this role.' },
+                { pose: 'writing-cv', msg: 'Rover is tailoring your cover letter...', sub: co ? `Crafting a tailored cover letter for ${co}.` : 'Crafting a tailored cover letter for this role.' },
+                { pose: 'writing-cv', msg: 'Usually takes about a minute', sub: countdownSub },
+                { pose: 'great-job', msg: 'Tailored résumé & cover letter created', sub: 'Opening your live application now.' },
+                { pose: 'filling-form', msg: 'Opening browser...', sub: 'Launching a live browser session for your application.' },
+                { pose: 'filling-form', msg: (copilotCurrentSession && copilotCurrentSession.current_step) || (co ? `Opening ${co} career page...` : 'Opening career page...'), sub: 'Loading the career page and application form...' },
             ];
             let stageIdx = 0;
             if (copilotCurrentSession && ['starting', 'filling'].includes(copilotCurrentSession.status)) {
@@ -9843,10 +9834,7 @@
             const st = stages[stageIdx];
             if (stageIdx !== copilotLastWaitStage) {
                 copilotLastWaitStage = stageIdx;
-                if (waitIcon) {
-                    waitIcon.textContent = st.icon;
-                    waitIcon.style.display = st.icon ? '' : 'none';
-                }
+                setRoverPose(waitIcon, st.pose);
                 if (waitMsg) {
                     waitMsg.textContent = st.msg;
                     waitMsg.classList.remove('copilot-stage-slide');
@@ -10067,7 +10055,7 @@
                 if (session.status === 'submitted') {
                     stopCopilotWaitSequence(true);
                     waitEl.style.display = 'flex';
-                    if (waitIcon) waitIcon.textContent = '🎉';
+                    setRoverPose(waitIcon, 'sent');
                     if (waitMsg) waitMsg.textContent = 'Application Submitted! 🎉';
                     if (waitSub) waitSub.textContent = 'Returning to your deck in 3 seconds...';
                 } else if (isSaved) {
@@ -10080,22 +10068,22 @@
                     stopCopilotWaitSequence(true);
                     waitEl.style.display = 'flex';
                     if (isInQueue) {
-                        if (waitIcon) waitIcon.textContent = '⏳';
+                        setRoverPose(waitIcon, 'filling-form');
                         if (waitMsg) waitMsg.textContent = 'Tailored Résumé and Cover Letter Created — In Queue';
                         if (waitSub) waitSub.innerHTML = 'Waiting for your current application to finish. <button type="button" onclick="openIncompleteAppsModal()" style="background:none;border:none;padding:0;color:#34d399;text-decoration:underline;font-weight:700;cursor:pointer;font-size:inherit;">View Incomplete Applications →</button>';
                     } else if (session.status === 'ready_to_submit') {
-                        if (waitIcon) waitIcon.textContent = '🖥️';
+                        setRoverPose(waitIcon, 'filling-form');
                         if (waitMsg) waitMsg.textContent = 'Form ready — loading live view...';
                         if (waitSub) waitSub.textContent = 'Live view will appear automatically.';
                     } else {
                         const co = session.company_name || copilotPendingCompany || '';
                         if (copilotHideTailoredTextOnReopen) {
-                            if (waitIcon) waitIcon.textContent = '🔄';
+                            setRoverPose(waitIcon, 'filling-form');
                             if (waitMsg) waitMsg.textContent = co ? `Reopening ${co} Career Page...` : 'Reopening browser with your saved answers...';
                             if (waitSub) waitSub.textContent = 'Live video will appear automatically in a few seconds.';
                         } else {
                             const openLabel = co ? `Opening ${co} Career Page...` : 'Opening Career Page...';
-                            if (waitIcon) waitIcon.textContent = '✅';
+                            setRoverPose(waitIcon, 'filling-form');
                             if (waitMsg) waitMsg.textContent = `Tailored Résumé and Cover Letter Created — ${openLabel}`;
                             if (waitSub) waitSub.textContent = 'Live view will appear automatically.';
                         }
@@ -10690,7 +10678,7 @@
                     const waitIcon = waitEl.querySelector('div:nth-child(1)');
                     const waitMsg = waitEl.querySelector('div:nth-child(2)');
                     const waitSub = waitEl.querySelector('div:nth-child(3)');
-                    if (waitIcon) waitIcon.textContent = '🔄';
+                    setRoverPose(waitIcon, 'filling-form');
                     if (waitMsg) waitMsg.textContent = 'Reopening browser with your saved answers...';
                     if (waitSub) waitSub.textContent = 'Live video will appear automatically in a few seconds.';
                     waitEl.style.display = 'flex';
@@ -10979,7 +10967,7 @@
                 }
             </style>
             <div id="copilot-waiting-overlay" style="display:none;position:absolute;inset:0;z-index:25;background:rgba(24,24,27,0.96);color:#e4e4e7;flex-direction:column;align-items:center;justify-content:center;padding:0.85rem;text-align:center;">
-                <div style="font-size:1.35rem;margin-bottom:0.25rem;flex-shrink:0;">🧑‍✈️</div>
+                <div class="rover-pose-slot" style="font-size:1.35rem;margin-bottom:0.25rem;flex-shrink:0;"><img class="rover-pose" src="/assets/rover/writing-cv.svg?v=41de464ddd" alt=""></div>
                 <div style="font-weight:700;font-size:0.92rem;flex-shrink:0;">Rover is tailoring your résumé & cover letter...</div>
                 <div style="font-size:0.74rem;color:#a1a1aa;margin-top:0.2rem;flex-shrink:0;">Usually takes under 1 minute. Your answers will appear automatically.</div>
                 <div id="copilot-doc-scanner-card" style="display:none;position:relative;overflow:hidden;width:100%;height:100%;flex:1;min-height:0;margin:0;background:#ffffff;color:#0f172a;border-radius:0;padding:1rem 1.05rem;text-align:left;box-sizing:border-box;border:none;">
@@ -11025,11 +11013,12 @@
                 <button type="button" onclick="minimizeSocialDraftModal()" title="Minimize and keep swiping" style="border:none;background:#059669;color:#fff;border-radius:8px;padding:0.45rem 0.85rem;cursor:pointer;font-size:0.8rem;font-weight:700;white-space:nowrap;flex-shrink:0;">Keep Swiping</button>
             </div>
             <div id="social-draft-waiting-body" style="flex:1;min-height:0;padding:2rem 1.25rem;background:rgba(24,24,27,0.96);color:#e4e4e7;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:0.45rem;">
-                <div id="social-draft-modal-icon" style="font-size:1.5rem;">✉️</div>
+                <div id="social-draft-modal-icon" class="rover-pose-slot" style="font-size:1.5rem;"><img class="rover-pose" src="/assets/rover/writing-email.svg?v=6b5798f2d1" alt=""></div>
                 <div id="social-draft-modal-status" style="font-weight:700;font-size:0.96rem;color:#fff;">Drafting Email...</div>
                 <div id="social-draft-modal-timer" style="font-size:0.78rem;color:#a1a1aa;min-height:1.1em;"></div>
             </div>
             <div id="social-draft-error-body" style="display:none;flex:1;min-height:0;padding:1.5rem 1.25rem;background:#fff;flex-direction:column;justify-content:center;gap:0.85rem;text-align:center;overflow-y:auto;">
+                <img class="rover-pose" src="/assets/rover/sorry.svg?v=9e1522926f" alt="">
                 <div style="display:inline-flex;align-items:center;justify-content:center;align-self:center;background:#fef2f2;color:#b91c1c;font-size:0.74rem;font-weight:800;padding:0.25rem 0.7rem;border-radius:999px;">Could Not Generate Draft</div>
                 <div id="social-draft-error-msg" style="font-size:0.86rem;color:#3f3f46;line-height:1.45;">Something went wrong while drafting your email and résumé. Please try again.</div>
                 <div style="display:flex;gap:0.5rem;margin-top:0.25rem;">
@@ -11883,16 +11872,14 @@
             const modalStatus = document.getElementById('social-draft-modal-status');
             const modalTimer = document.getElementById('social-draft-modal-timer');
             if (modalIcon && modalStatus && modalTimer) {
+                setRoverPose(modalIcon, 'writing-email');
                 if (secs < 3) {
-                    modalIcon.textContent = '✉️';
                     modalStatus.textContent = 'Drafting Email...';
                     modalTimer.textContent = '';
                 } else if (secs < 6) {
-                    modalIcon.textContent = '📄';
                     modalStatus.textContent = 'Tailoring your Résumé...';
                     modalTimer.textContent = '';
                 } else {
-                    modalIcon.textContent = '⏳';
                     modalStatus.textContent = 'This usually takes within a minute';
                     modalTimer.textContent = `${countdown}s`;
                 }
@@ -12052,7 +12039,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '223b54845263';
+            const RR_APP_BUILD = '1b9fa0eb7d79';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();

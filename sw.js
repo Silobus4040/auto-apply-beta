@@ -38,8 +38,8 @@ self.addEventListener('push', function (event) {
 
     const options = {
         body: data.body,
-        icon: '/assets/pwa-icon-192.png',
-        badge: '/assets/pwa-icon-192.png',
+        icon: '/assets/pwa-icon-192.png?v=61003413e2',
+        badge: '/assets/rover-badge.png?v=a3658b0874',
         tag: data.tag || 'rolerover-alert',
         renotify: true,
         data: {

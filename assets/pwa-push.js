@@ -170,10 +170,9 @@
                 overflow: hidden;
             }
             .rr-push-icon-badge img {
-                width: 75%;
-                height: 75%;
+                width: 100%;
+                height: 100%;
                 object-fit: contain;
-                border-radius: 6px;
             }
             .rr-push-title {
                 font-size: var(--rr-title-fs, 0.9rem);
@@ -662,9 +661,9 @@
             ? {
                 slides: [
                     { src: '/assets/ios-guide-classic-1.jpg?v=1', alt: 'Step 1: Tap Share at the bottom-center of Safari' },
-                    { src: '/assets/ios-guide-classic-2.jpg?v=1', alt: 'Step 2: Tap Add to Home Screen' },
-                    { src: '/assets/ios-guide-classic-3.jpg?v=1', alt: 'Step 3: Tap Add' },
-                    { src: '/assets/ios-guide-classic-4.jpg?v=1', alt: 'Step 4: Open Role Rover on your Home Screen' }
+                    { src: '/assets/ios-guide-classic-2.jpg?v=2', alt: 'Step 2: Tap Add to Home Screen' },
+                    { src: '/assets/ios-guide-classic-3.jpg?v=2', alt: 'Step 3: Tap Add' },
+                    { src: '/assets/ios-guide-classic-4.jpg?v=2', alt: 'Step 4: Open Role Rover on your Home Screen' }
                 ],
                 captions: [
                     'Step 1 of 4: Tap Share [↑] at bottom-center',
@@ -681,9 +680,9 @@
                 slides: [
                     { src: '/assets/ios-guide-1.jpg?v=3', alt: 'Step 1: Tap the 3-dots menu button in Safari' },
                     { src: '/assets/ios-guide-2.jpg?v=3', alt: 'Step 2: Tap Share' },
-                    { src: '/assets/ios-guide-3.jpg?v=3', alt: 'Step 3: Tap Add to Home Screen' },
-                    { src: '/assets/ios-guide-4.jpg?v=3', alt: 'Step 4: Tap Add' },
-                    { src: '/assets/ios-guide-5.jpg?v=3', alt: 'Step 5: Open Role Rover on your Home Screen' }
+                    { src: '/assets/ios-guide-3.jpg?v=4', alt: 'Step 3: Tap Add to Home Screen' },
+                    { src: '/assets/ios-guide-4.jpg?v=4', alt: 'Step 4: Tap Add' },
+                    { src: '/assets/ios-guide-5.jpg?v=4', alt: 'Step 5: Open Role Rover on your Home Screen' }
                 ],
                 captions: [
                     'Step 1 of 5: Tap ••• at bottom-right of Safari',
@@ -768,7 +767,7 @@
             <div class="rr-push-header">
                 <div style="display:flex; align-items:flex-start; gap:0.65rem;">
                     <div class="rr-push-icon-badge">
-                        <img src="/assets/pwa-icon-192.png" alt="Role Rover">
+                        <img src="/assets/pwa-icon-192.png?v=61003413e2" alt="Role Rover">
                     </div>
                     <div>
                         <div class="rr-push-title">Use myrolerover.com Like an App</div>
@@ -871,7 +870,7 @@
             banner.innerHTML = `
                 <div class="rr-push-header">
                     <div style="display:flex; align-items:flex-start; gap:0.7rem;">
-                        <div class="rr-push-icon-badge"><img src="/assets/pwa-icon-192.png" alt="Role Rover"></div>
+                        <div class="rr-push-icon-badge"><img src="/assets/pwa-icon-192.png?v=61003413e2" alt="Role Rover"></div>
                         <div>
                             <div class="rr-push-title">Notifications Are Blocked</div>
                             <div class="rr-push-sub">${(isIos() && isStandalone())
@@ -889,7 +888,7 @@
             banner.innerHTML = `
                 <div class="rr-push-header">
                     <div style="display:flex; align-items:flex-start; gap:0.7rem;">
-                        <div class="rr-push-icon-badge"><img src="/assets/pwa-icon-192.png" alt="Role Rover"></div>
+                        <div class="rr-push-icon-badge"><img src="/assets/pwa-icon-192.png?v=61003413e2" alt="Role Rover"></div>
                         <div>
                             <div class="rr-push-title">Phone Alerts Are Active</div>
                             <div class="rr-push-sub">You'll receive instant lock-screen alerts for New Jobs, Recruiter Emails, and Important Updates.</div>
@@ -906,7 +905,7 @@
             banner.innerHTML = `
                 <div class="rr-push-header">
                     <div style="display:flex; align-items:flex-start; gap:0.7rem;">
-                        <div class="rr-push-icon-badge"><img src="/assets/pwa-icon-192.png" alt="Role Rover"></div>
+                        <div class="rr-push-icon-badge"><img src="/assets/pwa-icon-192.png?v=61003413e2" alt="Role Rover"></div>
                         <div>
                             <div class="rr-push-title">Be First to Reply &amp; Apply</div>
                             <div class="rr-push-sub">Instant lock-screen alerts for <strong>New Jobs</strong>, <strong>Recruiter Emails</strong>, and <strong>Important Updates</strong> so you never apply or reply late.</div>
