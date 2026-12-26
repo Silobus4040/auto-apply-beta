@@ -559,8 +559,16 @@
                         </div>
                         <div id="rr-cp-pane-live" style="flex:1;min-height:0;background:#fff;display:flex;flex-direction:column;overflow:hidden;">
                             <div id="rr-cp-wait" style="flex:1;background:#18181b;text-align:center;color:#fff;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;">
-                                <div style="font-size:10px;font-weight:800;color:#10b981;background:rgba(16,185,129,0.14);padding:3px 8px;border-radius:999px;">✓ Résumé &amp; Cover Letter Tailored</div>
-                                <div style="font-size:11px;font-weight:700;color:#fff;">Opening Application Form...</div>
+                                <div id="rr-cp-stage-tailor" style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+                                    <img src="/assets/rover/writing-cv.svg?v=41de464ddd" alt="" style="display:block;width:132px;height:132px;background:#fff;border-radius:22px;padding:6px;box-sizing:border-box;margin-bottom:6px;">
+                                    <div style="font-size:12px;font-weight:800;color:#fff;">Rover is tailoring your résumé...</div>
+                                    <div style="font-size:9.5px;color:#a1a1aa;">Highlighting your most relevant wins for this role.</div>
+                                </div>
+                                <div id="rr-cp-stage-open" style="display:none;flex-direction:column;align-items:center;gap:6px;">
+                                    <img src="/assets/rover/filling-form.svg?v=132b269968" alt="" style="display:block;width:132px;height:132px;background:#fff;border-radius:22px;padding:6px;box-sizing:border-box;margin-bottom:6px;">
+                                    <div style="font-size:10px;font-weight:800;color:#10b981;background:rgba(16,185,129,0.14);padding:3px 8px;border-radius:999px;">✓ Résumé &amp; Cover Letter Tailored</div>
+                                    <div style="font-size:11px;font-weight:700;color:#fff;">Opening Application Form...</div>
+                                </div>
                             </div>
                             <div id="rr-cp-submitted" style="display:none;flex:1;background:#18181b;text-align:center;color:#fff;padding:14px 12px;flex-direction:column;align-items:center;justify-content:center;gap:7px;">
                                 <div style="width:34px;height:34px;border-radius:999px;background:rgba(16,185,129,0.2);color:#10b981;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;">✓</div>
@@ -1542,6 +1550,13 @@
         }
         var cpWait = document.getElementById('rr-cp-wait');
         var cpLiveCard = document.getElementById('rr-cp-live-card');
+        var cpStageTailor = document.getElementById('rr-cp-stage-tailor');
+        var cpStageOpen = document.getElementById('rr-cp-stage-open');
+        // Same two waiting screens as the app: Rover writes the résumé, then opens the form
+        function setWaitStage(opening) {
+            if (cpStageTailor) cpStageTailor.style.display = opening ? 'none' : 'flex';
+            if (cpStageOpen) cpStageOpen.style.display = opening ? 'flex' : 'none';
+        }
         function resetLiveFillFields() {
             for (var i = 1; i <= 12; i++) {
                 var f = document.getElementById('rr-cp-f' + i);
@@ -1587,12 +1602,14 @@
             clearCpTimers();
             setCpTab('live');
             resetLiveFillFields();
+            setWaitStage(false);
             if (cpWait) cpWait.style.display = 'flex';
             if (cpLiveCard) cpLiveCard.style.display = 'none';
             if (cpSubmitted) cpSubmitted.style.display = 'none';
             if (cpSubmit) cpSubmit.textContent = '✓ Submit Application';
             if (deck) deck.style.visibility = 'hidden';
             cpOverlay.style.display = 'flex';
+            cpTimers.push(setTimeout(function () { setWaitStage(true); }, 2500));
             cpTimers.push(setTimeout(function () {
                 if (cpWait) cpWait.style.display = 'none';
                 if (cpSubmitted) cpSubmitted.style.display = 'none';
