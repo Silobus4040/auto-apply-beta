@@ -335,6 +335,7 @@
             color: var(--secondary);
             margin-bottom: 1rem;
         }
+        .detail-via { display: block; font-size: 0.8rem; font-weight: 600; color: #71717a; margin-top: 0.1rem; }
 
         /* Email Tip Box */
         .email-tip-box {
@@ -989,15 +990,31 @@
             return (data || []).map(r => r.job_pool_id).filter(id => !openedThisSession.has(id));
         }
 
+        // Jobs posted by a recruiter or parent company can carry employer_name: the company
+        // the advert itself names. The card shows that one, with the saved name as "via".
+        function jobCompany(job) {
+            return job ? (job.employer_name || job.company_name || job.company || '') : '';
+        }
+        // Empty when there is no other employer, or when the saved name is only a page title.
+        function jobViaCompany(job) {
+            if (!job || !job.employer_name) return '';
+            const saved = String(job.company_name || '').trim();
+            if (!saved || /\b(job posts?|job board|job openings?|vacancies|careers?|internal|website|linkedin)\b/i.test(saved)) return '';
+            return saved;
+        }
+
         async function fetchJobDetails(ids) {
             if (!ids.length) return [];
             const { data: fullJobs, error: jobsError } = await supabaseClient
                 .from('job_pool')
-                .select('id, title, company_name, company, location, workplace_type, apply_url, salary_range, description_text')
+                .select('id, title, company_name, company, location, workplace_type, apply_url, salary_range, description_text, job_employer_names(employer_name)')
                 .in('id', ids);
             if (jobsError) throw jobsError;
             const byId = new Map((fullJobs || []).map(j => [j.id, j]));
-            return ids.map(id => byId.get(id)).filter(Boolean).map(j => ({ ...j }));
+            return ids.map(id => byId.get(id)).filter(Boolean).map(j => {
+                const { job_employer_names: named, ...job } = j;
+                return { ...job, employer_name: (Array.isArray(named) ? named[0] : named)?.employer_name || null };
+            });
         }
 
         // After a background refill: add any new jobs to the END of the current deck.
@@ -1113,13 +1130,14 @@
             if (progressEl) progressEl.textContent = deckProgressText();
 
             const job = deckJobs[deckIndex];
-            const company = escapeHtml(job.company_name || job.company || 'Company');
+            const company = escapeHtml(jobCompany(job) || 'Company');
+            const via = jobViaCompany(job);
             const title = escapeHtml(job.title || 'Untitled Role');
             const loc = escapeHtml(job.location || 'Unspecified Location');
             const appEmail = userProfile && userProfile.Application_email ? userProfile.Application_email : '';
 
             container.innerHTML = `
-                <div class="detail-company">${company}</div>
+                <div class="detail-company">${company}${via ? `<span class="detail-via">via ${escapeHtml(via)}</span>` : ''}</div>
                 <h2 class="detail-title">${title}</h2>
                 <div class="card-meta-row" style="margin-bottom: 0.75rem;">
                     <span class="meta-pill"><i data-lucide="map-pin" style="width:13px;height:13px;"></i> ${loc}</span>
@@ -1311,7 +1329,7 @@
         function showAppliedBar(job) {
             appliedBarJob = job;
             const title = escapeHtml(job.title || 'this role');
-            const company = escapeHtml(job.company_name || job.company || 'this company');
+            const company = escapeHtml(jobCompany(job) || 'this company');
             document.getElementById('applied-bar-text').innerHTML = `Applied to <strong>${title}</strong> at <strong>${company}</strong>?`;
             const yes = document.getElementById('applied-bar-yes');
             if (yes) yes.disabled = false;
@@ -1344,7 +1362,7 @@
             const job = deckJobs[deckIndex];
             if (!job) return;
             document.getElementById('desc-modal-title').textContent = job.title || 'Role';
-            document.getElementById('desc-modal-company').textContent = job.company_name || job.company || '';
+            document.getElementById('desc-modal-company').textContent = jobCompany(job);
             document.getElementById('desc-modal-text').textContent = job.description_text || 'No description available.';
             document.getElementById('desc-modal-overlay').classList.add('active');
         }
