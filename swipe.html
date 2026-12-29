@@ -9201,6 +9201,8 @@
         let copilotQueuedToastShownIds = new Set();
 
         async function setupCopilotStaging(userId) {
+            // On a fast load the lower part of the page is not there yet; without this wait the live updates never start.
+            if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
             if (userId) syncIncompleteAppsBadgeFromDb(userId);
             if (!userId) return;
             document.querySelectorAll('.apply-mode-dropdown-btn').forEach(b => b.style.display = 'inline-flex');
@@ -9948,6 +9950,12 @@
                 modal.style.display !== 'none'
             );
             copilotMinimizedSessionId = null;
+            session = keepCopilotAnswers(session);
+            if (!copilotCurrentSession || copilotCurrentSession.id !== session.id) {
+                // Another application: never carry over what was typed in the previous one.
+                const oldList = document.getElementById('copilot-fields-list');
+                if (oldList) oldList.innerHTML = '';
+            }
             copilotCurrentSession = session;
             if (!isSameOpenSession) {
                 copilotDocsCache = null;
@@ -9976,7 +9984,7 @@
             if (copilotCurrentSession && isCopilotActiveStatus(copilotCurrentSession.status)) {
                 copilotMinimizedSessionId = copilotCurrentSession.id;
                 showSavedCopilotPill(copilotCurrentSession);
-            } else if (copilotPendingCompany) {
+            } else if (!copilotCurrentSession && copilotPendingCompany) {
                 copilotMinimizedSessionId = '__pending__';
                 showSavedCopilotPill({ id: null, company_name: copilotPendingCompany, status: 'starting' });
             }
@@ -9988,7 +9996,56 @@
 
         let copilotCloseTimer = null;
 
+        // Live updates leave out a long answers list when it did not change (Postgres keeps big values apart),
+        // so a missing list means "unchanged", never "empty". Keep what we have, or read it from the database.
+        // https://supabase.com/docs/guides/database/replication/pipelines/bigquery (replica identity, TOAST values)
+        let copilotAnswersFetchFor = null;
+        function keepCopilotAnswers(session) {
+            if (!session || Array.isArray(session.fields_json)) return session;
+            const cur = copilotCurrentSession;
+            if (cur && cur.id === session.id && Array.isArray(cur.fields_json)) {
+                session.fields_json = cur.fields_json;
+            } else if (session.id && copilotAnswersFetchFor !== session.id) {
+                copilotAnswersFetchFor = session.id;
+                supabaseClient.from('copilot_sessions').select('fields_json').eq('id', session.id).maybeSingle().then(({ data }) => {
+                    copilotAnswersFetchFor = null;
+                    const now = copilotCurrentSession;
+                    if (data && Array.isArray(data.fields_json) && now && now.id === session.id && !Array.isArray(now.fields_json)) {
+                        now.fields_json = data.fields_json;
+                        updateCopilotModalState(now);
+                    }
+                }, () => { copilotAnswersFetchFor = null; });
+            }
+            return session;
+        }
+        // A failed application keeps its answers; they go only after a successful submission.
+        function canRetryCopilot(session) {
+            return Boolean(session && session.status === 'failed' && Array.isArray(session.fields_json) && session.fields_json.some(f => String(f.value || '').trim()));
+        }
+
+        // The one line that tells the user what stops the application. Tapping it goes to the field.
+        function showCopilotFieldToFix() {
+            const go = () => {
+                const tag = document.querySelector('#copilot-fields-list .copilot-needs-you');
+                if (tag) tag.closest('#copilot-fields-list > div').scrollIntoView({ block: 'center', behavior: 'smooth' });
+            };
+            if (copilotActiveTab !== 'edit') Promise.resolve(switchCopilotTab('edit')).then(go); else go();
+        }
+        function syncCopilotFixBanner(session) {
+            const el = document.getElementById('copilot-fix-banner');
+            if (!el) return;
+            const step = String(session.current_step || '');
+            let text = '';
+            if (session.status === 'ready_to_submit' && /please fix/i.test(step)) text = step;
+            else if (canRetryCopilot(session)) text = 'Not sent. Your answers are kept. Check them, then tap Try again.';
+            const changed = text && el.textContent !== text;
+            el.textContent = text;
+            el.style.display = text ? 'flex' : 'none';
+            if (changed && copilotActiveTab === 'edit') setTimeout(showCopilotFieldToFix, 60);
+        }
+
         function updateCopilotModalState(session) {
+            session = keepCopilotAnswers(session);
             copilotCurrentSession = session;
             const titleEl = document.getElementById('copilot-title');
             const stepEl = document.getElementById('copilot-step');
@@ -10050,10 +10107,10 @@
                 }
             }
             if (submitBtn) {
-                if (isSaved) {
+                if (isSaved || canRetryCopilot(session)) {
                     submitBtn.disabled = false;
                     submitBtn.style.opacity = '1';
-                    submitBtn.textContent = '↻ Reopen Browser';
+                    submitBtn.textContent = isSaved ? '↻ Reopen Browser' : '↻ Try again with these answers';
                     submitBtn.dataset.action = 'resume_saved';
                 } else {
                     submitBtn.textContent = '✓ Submit Application';
@@ -10081,7 +10138,8 @@
                     if (waitSub) waitSub.textContent = 'Your answers are saved. Reopen to review and submit.';
                 } else if (!copilotHasVideoFrame && ['starting', 'tailoring', 'filling', 'ready_to_submit', 'paused'].includes(session.status)) {
                     stopCopilotWaitSequence(true);
-                    waitEl.style.display = 'flex';
+                    // The loading cover belongs to Watch Rover; it must never hide the answers.
+                    waitEl.style.display = (session.status === 'ready_to_submit' && copilotActiveTab === 'edit') ? 'none' : 'flex';
                     if (isInQueue) {
                         setRoverPose(waitIcon, 'filling-form');
                         if (waitMsg) waitMsg.textContent = 'Tailored Résumé and Cover Letter Created — In Queue';
@@ -10147,6 +10205,37 @@
             const fList = Array.isArray(session.fields_json) ? session.fields_json : [];
             if (editTabBtn) editTabBtn.textContent = `Review & Edit (${fList.length})`;
             renderCopilotFields(fList);
+            syncCopilotFixBanner(session);
+        }
+
+        function copilotFieldNeedsYou(f, value) {
+            const v = String(value ?? f.value ?? '').trim();
+            return Boolean(f.needs_attention || (f.required && !v && f.type !== 'add_section' && !/captcha/i.test(f.label || '') && copilotCurrentSession && copilotCurrentSession.status === 'ready_to_submit'));
+        }
+        const COPILOT_ROW_PLAIN = 'display:flex;flex-direction:column;gap:0.25rem;margin-bottom:0.75rem;padding-bottom:0.65rem;border-bottom:1px solid #f4f4f5;';
+        const COPILOT_ROW_AMBER = 'display:flex;flex-direction:column;gap:0.25rem;margin-bottom:0.75rem;padding:0.55rem 0.65rem;border:1.5px solid #f59e0b;border-radius:10px;background:#fffbeb;';
+        function markCopilotRow(row, f) {
+            const on = copilotFieldNeedsYou(f);
+            row.style.cssText = on ? COPILOT_ROW_AMBER : COPILOT_ROW_PLAIN;
+            let tag = row.querySelector('.copilot-needs-you');
+            if (on && !tag) {
+                tag = document.createElement('span');
+                tag.className = 'copilot-needs-you';
+                tag.style.cssText = 'font-size:0.66rem;font-weight:700;color:#b45309;background:#fef3c7;padding:0.12rem 0.45rem;border-radius:999px;white-space:nowrap;flex-shrink:0;';
+                row.firstElementChild.appendChild(tag);
+            }
+            if (tag && !on) { tag.remove(); tag = null; }
+            if (tag) tag.textContent = f.required && !String(f.value || '').trim() ? 'Mandatory — needs you' : 'Needs your input';
+            let err = row.querySelector('.copilot-site-error');
+            if (on && f.error) {
+                if (!err) {
+                    err = document.createElement('div');
+                    err.className = 'copilot-site-error';
+                    err.style.cssText = 'font-size:0.74rem;color:#b45309;';
+                    row.firstElementChild.after(err);
+                }
+                err.textContent = f.error;
+            } else if (err) err.remove();
         }
 
         function renderCopilotFields(fields) {
@@ -10155,6 +10244,7 @@
             // Never wipe inputs while the user is actively typing in Edit Answers!
             if (document.activeElement && list.contains(document.activeElement)) return;
             if (copilotActiveTab === 'edit' && list.children.length > 0 && Array.isArray(fields) && list.children.length === fields.length) {
+                fields.forEach((f, i) => markCopilotRow(list.children[i], f));
                 return;
             }
             if (!Array.isArray(fields) || fields.length === 0) {
@@ -10164,24 +10254,15 @@
             list.innerHTML = '';
             fields.forEach((f, idx) => {
                 const valStr = String(f.value || '');
-                const needsAttention = Boolean(f.needs_attention || (f.required && !valStr.trim() && copilotCurrentSession && copilotCurrentSession.status === 'ready_to_submit'));
                 const row = document.createElement('div');
-                row.style.cssText = needsAttention
-                    ? 'display:flex;flex-direction:column;gap:0.25rem;margin-bottom:0.75rem;padding:0.55rem 0.65rem;border:1.5px solid #f59e0b;border-radius:10px;background:#fffbeb;'
-                    : 'display:flex;flex-direction:column;gap:0.25rem;margin-bottom:0.75rem;padding-bottom:0.65rem;border-bottom:1px solid #f4f4f5;';
                 const lblRow = document.createElement('div');
                 lblRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:0.4rem;';
                 const lbl = document.createElement('label');
                 lbl.textContent = f.label || `Field ${idx + 1}`;
                 lbl.style.cssText = 'font-size:0.78rem;font-weight:700;color:#18181b;white-space:normal;word-break:break-word;';
                 lblRow.appendChild(lbl);
-                if (needsAttention) {
-                    const tag = document.createElement('span');
-                    tag.textContent = 'Needs your input';
-                    tag.style.cssText = 'font-size:0.66rem;font-weight:700;color:#b45309;background:#fef3c7;padding:0.12rem 0.45rem;border-radius:999px;white-space:nowrap;flex-shrink:0;';
-                    lblRow.appendChild(tag);
-                }
                 row.appendChild(lblRow);
+                markCopilotRow(row, f);
 
                 const hasOpts = Array.isArray(f.options) && f.options.length > 0;
 
@@ -10667,6 +10748,9 @@
                     await applyCopilotEdits();
                 }
             }
+            if ((cmd === 'submit' || cmd === 'resume_saved') && canRetryCopilot(copilotCurrentSession)) {
+                copilotCurrentSession.status = 'saved-idle'; // same road as a saved application
+            }
             if (cmd === 'submit' && isCopilotSavedStatus(copilotCurrentSession.status)) {
                 cmd = 'resume_saved';
             }
@@ -10871,7 +10955,7 @@
                     .filter(f => f.user_edited)
                     .map(f => ({ key: f.key, label: f.label, value: String(f.value ?? '') }));
                 const patchPayload = {
-                    fields_json: existing,
+                    ...(existing.length > edits.length ? { fields_json: existing } : {}), // never replace the full list with only the edited lines
                     edited_fields_json: allEdited.length ? allEdited : edits,
                     updated_at: new Date().toISOString(),
                 };
@@ -10952,6 +11036,7 @@
                 <button type="button" id="copilot-tab-live" onclick="switchCopilotTab('live')" style="flex:1;border:none;border-radius:8px;padding:0.45rem;font-size:0.8rem;font-weight:700;cursor:pointer;background:#059669;color:#fff;">Watch Rover</button>
                 <button type="button" id="copilot-tab-edit" onclick="switchCopilotTab('edit')" style="flex:1;border:none;border-radius:8px;padding:0.45rem;font-size:0.8rem;font-weight:700;cursor:pointer;background:#f4f4f5;color:#3f3f46;">Review & Edit (0)</button>
             </div>
+            <button type="button" id="copilot-fix-banner" onclick="showCopilotFieldToFix()" style="display:none;width:100%;text-align:left;align-items:center;gap:0.5rem;padding:0.6rem 0.85rem;background:#fffbeb;border:none;border-bottom:1px solid #fcd34d;color:#92400e;font-size:0.8rem;font-weight:700;line-height:1.35;flex-shrink:0;cursor:pointer;"></button>
             <div id="copilot-otp-banner" style="display:none;align-items:center;gap:0.5rem;padding:0.55rem 0.85rem;background:#eff6ff;border-bottom:1px solid #bfdbfe;color:#1e40af;font-size:0.78rem;font-weight:600;flex-shrink:0;">
                 <span>📬</span>
                 <span>Rover is checking your email for the verification code — no action needed.</span>
@@ -12054,7 +12139,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '3e72b8fd1f40';
+            const RR_APP_BUILD = '98920ec2d424';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
