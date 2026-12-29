@@ -10090,8 +10090,11 @@
             if (otpBanner) {
                 otpBanner.style.display = otpChecking ? 'flex' : 'none';
             }
-            if (needsCaptcha && copilotActiveTab !== 'live') {
-                switchCopilotTab('live');
+            // Show the captcha once per message; after that the user may go back to Review & Edit.
+            const liveKey = needsCaptcha ? `${session.id}:${session.current_step || ''}` : '';
+            if (needsCaptcha && copilotLastAutoLiveKey !== liveKey) {
+                copilotLastAutoLiveKey = liveKey;
+                if (copilotActiveTab !== 'live') switchCopilotTab('live');
             } else if (!needsCaptcha && isReady) {
                 const fArr = Array.isArray(session.fields_json) ? session.fields_json : [];
                 const needsEditAttention = String(session.current_step || '').toLowerCase().includes('please fix') || fArr.some(f => f.needs_attention);
@@ -10449,6 +10452,7 @@
         let copilotReconnectTimer = null;
         let copilotHasVideoFrame = false;
         let copilotLastFrameSrc = null;
+        let copilotLastAutoLiveKey = '';
         let copilotLastAutoEditKey = null;
         let copilotResumePendingUntil = 0;
         let copilotReopenPending = false;
@@ -12142,7 +12146,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '39a94831227d';
+            const RR_APP_BUILD = 'ce4fcf79310a';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
