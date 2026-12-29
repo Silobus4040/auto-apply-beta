@@ -7736,10 +7736,11 @@
                 }
                 list.innerHTML = '';
                 rows.forEach(sess => {
-                    const isReady = sess.status === 'ready_to_submit';
+                    const waitsForYou = sess.status === 'ready_to_submit' && /captcha|cloudflare|please fix|not submitted yet|did not accept|needs your help|verifying automatically/i.test(String(sess.current_step || ''));
+                    const isReady = sess.status === 'ready_to_submit' && !waitsForYou;
                     const isSaved = sess.status === 'saved' || sess.status === 'saved-idle';
                     const isQueued = ['starting', 'tailoring'].includes(sess.status) && String(sess.current_step || '').toLowerCase().includes('in queue');
-                    const badgeTxt = isReady ? 'Ready to Submit' : (isSaved ? 'Saved — Reopen' : (isQueued ? 'In Queue' : String(sess.status).toUpperCase()));
+                    const badgeTxt = isReady ? 'Ready to Submit' : waitsForYou ? 'Needs you' : (isSaved ? 'Saved — Reopen' : (isQueued ? 'In Queue' : String(sess.status).toUpperCase()));
                     const badgeStyle = isReady
                         ? 'background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;'
                         : 'background:#fffbeb;color:#b45309;border:1px solid #fde68a;';
@@ -8209,7 +8210,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '00dc72c0b1e8';
+            const RR_APP_BUILD = '57b7eb609cd5';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();

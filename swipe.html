@@ -9418,8 +9418,9 @@
                 const name = session.company_name || 'Application';
                 let label = `🧑‍✈️ ${name} — ${st === 'paused' ? 'Paused' : 'Filling...'} (Tap to view)`;
                 if (st === 'ready_to_submit') {
-                    label = `🧑‍✈️ ${name} — Ready to Submit!`;
-                    pill.style.background = '#059669';
+                    const ready = copilotReadyLabel(session);
+                    label = `🧑‍✈️ ${name} — ${ready}${ready === 'Ready to submit' ? '!' : ''}`;
+                    pill.style.background = ready === 'Ready to submit' ? '#059669' : '#b45309';
                     pill.style.color = '#fff';
                 } else if (isCopilotSavedStatus(st)) {
                     label = `▶ Continue: ${name}`;
@@ -9528,6 +9529,13 @@
                 .eq('id', cachedUserId);
         }
 
+        // "Ready" only when nothing is left to do: no captcha to tick, no check running, no field to fix.
+        function copilotReadyLabel(session) {
+            if (!session || session.status !== 'ready_to_submit') return '';
+            const step = String(session.current_step || '');
+            if (/verifying automatically/i.test(step)) return 'Checking…';
+            return /captcha|cloudflare|please fix|not submitted yet|did not accept|needs your help/i.test(step) ? 'Needs you' : 'Ready to submit';
+        }
         function isCopilotCaptchaNeeded(session) {
             if (!session) return false;
             const step = String(session.current_step || '').toLowerCase();
@@ -10064,9 +10072,10 @@
             if (titleEl) titleEl.textContent = `${session.company_name || 'Application'} — ${session.job_title || ''}`;
             if (stepEl) stepEl.textContent = isSaved ? 'Browser closed after 5 min idle' : (session.current_step || session.status);
             if (badgeEl) {
-                badgeEl.textContent = isSaved ? 'TIMED OUT' : isInQueue ? 'IN QUEUE' : String(session.status || '').toUpperCase().replace(/_/g, ' ');
-                badgeEl.style.background = (isSaved || isInQueue) ? '#fef3c7' : '#ecfdf5';
-                badgeEl.style.color = (isSaved || isInQueue) ? '#92400e' : '#047857';
+                badgeEl.textContent = isSaved ? 'TIMED OUT' : isInQueue ? 'IN QUEUE' : (copilotReadyLabel(session) || String(session.status || '')).toUpperCase().replace(/_/g, ' ');
+                const amberBadge = isSaved || isInQueue || ['Needs you', 'Checking…'].includes(copilotReadyLabel(session));
+                badgeEl.style.background = amberBadge ? '#fef3c7' : '#ecfdf5';
+                badgeEl.style.color = amberBadge ? '#92400e' : '#047857';
             }
             if (liveTabBtn) {
                 liveTabBtn.style.display = '';
@@ -12139,7 +12148,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '00dc72c0b1e8';
+            const RR_APP_BUILD = '57b7eb609cd5';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
