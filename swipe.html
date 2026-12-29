@@ -10660,22 +10660,16 @@
                 copilotTouchMoved = false;
                 return;
             }
-            const canTap = isCopilotCaptchaNeeded(copilotCurrentSession) || (copilotCurrentSession && copilotCurrentSession.status === 'ready_to_submit');
-            if (!canTap) return;
+            // The Live Screen is Rover's: only an open captcha can be tapped (the bot checks the spot again).
+            if (!isCopilotCaptchaNeeded(copilotCurrentSession)) return;
             const fBtn = document.getElementById('copilot-file-fallback-btn');
             if (fBtn) fBtn.style.display = 'none';
             if (!copilotWs || copilotWs.readyState !== 1) return;
             const canvas = e.currentTarget;
             const rect = canvas.getBoundingClientRect();
-            const ratioY = (e.clientY - rect.top) / rect.height;
-            syncCopilotViewportForKeyboard(Math.min(1, Math.max(0, ratioY)));
             const x = Math.round(((e.clientX - rect.left) / rect.width) * copilotCanvasDims.width);
             const y = Math.round(((e.clientY - rect.top) / rect.height) * copilotCanvasDims.height);
-            copilotWs.send(JSON.stringify({ type: 'click', x, y, allowOnly: 'captcha_or_submit' }));
-            if (isCopilotCaptchaNeeded(copilotCurrentSession)) {
-                const kp = document.getElementById('copilot-kbd-proxy');
-                if (kp) { kp.value = ''; kp.focus(); }
-            }
+            copilotWs.send(JSON.stringify({ type: 'click', x, y, allowOnly: 'captcha' }));
         }
 
         function onCopilotTouchStart(e) {
@@ -12148,7 +12142,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '57b7eb609cd5';
+            const RR_APP_BUILD = '39a94831227d';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
