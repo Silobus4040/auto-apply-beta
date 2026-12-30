@@ -555,7 +555,8 @@ p.hero-sub, .how-it-works-header .section-sub { color: var(--text-muted); }
 
 /* --- How it works v2: setup step, two-deck sourcing demo, two-path finish demo --- */
 .step-card.setup .step-text { max-width: 640px; }
-.step-card.setup { background: var(--success-tint); border-color: rgba(15,118,110,.2); }
+.step-card.setup,
+.steps-grid > .step-card:nth-child(odd) { background: var(--success-tint); border-color: rgba(15,118,110,.2); }
 
 .demo-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .demo-sources-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
@@ -796,6 +797,6 @@ p.hero-sub, .how-it-works-header .section-sub { color: var(--text-muted); }
   .cmp-row-head { display: none; }
   .cmp-row { grid-template-columns: minmax(0, 1fr); }
   .cmp-cell { border-left: none; border-top: 1px solid var(--border); padding: 0.9rem 1rem; }
-  .cmp-cell:first-child { border-top: none; background: var(--bg); font-size: 0.95rem; }
+  .cmp-cell:first-child { border-top: none; background: var(--ink); color: #fff; font-size: 1rem; }
   .cmp-cell-kicker { display: block; }
 }
