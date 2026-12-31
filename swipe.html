@@ -20,6 +20,7 @@
     <script src="assets/action-required-modal.js?v=1c6500eaf5"></script>
     <script src="assets/pwa-push.js?v=8dd9fff9de"></script>
     <script src="assets/bug-report-modal.js?v=e9ece56f5f"></script>
+    <script src="assets/role-picker.js?v=b3d6e3820f"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         html, body { overflow-x: hidden; overflow-x: clip; overscroll-behavior-x: none; }
@@ -2378,7 +2379,7 @@
             </div>
             <div class="form-group" style="margin-bottom: 1.5rem; text-align: left;">
                 <label style="display: block; font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: #71717A; margin-bottom: 0.5rem;">Target Roles</label>
-                <input type="text" id="set-roles" disabled style="width: 100%; padding: 0.8rem 1rem; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 0.95rem; background: #f4f4f5; color: #71717a; cursor: not-allowed;">
+                <div id="set-roles-picker"></div>
             </div>
             <div class="form-group" style="margin-bottom: 1.5rem; text-align: left;">
                 <label style="display: block; font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: #71717A; margin-bottom: 0.5rem;">Experience Level</label>
@@ -5102,7 +5103,7 @@
                             const h3 = emptyState.querySelector('h3');
                             const p = emptyState.querySelector('p');
                             if (h3) h3.textContent = 'No New Roles Matching Your Exact Criteria Found Yet';
-                            if (p) p.innerHTML = `Rover keeps scanning in the background — new matches will appear here the moment they're found.`;
+                            if (p) p.innerHTML = `Rover keeps scanning in the background — new matches will appear here the moment they're found.<br>Want more now? Add another role, level or workplace type.<br><button type="button" class="btn" onclick="openSettingsModal()" style="margin-top: 1.1rem; background: var(--primary); color: #000; font-weight: 800; border: none; border-radius: 8px; padding: 0.8rem 1.5rem; cursor: pointer;">Get more jobs</button>`;
                         }
                         return;
                     }
@@ -5980,7 +5981,8 @@
                         <div>
                             <img class="rover-pose" src="/assets/rover/great-job.svg?v=5fb68226ec" alt="">
                             <h4 style="font-weight: 800; margin-bottom: 0.35rem;">You're all caught up</h4>
-                            <p style="color: #71717a; font-size: 0.85rem;">We'll show more as Rover finds them.</p>
+                            <p style="color: #71717a; font-size: 0.85rem; line-height: 1.5; margin-bottom: 1.1rem;">We'll show more as Rover finds them.<br>Want more now? Add another role, level or workplace type.</p>
+                            <button type="button" class="btn" id="deck-get-more-jobs" onclick="openSettingsModal()" style="background: var(--primary); color: #000; font-weight: 800; border: none; border-radius: 8px; padding: 0.8rem 1.5rem; cursor: pointer;">Get more jobs</button>
                         </div>
                     </div>`;
                     startEmptyStatePollIfNeeded(stillScoring);
@@ -6945,27 +6947,12 @@
         // Roles the user confirmed at onboarding (profile_target_roles -> std_roles.name) are what actually
         // drive job matching. Returns a comma-separated string, or null when there are none (no fallback
         // to the old typed text -- a user without a confirmed role gets no matches by design).
-        async function fetchConfirmedRoleNames(userId) {
-            try {
-                const { data, error } = await supabaseClient
-                    .from('profile_target_roles')
-                    .select('slot, std_roles(name)')
-                    .eq('profile_id', userId)
-                    .order('slot', { ascending: true });
-                if (error || !data || !data.length) return null;
-                const names = data.map(r => r.std_roles && r.std_roles.name).filter(Boolean);
-                return names.length ? names.join(', ') : null;
-            } catch (e) {
-                return null;
-            }
-        }
-
                 async function openSettingsModal() {
             const { data: { user } } = await supabaseClient.auth.getUser();
             const { data: profile } = await supabaseClient.from('profiles').select('target_job_titles, target_location, country, city, state, workplace_type, remote_scope, experience_level_bucket, commitment_type').eq('id', user.id).single();
             if (profile) {
-                const rolesEl = document.getElementById('set-roles');
-                if (rolesEl) rolesEl.value = (await fetchConfirmedRoleNames(user.id)) || '';
+                window.RRRolePicker.open(document.getElementById('set-roles-picker'), supabaseClient, user.id)
+                    .catch((e) => console.error('role picker failed', e));
                 if (document.getElementById('set-city')) document.getElementById('set-city').value = profile.city || '';
                 if (document.getElementById('set-state')) document.getElementById('set-state').value = profile.state || '';
                 if (document.getElementById('set-countries')) document.getElementById('set-countries').value = profile.country || profile.target_location || '';
@@ -7022,6 +7009,8 @@
                     btn.disabled = false;
                     return;
                 }
+                // Roles first: if they can't be saved, nothing else is changed.
+                if (!(await window.RRRolePicker.save())) { btn.disabled = false; return; }
                 const city = (document.getElementById('set-city')?.value || '').trim();
                 const state = (document.getElementById('set-state')?.value || '').trim();
                 const country = (document.getElementById('set-countries')?.value || '').trim();
@@ -12150,7 +12139,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = 'c86921113af2';
+            const RR_APP_BUILD = 'adfc9f6970a1';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
