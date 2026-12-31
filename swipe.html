@@ -12078,9 +12078,15 @@
         }
 
         (function () {
-            const RR_APP_BUILD = 'a5d1b11e4d07';
+            const RR_APP_BUILD = '9022bedd7ccc';
             let lastCheck = 0;
-            async function checkAppUpdate() {
+            let lastTouch = Date.now();
+            ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(e => window.addEventListener(e, () => { lastTouch = Date.now(); }, { capture: true, passive: true }));
+            const typing = () => { const el = document.activeElement; return Boolean(el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)); };
+            const dialogOpen = () => Boolean(document.querySelector('.modal-overlay.active'))
+                || ['copilot-modal', 'social-draft-modal'].some(id => { const m = document.getElementById(id); return m && getComputedStyle(m).display !== 'none'; });
+            // onScreen: the page is just open in front of the user, so it only reloads when nothing is going on
+            async function checkAppUpdate(onScreen) {
                 const now = Date.now();
                 if (now - lastCheck < 30000) return;
                 lastCheck = now;
@@ -12089,9 +12095,13 @@
                     if (!r.ok) return;
                     const data = await r.json();
                     if (data && data.build && data.build !== RR_APP_BUILD) {
-                        // One reload per build: if the page still comes back old, don't loop.
-                        if (sessionStorage.getItem('rrReloadedFor') === data.build) return;
-                        sessionStorage.setItem('rrReloadedFor', data.build);
+                        if (typing() || (onScreen === true && (dialogOpen() || now - lastTouch < 20000))) return;
+                        // Right after a publish the new version.json can arrive before the new page, so a reload can
+                        // still give the old page. Try again, a minute apart and 5 times at most, so it can never loop.
+                        const [build, tries, at] = (sessionStorage.getItem('rrReloadedFor') || '').split('|');
+                        const done = build === data.build ? Number(tries) || 1 : 0;
+                        if (done >= 5 || (done && now - (Number(at) || 0) < 60000)) return;
+                        sessionStorage.setItem('rrReloadedFor', `${data.build}|${done + 1}|${now}`);
                         window.location.reload();
                     }
                 } catch {}
@@ -12099,7 +12109,8 @@
             document.addEventListener('visibilitychange', function () {
                 if (document.visibilityState === 'visible') checkAppUpdate();
             });
-            window.addEventListener('pageshow', checkAppUpdate);
+            window.addEventListener('pageshow', () => checkAppUpdate());
+            setInterval(() => { if (document.visibilityState === 'visible') checkAppUpdate(true); }, 60000);
             checkAppUpdate();
         })();
     </script>
