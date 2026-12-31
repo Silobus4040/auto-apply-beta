@@ -5032,8 +5032,12 @@
             const section = document.getElementById('swipe-deck-section');
             const emptyState = document.getElementById('deck-empty-state');
             const alreadyHasJobs = pooledJobs.length > 0;
-            const MAX_RETRIES = 18;
-            const RETRY_DELAY = 10000;
+            // First deck still being scored: ask every 3 s for 2 minutes, then every 6 s,
+            // for 4 minutes in all (the server opens a slow deck about 3 minutes after
+            // scoring starts). Asking more often does not score more: the server sends one
+            // batch at a time. With a cached deck on screen the old, slower pace is kept.
+            const MAX_RETRIES = alreadyHasJobs ? 18 : 61;
+            const retryDelay = (attempt) => alreadyHasJobs ? 10000 : (attempt < 40 ? 3000 : 6000);
             let lastTotalAvailable = 0;
             let lastPendingAssigned = 0;
             let failures = 0;
@@ -5089,7 +5093,7 @@
                     // says how many assigned jobs are ACTUALLY still awaiting a
                     // decision -- 0 means definitively nothing is being scored, so
                     // stop and show the honest "nothing new" state instead of
-                    // waiting out the full 3-minute retry loop for no reason.
+                    // waiting out the full retry loop for no reason.
                     if (!error && pendingAssignedCount === 0 && !alreadyHasJobs) {
                         hideDeckLoading();
                         if (section) section.style.display = 'none';
@@ -5103,8 +5107,8 @@
                         return;
                     }
                     // If matches are found but not yet scored, show the waiting
-                    // state immediately instead of keeping the spinner for 3
-                    // minutes (18 retries) while scoring/enrichment completes.
+                    // state immediately instead of keeping the spinner for the
+                    // whole wait while scoring/enrichment completes.
                     // Skip if we already have a cached deck — silently retry instead.
                     // IMPORTANT: do not return here -- there is no other timer or
                     // poller that re-invokes this function. A bare return left the
@@ -5127,7 +5131,7 @@
                     console.error('fetchPooledJobs attempt failed', attempt, err);
                 }
                 if (attempt < MAX_RETRIES - 1) {
-                    await new Promise(r => setTimeout(r, RETRY_DELAY));
+                    await new Promise(r => setTimeout(r, retryDelay(attempt)));
                 }
             }
             // All retries exhausted — show empty state only if no cached deck.
@@ -12146,7 +12150,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = 'ce4fcf79310a';
+            const RR_APP_BUILD = 'c86921113af2';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
