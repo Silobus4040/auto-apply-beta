@@ -2023,7 +2023,25 @@
             // commonly sits in front of the actual city on resumes that list
             // contact details as labeled fields -- strip it before validating.
             const stripLabel = seg => seg.replace(/^(?:current\s+)?(?:location|address|residence|city|based\s+in)\s*:?\s*/i, '').trim();
+            const REGION_KEYWORD = /\b(?:state|region|province|county|territory|prefecture|governorate|emirate)$/i;
             const isPlaceLike = seg => seg.length > 0 && seg.length <= 40 && /^[A-Za-z][A-Za-z .'-]*$/.test(seg);
+            // A contact line can put the place after the email or phone ("me@x.com | 0803... | Lagos, Nigeria"),
+            // or straight after a job title ("Developer | Lagos, Nigeria"). When the country shares its
+            // pipe- or dot-separated part with a place, that part alone is the address. Header lines only,
+            // so an employer's address further down is never taken.
+            for (const line of lines.slice(0, 10)) {
+                const parts = line.split(/[|\u2022\u00b7]/);
+                if (parts.length < 2) continue;
+                for (const part of parts) {
+                    const places = part.split(',').map((seg, i) => i === 0 ? stripLabel(seg.trim()) : seg.trim()).filter(Boolean);
+                    const country = places.length > 1 && KNOWN_COUNTRY_NAMES.find(name => name.toLowerCase() === places[places.length - 1].toLowerCase());
+                    if (!country) continue;
+                    const before = places.slice(0, -1).slice(-2);
+                    if (!before.every(isPlaceLike)) continue;
+                    if (before.length === 2) return { city: before[0], state: before[1], country };
+                    return REGION_KEYWORD.test(before[0]) ? { city: '', state: before[0], country } : { city: before[0], state: '', country };
+                }
+            }
             for (const line of lines) {
                 // Split on comma AND pipe together, not one delimiter at a
                 // time -- a real header line is often "City, Country | phone
@@ -2053,7 +2071,6 @@
                 // ("Accra, Ghana") -- but when it names a region outright
                 // ("Lagos State, Nigeria", "Ashanti Region, Ghana"), put
                 // it in State instead so City doesn't get a region name.
-                const REGION_KEYWORD = /\b(?:state|region|province|county|territory|prefecture|governorate|emirate)$/i;
                 return REGION_KEYWORD.test(placeSegments[0])
                     ? { city: '', state: placeSegments[0], country }
                     : { city: placeSegments[0], state: '', country };
@@ -2262,6 +2279,7 @@
                 const { data } = supabaseClient.storage.from('resumes').getPublicUrl(fileName);
                 if (data?.publicUrl) {
                     localStorage.setItem('onb_resume_url', data.publicUrl);
+                    localStorage.setItem('onb_resume_name', file.name);
                 }
                 window.location.href = 'onboarding.html?step=details';
             } catch (error) {
@@ -2333,6 +2351,19 @@
                     resumeStatus.style.display = 'block';
                 }
                 setReviewVisibility(true);
+            }
+
+            // Unfinished sign-up, back on the résumé step: this page was reloaded, so the browser's own file
+            // box says "No file chosen". Say that the résumé is still saved. (Finished profiles: handled above.)
+            const keptResumeUrl = localStorage.getItem('onb_resume_url');
+            if (!(profile && profile.resume_url) && keptResumeUrl && !profileMode && !selectedResumeFile) {
+                const keptStatus = document.getElementById('resume-status');
+                if (keptStatus) {
+                    keptStatus.textContent = `✅ Your résumé is saved: ${localStorage.getItem('onb_resume_name') || 'uploaded file'}. Continue, or choose another file to replace it.`;
+                    keptStatus.style.color = '#008066';
+                    keptStatus.style.display = 'block';
+                }
+                document.getElementById('btn-resume-continue').hidden = false;
             }
 
             // Prepopulate from session user metadata if empty in local storage
