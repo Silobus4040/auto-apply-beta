@@ -2202,7 +2202,7 @@
              any jobs yet" branch ever shows this -- never by default. -->
         <div id="deck-loading-state" style="display: none;">
             <div class="rover-loading">
-                <img class="rover-pose" src="/assets/rover/searching.svg?v=aecd25bc3e" alt="">
+                <img class="rover-pose" src="/assets/rover/searching.svg?v=5deddc4334" alt="">
                 <h3>Roving for roles</h3>
                 <p id="deck-loading-p" style="display: none;">Rover is roving thousands of roles to find the ones you're qualified for — this usually takes 3 minutes.</p>
                 <ul class="scan-rotator" id="deck-loading-rotator">
@@ -2224,7 +2224,7 @@
              a last resort if nothing else fires. -->
         <div id="deck-empty-state">
             <div class="empty-state">
-                <img class="rover-pose" src="/assets/rover/searching.svg?v=aecd25bc3e" alt="">
+                <img class="rover-pose" src="/assets/rover/searching.svg?v=5deddc4334" alt="">
                 <h3>Loading your deck...</h3>
                 <p>Fetching your matched roles now.</p>
             </div>
@@ -4959,7 +4959,7 @@
             if (count > 0) {
                 if (h3) h3.textContent = 'Analyzing matches...';
                 if (p) {
-                    p.textContent = `We found ${count} matching roles! Rover is currently scoring and preparing them for your deck — this takes about 60 seconds.`;
+                    p.textContent = `We found ${count} new matching ${count === 1 ? 'role' : 'roles'}! Rover is scoring and preparing your deck — this takes about 60 seconds.`;
                     p.style.display = '';
                 }
                 if (rotator) rotator.style.display = 'none';
@@ -4982,6 +4982,10 @@
             const retryDelay = (attempt) => alreadyHasJobs ? 10000 : (attempt < 40 ? 3000 : 6000);
             let lastTotalAvailable = 0;
             let lastPendingAssigned = 0;
+            // Number shown while waiting: new jobs only. totalAvailable also counts swiped
+            // jobs (17 swiped + 6 new was shown as "23 roles ... being scored"). The highest
+            // count seen is kept so it does not shrink as the scores come in.
+            let newRoles = 0;
             let failures = 0;
             for (let attempt = 0; attempt < MAX_RETRIES; attempt++) {
                 try {
@@ -5002,12 +5006,13 @@
                         if (totalAvailable !== null) setCareerWaiting(userId, jobs, pendingAssignedCount);
                         if (totalAvailable !== null) lastTotalAvailable = totalAvailable;
                         if (typeof pendingAssignedCount === 'number') lastPendingAssigned = pendingAssignedCount;
+                        newRoles = Math.max(newRoles, pendingAssignedCount ?? totalAvailable ?? 0);
                     }
                     if (totalAvailable !== null) {
                         poolAvailableCount = totalAvailable;
                         try { localStorage.setItem(`poolCount_${userId}`, String(totalAvailable)); } catch (e) {}
                         applyPoolAvailableToStats();
-                        updateDeckLoadingText(totalAvailable);
+                        updateDeckLoadingText(newRoles);
                     }
                     if (!error && jobs && jobs.length) {
                         pooledJobs = jobs;
@@ -5066,7 +5071,7 @@
                             const h3 = emptyState.querySelector('h3');
                             const p = emptyState.querySelector('p');
                             if (h3) h3.textContent = 'Preparing your matches...';
-                            if (p) p.textContent = `${totalAvailable} roles matched your preferences! They are being scored and prepared for your deck — this takes about 60 seconds.`;
+                            if (p) p.textContent = `${newRoles} new ${newRoles === 1 ? 'role' : 'roles'} matched your preferences! Rover is scoring and preparing your deck — this takes about 60 seconds.`;
                         }
                     }
                 } catch (err) {
@@ -5091,7 +5096,7 @@
                     // is only true when the server itself reported nothing matched or pending.
                     if (lastTotalAvailable > 0 || lastPendingAssigned > 0) {
                         if (h3) h3.textContent = 'Still finishing your matches';
-                        if (p) p.innerHTML = `We found ${lastTotalAvailable || lastPendingAssigned} roles that match your preferences and are still checking how well each one fits you. This is taking longer than usual. <a href="javascript:void(0)" onclick="location.reload()" style="color: var(--secondary); font-weight: 700;">Check again →</a>`;
+                        if (p) p.innerHTML = `We found ${newRoles} new ${newRoles === 1 ? 'role' : 'roles'} that ${newRoles === 1 ? 'matches' : 'match'} your preferences and Rover is still checking the fit. This is taking longer than usual. <a href="javascript:void(0)" onclick="location.reload()" style="color: var(--secondary); font-weight: 700;">Check again →</a>`;
                         return;
                     }
                     if (h3) h3.textContent = 'No Matching Jobs Found Yet';
@@ -5904,7 +5909,7 @@
                         </div>` : `
                         <div class="swipe-card swipe-empty" style="position: static; display: flex; align-items: center; justify-content: center; text-align: center;">
                             <div>
-                                <img class="rover-pose" src="/assets/rover/great-job.svg?v=7961b15d7b" alt="">
+                                <img class="rover-pose" src="/assets/rover/great-job.svg?v=5fb68226ec" alt="">
                                 <h4 style="font-weight: 800; margin-bottom: 0.35rem;">You're all caught up</h4>
                                 <p style="color: #71717a; font-size: 0.85rem;">Rover is watching LinkedIn, X (Twitter), and Facebook 24/7 for new hiring posts.</p>
                             </div>
@@ -5913,14 +5918,14 @@
                     stack.innerHTML = stillScoring ? `
                     <div class="swipe-card swipe-empty" style="position: static; display: flex; align-items: center; justify-content: center; text-align: center;">
                         <div>
-                            <img class="rover-pose" src="/assets/rover/searching.svg?v=aecd25bc3e" alt="">
+                            <img class="rover-pose" src="/assets/rover/searching.svg?v=5deddc4334" alt="">
                             <h4 style="font-weight: 800; margin-bottom: 0.35rem;">Hang On, you still have more jobs</h4>
                             <p style="color: #71717a; font-size: 0.85rem;">I am running from pillar to post to score these jobs -- they'll show up here any moment.</p>
                         </div>
                     </div>` : `
                     <div class="swipe-card swipe-empty" style="position: static; display: flex; align-items: center; justify-content: center; text-align: center;">
                         <div>
-                            <img class="rover-pose" src="/assets/rover/great-job.svg?v=7961b15d7b" alt="">
+                            <img class="rover-pose" src="/assets/rover/great-job.svg?v=5fb68226ec" alt="">
                             <h4 style="font-weight: 800; margin-bottom: 0.35rem;">You're all caught up</h4>
                             <p style="color: #71717a; font-size: 0.85rem; line-height: 1.5; margin-bottom: 1.1rem;">We'll show more as Rover finds them.<br>Want more now? Add another role, level or workplace type.</p>
                             <button type="button" class="btn" id="deck-get-more-jobs" onclick="openSettingsModal()" style="background: #00FFCC; color: #000; font-weight: 800; border: none; border-radius: 8px; padding: 0.8rem 1.5rem; cursor: pointer;">Get more jobs</button>
@@ -10967,7 +10972,7 @@
                 }
             </style>
             <div id="copilot-waiting-overlay" style="display:none;position:absolute;inset:0;z-index:25;background:rgba(24,24,27,0.96);color:#e4e4e7;flex-direction:column;align-items:center;justify-content:center;padding:0.85rem;text-align:center;">
-                <div class="rover-pose-slot" style="font-size:1.35rem;margin-bottom:0.25rem;flex-shrink:0;"><img class="rover-pose" src="/assets/rover/writing-cv.svg?v=41de464ddd" alt=""></div>
+                <div class="rover-pose-slot" style="font-size:1.35rem;margin-bottom:0.25rem;flex-shrink:0;"><img class="rover-pose" src="/assets/rover/writing-cv.svg?v=accd50b63e" alt=""></div>
                 <div style="font-weight:700;font-size:0.92rem;flex-shrink:0;">Rover is tailoring your résumé & cover letter...</div>
                 <div style="font-size:0.74rem;color:#a1a1aa;margin-top:0.2rem;flex-shrink:0;">Usually takes under 1 minute. Your answers will appear automatically.</div>
                 <div id="copilot-doc-scanner-card" style="display:none;position:relative;overflow:hidden;width:100%;height:100%;flex:1;min-height:0;margin:0;background:#ffffff;color:#0f172a;border-radius:0;padding:1rem 1.05rem;text-align:left;box-sizing:border-box;border:none;">
@@ -11013,12 +11018,12 @@
                 <button type="button" onclick="minimizeSocialDraftModal()" title="Minimize and keep swiping" style="border:none;background:#059669;color:#fff;border-radius:8px;padding:0.45rem 0.85rem;cursor:pointer;font-size:0.8rem;font-weight:700;white-space:nowrap;flex-shrink:0;">Keep Swiping</button>
             </div>
             <div id="social-draft-waiting-body" style="flex:1;min-height:0;padding:2rem 1.25rem;background:rgba(24,24,27,0.96);color:#e4e4e7;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:0.45rem;">
-                <div id="social-draft-modal-icon" class="rover-pose-slot" style="font-size:1.5rem;"><img class="rover-pose" src="/assets/rover/writing-email.svg?v=6b5798f2d1" alt=""></div>
+                <div id="social-draft-modal-icon" class="rover-pose-slot" style="font-size:1.5rem;"><img class="rover-pose" src="/assets/rover/writing-email.svg?v=7905ae99fa" alt=""></div>
                 <div id="social-draft-modal-status" style="font-weight:700;font-size:0.96rem;color:#fff;">Drafting Email...</div>
                 <div id="social-draft-modal-timer" style="font-size:0.78rem;color:#a1a1aa;min-height:1.1em;"></div>
             </div>
             <div id="social-draft-error-body" style="display:none;flex:1;min-height:0;padding:1.5rem 1.25rem;background:#fff;flex-direction:column;justify-content:center;gap:0.85rem;text-align:center;overflow-y:auto;">
-                <img class="rover-pose" src="/assets/rover/sorry.svg?v=9e1522926f" alt="">
+                <img class="rover-pose" src="/assets/rover/sorry.svg?v=efadee00ba" alt="">
                 <div style="display:inline-flex;align-items:center;justify-content:center;align-self:center;background:#fef2f2;color:#b91c1c;font-size:0.74rem;font-weight:800;padding:0.25rem 0.7rem;border-radius:999px;">Could Not Generate Draft</div>
                 <div id="social-draft-error-msg" style="font-size:0.86rem;color:#3f3f46;line-height:1.45;">Something went wrong while drafting your email and résumé. Please try again.</div>
                 <div style="display:flex;gap:0.5rem;margin-top:0.25rem;">
@@ -12039,7 +12044,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = 'c415944fcbec';
+            const RR_APP_BUILD = 'f81875dce422';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
