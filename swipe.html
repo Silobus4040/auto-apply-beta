@@ -9981,7 +9981,7 @@
             }
             // Show the captcha once per message; after that the user may go back to Review & Edit.
             const liveKey = needsCaptcha ? `${session.id}:${session.current_step || ''}` : '';
-            if (needsCaptcha && copilotLastAutoLiveKey !== liveKey) {
+            if (needsCaptcha && copilotLastAutoLiveKey !== liveKey && !(copilotActiveTab === 'edit' && copilotTypingField())) {
                 copilotLastAutoLiveKey = liveKey;
                 if (copilotActiveTab !== 'live') switchCopilotTab('live');
             } else if (!needsCaptcha && isReady) {
@@ -10143,7 +10143,11 @@
             const list = document.getElementById('copilot-fields-list');
             if (!list) return;
             // Never wipe inputs while the user is actively typing in Edit Answers!
-            if (document.activeElement && list.contains(document.activeElement)) return;
+            if (document.activeElement && list.contains(document.activeElement)) {
+                // Only the red marks follow, so a box just filled does not stay red while the user types on
+                if (Array.isArray(fields) && list.children.length === fields.length) fields.forEach((f, i) => markCopilotRow(list.children[i], f));
+                return;
+            }
             if (copilotActiveTab === 'edit' && list.children.length > 0 && Array.isArray(fields) && list.children.length === fields.length) {
                 fields.forEach((f, i) => markCopilotRow(list.children[i], f));
                 return;
@@ -10331,7 +10335,18 @@
                     inp.dataset.origValue = valStr;
                     inp.style.cssText = 'width:100%;padding:0.5rem 0.65rem;border:1px solid #d4d4d8;border-radius:8px;font-size:0.85rem;box-sizing:border-box;white-space:pre-wrap;word-break:break-word;';
                     if (useTextarea) inp.rows = Math.min(10, Math.max(2, Math.ceil(valStr.length / 45)));
-                    inp.onblur = () => scheduleCopilotAutoSave(0);
+                    // Rover marks the boxes that take plain text (f.typing): those save while the user types.
+                    // A search-and-pick box waits until the user leaves it, half a word could pick the wrong option.
+                    if (f.typing) inp.oninput = () => scheduleCopilotAutoSave(1000);
+                    else {
+                        inp.dataset.waitForLeave = '1';
+                        inp.oninput = () => setCopilotSaveStatus('Saves when you leave this box', '#71717a');
+                    }
+                    inp.onblur = () => {
+                        scheduleCopilotAutoSave(0);
+                        // The jump to the captcha is held back while typing: do it now if it is still needed
+                        setTimeout(() => { if (copilotCurrentSession && !copilotTypingField()) updateCopilotModalState(copilotCurrentSession); }, 400);
+                    };
                     row.appendChild(inp);
                 }
                 list.appendChild(row);
@@ -10814,18 +10829,24 @@
         let copilotSavePromise = null;
         function scheduleCopilotAutoSave(delayMs = 450) {
             if (copilotAutoSaveTimer) clearTimeout(copilotAutoSaveTimer);
-            const statusEl = document.getElementById('copilot-edit-save-status');
-            if (statusEl) {
-                statusEl.textContent = 'Saving...';
-                statusEl.style.color = '#71717a';
-            }
+            setCopilotSaveStatus('Saving...', '#71717a');
             copilotAutoSaveTimer = setTimeout(() => {
                 copilotAutoSaveTimer = null;
-                applyCopilotEdits();
+                applyCopilotEdits(true);
             }, delayMs);
         }
+        // Leaving the app right after typing must not lose the last words
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden' && copilotAutoSaveTimer) applyCopilotEdits(true);
+        });
 
-        async function applyCopilotEdits() {
+        let copilotFailedEdits = null; // { sessionId, edits } that did not reach the server, sent again with the next save
+        function setCopilotSaveStatus(text, color) {
+            const el = document.getElementById('copilot-edit-save-status');
+            if (el) { el.textContent = text; el.style.color = color; }
+        }
+
+        async function applyCopilotEdits(byTimer) {
             if (copilotAutoSaveTimer) {
                 clearTimeout(copilotAutoSaveTimer);
                 copilotAutoSaveTimer = null;
@@ -10838,6 +10859,7 @@
             const edits = [];
             const inputs = document.querySelectorAll('#copilot-fields-list input:not([type="checkbox"]), #copilot-fields-list textarea, #copilot-fields-list select');
             inputs.forEach(el => {
+                if (byTimer && el.dataset.waitForLeave && el === document.activeElement) return; // still choosing
                 const cur = String(el.value ?? '');
                 const orig = String(el.dataset.origValue ?? '');
                 if (cur !== orig) {
@@ -10863,6 +10885,11 @@
                     wrap.dataset.origValue = cur;
                 }
             });
+            const savingId = copilotCurrentSession.id;
+            if (copilotFailedEdits) {
+                if (copilotFailedEdits.sessionId === savingId) edits.unshift(...copilotFailedEdits.edits.filter(o => !edits.some(e => e.key === o.key && e.label === o.label)));
+                copilotFailedEdits = null;
+            }
             if (edits.length > 0) {
                 const existing = Array.isArray(copilotCurrentSession.fields_json) ? copilotCurrentSession.fields_json.map(f => ({ ...f })) : [];
                 for (const ed of edits) {
@@ -10892,16 +10919,23 @@
                 copilotSavePromise = supabaseClient
                     .from('copilot_sessions')
                     .update(patchPayload)
-                    .eq('id', copilotCurrentSession.id);
+                    .eq('id', savingId);
+                let saveError = null;
                 try {
-                    await copilotSavePromise;
+                    saveError = (await copilotSavePromise)?.error || null;
+                } catch (e) {
+                    saveError = e;
                 } finally {
                     copilotSavePromise = null;
                 }
-                if (statusEl) {
-                    statusEl.textContent = '✓ Saved';
-                    statusEl.style.color = '#047857';
+                if (saveError) {
+                    console.error('copilot edit not saved', saveError);
+                    copilotFailedEdits = { sessionId: savingId, edits };
+                    if (!copilotAutoSaveTimer) scheduleCopilotAutoSave(3000);
+                    setCopilotSaveStatus('Not saved yet, trying again...', '#b91c1c');
+                    return;
                 }
+                if (!copilotAutoSaveTimer) setCopilotSaveStatus('✓ Saved', '#047857');
             } else if (statusEl && statusEl.textContent === 'Saving...') {
                 statusEl.textContent = '✓ Saved';
                 statusEl.style.color = '#047857';
@@ -12044,7 +12078,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = 'f81875dce422';
+            const RR_APP_BUILD = 'a5d1b11e4d07';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
