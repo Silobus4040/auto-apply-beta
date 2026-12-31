@@ -554,9 +554,14 @@ p.hero-sub, .how-it-works-header .section-sub { color: var(--text-muted); }
 }
 
 /* --- How it works v2: setup step, two-deck sourcing demo, two-path finish demo --- */
-.step-card.setup .step-text { max-width: 640px; }
 .step-card.setup,
 .steps-grid > .step-card:nth-child(odd) { background: var(--success-tint); border-color: rgba(15,118,110,.2); }
+
+/* step 5: wide text, and only the mailbox beside it (no panel around it) */
+.step-card.mailbox .demo { border: 0; background: none; padding: 0; }
+@media (min-width: 900px) {
+  .step-card.wide.mailbox { grid-template-columns: minmax(0, 720px) 300px; justify-content: space-between; }
+}
 
 .demo-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .demo-sources-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
