@@ -2775,6 +2775,7 @@
         const SUPABASE_URL = 'https://core-ffnrirrrrnwoo3837q2b9x.myrolerover.com';
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzkzNjM1MjQxLCJleHAiOjE5NTEzMTUyNDF9.fBMO3bKfgpe2o-Y87baP1PHbgN14BBosx75QdAAQL0k';
         const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { fetch: window.rrAuth.fetch } });
+        window.supabaseClient = supabaseClient; // the Incomplete Applications list below runs in its own script and reads it from here
         window.rrAuth.attach(supabaseClient, SUPABASE_ANON_KEY);
 
         let currentJobs = [];
@@ -7690,15 +7691,15 @@
             }
         }
         let incompleteAppsRtBound = false;
+        async function incompleteAppsUserId() {
+            try {
+                const { data } = await window.supabaseClient.auth.getSession();
+                return (data && data.session && data.session.user && data.session.user.id) || null;
+            } catch { return null; }
+        }
         async function loadIncompleteAppsBadge() {
             if (!window.supabaseClient) return;
-            let uid = (window.userProfile && window.userProfile.id) || (typeof currentUserId !== 'undefined' && currentUserId);
-            if (!uid) {
-                try {
-                    const { data } = await window.supabaseClient.auth.getSession();
-                    uid = data && data.session && data.session.user && data.session.user.id;
-                } catch {}
-            }
+            const uid = await incompleteAppsUserId();
             if (!uid) return;
             if (!incompleteAppsRtBound) {
                 incompleteAppsRtBound = true;
@@ -7721,8 +7722,9 @@
             const m = document.getElementById('incomplete-apps-modal');
             const list = document.getElementById('incomplete-apps-list');
             if (m) m.classList.add('active');
-            const uid = (window.userProfile && window.userProfile.id) || (typeof currentUserId !== 'undefined' && currentUserId);
-            if (!list || !uid || !window.supabaseClient) return;
+            if (!list || !window.supabaseClient) return;
+            const uid = await incompleteAppsUserId();
+            if (!uid) return;
             list.innerHTML = '<div style="text-align:center;color:#71717a;font-size:0.85rem;padding:1.5rem 0;">Loading incomplete applications...</div>';
             try {
                 const { data: rows, error } = await window.supabaseClient
@@ -7739,11 +7741,11 @@
                 }
                 list.innerHTML = '';
                 rows.forEach(sess => {
-                    const waitsForYou = sess.status === 'ready_to_submit' && /captcha|cloudflare|please fix|not submitted yet|did not accept|needs your help|verifying automatically/i.test(String(sess.current_step || ''));
-                    const isReady = sess.status === 'ready_to_submit' && !waitsForYou;
                     const isSaved = sess.status === 'saved' || sess.status === 'saved-idle';
+                    const waitsForYou = (isSaved && /please fix/i.test(String(sess.current_step || ''))) || sess.status === 'ready_to_submit' && /captcha|cloudflare|please fix|not submitted yet|did not accept|needs your help|verifying automatically/i.test(String(sess.current_step || ''));
+                    const isReady = sess.status === 'ready_to_submit' && !waitsForYou;
                     const isQueued = ['starting', 'tailoring'].includes(sess.status) && String(sess.current_step || '').toLowerCase().includes('in queue');
-                    const badgeTxt = isReady ? 'Ready to Submit' : waitsForYou ? 'Needs you' : (isSaved ? 'Saved — Reopen' : (isQueued ? 'In Queue' : String(sess.status).toUpperCase()));
+                    const badgeTxt = isReady ? 'Ready to Submit' : waitsForYou ? 'Needs you' : (isSaved ? 'Saved' : (isQueued ? 'In Queue' : String(sess.status).toUpperCase()));
                     const badgeStyle = isReady
                         ? 'background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;'
                         : 'background:#fffbeb;color:#b45309;border:1px solid #fde68a;';
@@ -7774,20 +7776,8 @@
                         const openBtn = document.createElement('button');
                         openBtn.type = 'button';
                         openBtn.style.cssText = 'flex:1;border:none;background:#059669;color:#fff;border-radius:8px;padding:0.5rem 0.75rem;font-size:0.8rem;font-weight:700;cursor:pointer;';
-                        openBtn.textContent = isSaved ? '↻ Reopen & Submit' : '▶ Open & Submit';
+                        openBtn.textContent = isSaved || sess.status === 'ready_to_submit' ? '✓ Review & Submit' : '▶ Watch Rover';
                         openBtn.onclick = async () => {
-                            if (isSaved) {
-                                openBtn.disabled = true;
-                                openBtn.textContent = 'Reopening...';
-                                try {
-                                    await fetch('https://n8n.leadscompass.ai/copilot-resume', {
-                                        method: 'POST',
-                                        headers: { 'Content-Type': 'application/json' },
-                                        body: JSON.stringify({ sessionId: sess.id, userId: uid, streamToken: sess.stream_token }),
-                                    });
-                                    window.location.href = 'swipe.html';
-                                } catch {}
-                            }
                             window.location.href = `swipe.html?copilotSession=${encodeURIComponent(sess.id)}`;
                         };
                         actions.appendChild(openBtn);
@@ -8213,7 +8203,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '9022bedd7ccc';
+            const RR_APP_BUILD = 'ace6763c1e25';
             let lastCheck = 0;
             let lastTouch = Date.now();
             ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(e => window.addEventListener(e, () => { lastTouch = Date.now(); }, { capture: true, passive: true }));

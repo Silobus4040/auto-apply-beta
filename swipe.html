@@ -2182,7 +2182,7 @@
              applications are still trackable via the status dropdown below,
              just not surfaced as a top-line dashboard stat. -->
         <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem;">
-            <button type="button" id="copilot-resume-pill" onclick="openLatestSavedCopilot()" style="display: none; border: 1px solid #059669; background: #ecfdf5; color: #047857; border-radius: 999px; padding: 0.3rem 0.75rem; font-size: 0.75rem; font-weight: 700; cursor: pointer;">▶ Continue Application</button>
+            <button type="button" id="copilot-resume-pill" onclick="openCopilotWork()" style="display: none; border: 1px solid #059669; background: #ecfdf5; color: #047857; border-radius: 999px; padding: 0.3rem 0.75rem; font-size: 0.75rem; font-weight: 700; cursor: pointer;">▶ Continue Application</button>
         </div>
 
         <!-- Swipe Deck (pre-scraped job pool). Facebook leads are cards in this
@@ -6364,7 +6364,6 @@
             }
 
             const isCopilotSwipe = decision === 'apply';
-            let openedPendingCopilot = false;
 
             if (decision === 'apply') {
                 try {
@@ -6394,31 +6393,9 @@
             if (cachedUserId) cacheDeckJobs(cachedUserId, pooledJobs, pooledJobIndex);
             setTimeout(renderSwipeStack, 280);
 
-            // Open Co-Pilot IMMEDIATELY (~0.25s) on the first active swipe instead of waiting 10–20s
-            // for credit RPC + n8n webhook. On a 2nd swipe while a session is already active or
-            // minimized, show a non-blocking queued toast so power users can keep swiping smoothly.
-            if (isCopilotSwipe) {
-                const hasActiveSession = (copilotCurrentSession && isCopilotLiveBrowserStatus(copilotCurrentSession.status))
-                    || (Boolean(copilotMinimizedSessionId) && copilotSavedSession && isCopilotLiveBrowserStatus(copilotSavedSession.status));
-                if (!hasActiveSession) {
-                    openedPendingCopilot = true;
-                    setTimeout(() => {
-                        if (openedPendingCopilot) openCopilotPendingModal(job);
-                    }, 220);
-                } else {
-                    showCopilotQueuedToast(job);
-                }
-            }
-
-            const rollbackPendingCopilot = () => {
-                if (!openedPendingCopilot) return;
-                openedPendingCopilot = false;
-                stopCopilotWaitSequence(true);
-                copilotPendingCompany = '';
-                const modal = document.getElementById('copilot-modal');
-                if (modal && !copilotCurrentSession) modal.style.display = 'none';
-                hideSavedCopilotPill();
-            };
+            // The next card comes straight away. Rover works out of sight; the user opens a form only when they want to.
+            const working = isCopilotSwipe ? noteCopilotSwipe(job) : null;
+            const rollbackPendingCopilot = () => forgetCopilotSwipe(working);
 
             if (decision === 'apply') {
                 // Verify real server-side apply_slots_left() in the background while Co-Pilot is opening.
@@ -9097,9 +9074,10 @@
             return copilotModeCheck;
         }
         let copilotCurrentSession = null;
-        let copilotSavedSession = null;
-        let copilotMinimizedSessionId = null;
-        let copilotIncompleteCount = 0;
+        let copilotOpenRows = [];           // every application that is still open, newest state
+        let copilotTailoring = [];          // swiped, résumé still being written: the server has no form for these yet
+        let copilotWorkHidden = null;       // Hide was tapped: the applications that were waiting for the user then
+        let copilotAskedFor = null;         // the user was told once that a mandatory answer of this form is empty
         let copilotTouchVelocity = 0;
         let copilotScrollMomentumRaf = null;
         function isCopilotSavedStatus(st) {
@@ -9137,51 +9115,174 @@
         function isCopilotQueuedSession(row) {
             return Boolean(row && ['starting', 'tailoring'].includes(row.status) && String(row.current_step || '').toLowerCase().includes('in queue'));
         }
-        function pickPrimaryCopilotSession(rows) {
-            if (!Array.isArray(rows) || !rows.length) return null;
-            const rank = (r) => {
-                if (!r) return 99;
-                if (r.status === 'ready_to_submit') return 0;
-                if (r.status === 'paused') return 1;
-                if (r.status === 'filling') return 2;
-                if (r.status === 'starting' && !isCopilotQueuedSession(r)) return 3;
-                if (isCopilotQueuedSession(r)) return 4;
-                if (isCopilotSavedStatus(r.status)) return 5;
-                return 6;
-            };
-            return [...rows].sort((a, b) => {
-                const diff = rank(a) - rank(b);
-                if (diff !== 0) return diff;
-                return new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
-            })[0];
+        function isCopilotWindowShown() {
+            const m = document.getElementById('copilot-modal');
+            return Boolean(m && m.style.display !== 'none');
         }
-        let copilotQueuedToastShownIds = new Set();
+        function isSameCopilotApplication(a, b) {
+            // Reopening a form gives it a new session id; the application stays the same.
+            return Boolean(a && b && (a.id === b.id || (a.application_id && a.application_id === b.application_id)));
+        }
+        function noteCopilotSwipe(job) {
+            const item = { company: job?.company_name || job?.company || '', title: job?.title || job?.job_title || '', at: Date.now() };
+            copilotTailoring.push(item);
+            renderCopilotWork();
+            return item;
+        }
+        function forgetCopilotSwipe(item) {
+            copilotTailoring = copilotTailoring.filter(t => t !== item);
+            renderCopilotWork();
+        }
+        // Its form has arrived, so it is no longer only a résumé being written.
+        const copilotSeenApplications = new Set(); // each new form ends one waiting swipe, once
+        function copilotSwipeArrived(row) {
+            const id = row.application_id || row.id;
+            if (copilotSeenApplications.has(id)) return;
+            copilotSeenApplications.add(id);
+            let i = copilotTailoring.findIndex(t => t.title === row.job_title && t.company === row.company_name);
+            if (i < 0) i = copilotTailoring.findIndex(t => t.title === row.job_title || t.company === row.company_name);
+            if (i >= 0) copilotTailoring.splice(i, 1);
+        }
+        function noteCopilotRow(row) {
+            copilotOpenRows = copilotOpenRows.filter(o => !isSameCopilotApplication(o, row));
+            if (isCopilotActiveStatus(row.status)) copilotOpenRows.push(row);
+            copilotSwipeArrived(row);
+            refreshIncompleteAppsBadge(copilotOpenRows);
+            renderCopilotWork();
+        }
+        function copilotWork() {
+            copilotTailoring = copilotTailoring.filter(t => Date.now() - t.at < 300000);
+            const review = copilotOpenRows.filter(o => isCopilotSavedStatus(o.status) || o.status === 'paused'
+                || (o.status === 'ready_to_submit' && copilotReadyLabel(o) !== 'Checking…'));
+            return { review, working: copilotOpenRows.filter(o => !review.includes(o)) };
+        }
+        // One button for everything Rover has going on.
+        function renderCopilotWork() {
+            const btn = document.getElementById('copilot-resume-pill');
+            if (!btn) return;
+            const { review, working } = copilotWork();
+            const busy = working.length + copilotTailoring.length;
+            // Hidden by the user: back only when another application starts waiting for them.
+            if (copilotWorkHidden && review.some(o => !copilotWorkHidden.includes(o.application_id || o.id))) copilotWorkHidden = null;
+            if ((!review.length && !busy) || copilotWorkHidden || isCopilotWindowShown()) { btn.style.display = 'none'; return; }
+            let label = `Rover is working on ${busy} application${busy === 1 ? '' : 's'}`, bg = '#ecfdf5', color = '#047857';
+            if (review.length) {
+                const one = review.length === 1 ? review[0] : null;
+                const name = one && (one.company_name || 'Application');
+                const needsYou = one && copilotReadyLabel(one) === 'Needs you';
+                label = !one ? `${review.length} applications to review`
+                    : needsYou ? `${name} needs you`
+                    : one.status === 'ready_to_submit' ? `${name} is ready`
+                    : `Review ${name}`;
+                if (busy) label += ` · ${busy} in progress`;
+                bg = needsYou ? '#b45309' : '#059669';
+                color = '#fff';
+            }
+            btn.style.background = bg;
+            btn.style.color = color;
+            if (btn.dataset.label !== label) {
+                btn.dataset.label = label;
+                btn.innerHTML = '';
+                const txt = document.createElement('span');
+                txt.textContent = label;
+                const hide = document.createElement('span');
+                hide.textContent = 'Hide';
+                hide.title = 'Hide (stays saved)';
+                hide.style.cssText = 'margin-left:0.55rem;padding:0.1rem 0 0.1rem 0.55rem;border-left:1px solid currentColor;font-weight:600;opacity:0.8;cursor:pointer;flex-shrink:0;';
+                hide.onclick = (ev) => { ev.stopPropagation(); hideCopilotWork(); };
+                btn.append(txt, hide);
+            }
+            btn.style.display = 'inline-flex';
+            btn.style.alignItems = 'center';
+        }
+        // Hides the button only: nothing is cancelled, every form stays in Incomplete Applications.
+        function hideCopilotWork() {
+            copilotWorkHidden = copilotWork().review.map(o => o.application_id || o.id);
+            renderCopilotWork();
+            showCopilotQueuedToast(null, 'Hidden. Your applications stay saved in Incomplete Applications');
+        }
+        async function openCopilotRow(row) {
+            try {
+                const { data } = await supabaseClient.from('copilot_sessions').select('*').eq('id', row.id).maybeSingle();
+                if (data) row = data;
+            } catch {}
+            openCopilotModal(row);
+        }
+        function openCopilotWork() {
+            const { review, working } = copilotWork();
+            if (review.length === 1) return openCopilotRow(review[0]);
+            if (!review.length && working.length + copilotTailoring.length === 1) {
+                if (working.length) return openCopilotRow(working[0]);
+                return openCopilotPendingModal(copilotTailoring[0]);
+            }
+            openIncompleteAppsModal();
+        }
+        const COPILOT_WORK_COLUMNS = 'id, application_id, company_name, job_title, status, current_step, stream_url, stream_token, created_at, updated_at';
+        async function loadCopilotWork(userId) {
+            const { data: rows, error } = await supabaseClient
+                .from('copilot_sessions')
+                .select(COPILOT_WORK_COLUMNS)
+                .eq('user_id', userId)
+                .in('status', ['starting', 'filling', 'paused', 'ready_to_submit', 'saved', 'saved-idle'])
+                .order('created_at', { ascending: true })
+                .limit(50);
+            if (error || !Array.isArray(rows)) return false;
+            copilotOpenRows = rows;
+            rows.forEach(copilotSwipeArrived);
+            refreshIncompleteAppsBadge(rows);
+            renderCopilotWork();
+            return true;
+        }
+        // The form window opens by itself in two cases only: the user asked to reopen this form,
+        // or is already looking at the waiting screen of this very application.
+        function onCopilotRow(row) {
+            const cur = copilotCurrentSession;
+            const shown = isCopilotWindowShown();
+            const live = isCopilotLiveBrowserStatus(row.status);
+            if (copilotReopenPending && live && row.id !== copilotReopenSourceId && shown && isSameCopilotApplication(row, cur)) {
+                copilotReopenPending = false;
+                copilotReopenSourceId = null;
+                copilotResumePendingUntil = 0;
+                openCopilotModal(row);
+                return;
+            }
+            if (shown && !cur && live && (row.job_title === copilotPendingJobTitle || row.company_name === copilotPendingCompany)) {
+                openCopilotModal(row);
+                return;
+            }
+            if (shown && isSameCopilotApplication(row, cur)) {
+                if (isCopilotSavedStatus(row.status) && Date.now() < copilotResumePendingUntil) return;
+                if (isCopilotActiveStatus(row.status)) openCopilotModal(row);
+                else { updateCopilotModalState(row); connectCopilotStream(row); }
+                return;
+            }
+            // Out of sight: a short sound and the button, never a window.
+            const label = copilotReadyLabel(row);
+            const kind = row.status === 'submitted' ? 'submitted' : label === 'Needs you' ? 'attention' : label === 'Ready to submit' ? 'ready' : '';
+            const key = `${row.id}:${kind}:${row.current_step || ''}`;
+            if (!kind || _copilotLastChimeKey === key) return;
+            _copilotLastChimeKey = key;
+            playCopilotChime(kind);
+            if (kind === 'submitted') showCopilotQueuedToast(null, `${row.company_name || 'Your application'} was submitted`, true);
+        }
 
         async function setupCopilotStaging(userId) {
             // On a fast load the lower part of the page is not there yet; without this wait the live updates never start.
             if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
-            if (userId) syncIncompleteAppsBadgeFromDb(userId);
             if (!userId) return;
             ensureCopilotMode(userId);
 
             try {
-                const { data: activeRows } = await supabaseClient
-                    .from('copilot_sessions')
-                    .select('*')
-                    .eq('user_id', userId)
-                    .in('status', ['starting', 'filling', 'paused', 'ready_to_submit', 'saved', 'saved-idle'])
-                    .order('created_at', { ascending: true })
-                    .limit(20);
-                refreshIncompleteAppsBadge(activeRows || []);
-                const requestedSid = new URLSearchParams(window.location.search).get('copilotSession');
-                const requested = requestedSid && (activeRows || []).find(r => r.id === requestedSid);
-                const primary = requested || pickPrimaryCopilotSession(activeRows);
-                if (primary) {
-                    if (isCopilotSavedStatus(primary.status) && !requested) {
-                        showSavedCopilotPill(primary);
-                    } else {
-                        openCopilotModal(primary);
-                    }
+                await loadCopilotWork(userId);
+                // From a notification or the dashboard: open what the user tapped on.
+                const params = new URLSearchParams(window.location.search);
+                const wanted = params.get('copilotSession');
+                if (wanted || params.get('review')) {
+                    params.delete('copilotSession');
+                    params.delete('review');
+                    history.replaceState(null, '', window.location.pathname + (params.toString() ? '?' + params : ''));
+                    const row = wanted && copilotOpenRows.find(o => o.id === wanted || o.application_id === wanted);
+                    if (row) await openCopilotRow(row); else openIncompleteAppsModal();
                 }
             } catch {}
 
@@ -9192,145 +9293,29 @@
                     table: 'copilot_sessions',
                     filter: `user_id=eq.${userId}`,
                 }, (payload) => {
-                    syncIncompleteAppsBadgeFromDb(userId);
                     const row = payload.new;
-                    if (!row) return;
-                    if (isCopilotActiveStatus(row.status)) {
-                        const isReopenTarget = Boolean(
-                            copilotReopenPending &&
-                            row.id !== copilotReopenSourceId &&
-                            ['starting', 'filling', 'paused', 'ready_to_submit'].includes(row.status)
-                        );
-                        if (isReopenTarget) {
-                            copilotReopenPending = false;
-                            copilotReopenSourceId = null;
-                            copilotResumePendingUntil = 0;
-                            copilotMinimizedSessionId = null;
-                            hideSavedCopilotPill();
-                            openCopilotModal(row);
-                            return;
-                        }
-                        const hasOtherActive = Boolean(
-                            (copilotCurrentSession && copilotCurrentSession.id !== row.id && isCopilotActiveStatus(copilotCurrentSession.status) && !isCopilotQueuedSession(copilotCurrentSession)) ||
-                            (copilotSavedSession && copilotSavedSession.id !== row.id && isCopilotActiveStatus(copilotSavedSession.status) && !isCopilotQueuedSession(copilotSavedSession))
-                        );
-                        // Queued jobs ("Tailored Resume & Cover Letter Created — In Queue") must NEVER
-                        // hijack an active or minimized live application (e.g. ready_to_submit).
-                        if (isCopilotQueuedSession(row) && hasOtherActive) {
-                            if (!copilotQueuedToastShownIds.has(row.id)) {
-                                copilotQueuedToastShownIds.add(row.id);
-                                const activeCo = (copilotCurrentSession && copilotCurrentSession.company_name) || (copilotSavedSession && copilotSavedSession.company_name) || 'current application';
-                                showCopilotQueuedToast({ company_name: row.company_name }, `${row.company_name || 'Application'}: Tailored résumé & cover letter created — queued behind ${activeCo}`);
-                            }
-                            return;
-                        }
-                        if (copilotReopenPending && row.id !== copilotReopenSourceId && ['starting', 'filling', 'paused', 'ready_to_submit'].includes(row.status)) {
-                        copilotReopenPending = false;
-                        copilotReopenSourceId = null;
-                        copilotResumePendingUntil = 0;
-                        copilotMinimizedSessionId = null;
-                        hideSavedCopilotPill();
-                        openCopilotModal(row);
-                        return;
-                    }
-                    if (copilotMinimizedSessionId === row.id) {
-                            showSavedCopilotPill(row);
-                            return;
-                        }
-                        if (isCopilotModalOpen() && copilotCurrentSession.id !== row.id) {
-                            if (!isCopilotQueuedSession(row)) showSavedCopilotPill(row);
-                            return;
-                        }
-                        if (!isCopilotSavedStatus(row.status)) hideSavedCopilotPill();
-                        if (isCopilotSavedStatus(row.status) && copilotMinimizedSessionId === row.id) copilotMinimizedSessionId = null;
-                        openCopilotModal(row);
-                    } else {
-                        if (copilotMinimizedSessionId === row.id) copilotMinimizedSessionId = null;
-                        if (copilotSavedSession && copilotSavedSession.id === row.id) hideSavedCopilotPill();
-                        if (copilotCurrentSession && copilotCurrentSession.id === row.id) {
-                            if (isCopilotSavedStatus(row.status) && Date.now() < copilotResumePendingUntil) return;
-                            if (!isCopilotSavedStatus(row.status)) copilotResumePendingUntil = 0;
-                            updateCopilotModalState(row);
-                            connectCopilotStream(row);
-                        }
-                    }
+                    if (!row || !row.id) return;
+                    noteCopilotRow(row);
+                    onCopilotRow(row);
                 })
                 .subscribe();
 
-            // Lightweight fallback poll so Co-Pilot Live View always opens/updates even if Realtime misses an event
+            // Lightweight fallback poll, so the button and an open form stay right even if Realtime misses an event
             setInterval(async () => {
-                const isSessionLive = copilotCurrentSession && isCopilotActiveStatus(copilotCurrentSession.status);
                 try {
-                    const { data: rows } = await supabaseClient
-                        .from('copilot_sessions')
-                        .select('*')
-                        .eq('user_id', userId)
-                        .in('status', ['starting', 'filling', 'paused', 'ready_to_submit'])
-                        .order('created_at', { ascending: true })
-                        .limit(10);
-                    const row = pickPrimaryCopilotSession(rows);
-                    if (!row) {
-                        if (isSessionLive && Date.now() >= copilotResumePendingUntil && !copilotReopenPending) {
-                            let latest = null;
-                            try {
-                                const { data } = await supabaseClient
-                                    .from('copilot_sessions')
-                                    .select('*')
-                                    .eq('id', copilotCurrentSession.id)
-                                    .maybeSingle();
-                                latest = data;
-                            } catch {}
-                            if (!latest) {
-                                try {
-                                    const { data: recent } = await supabaseClient
-                                        .from('copilot_sessions')
-                                        .select('*')
-                                        .eq('user_id', userId)
-                                        .order('updated_at', { ascending: false })
-                                        .limit(1);
-                                    if (recent && recent[0]) latest = recent[0];
-                                } catch {}
-                            }
-                            if (latest && (latest.id !== copilotCurrentSession.id || latest.status !== copilotCurrentSession.status || latest.updated_at !== copilotCurrentSession.updated_at)) {
-                                if (!isCopilotActiveStatus(latest.status)) {
-                                    if (copilotMinimizedSessionId === latest.id) copilotMinimizedSessionId = null;
-                                    hideSavedCopilotPill();
-                                    updateCopilotModalState(latest);
-                                } else if (isCopilotSavedStatus(latest.status)) {
-                                    if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
-                                    copilotWsUrl = null;
-                                    if (copilotMinimizedSessionId === latest.id) {
-                                        copilotMinimizedSessionId = null;
-                                        showSavedCopilotPill(latest);
-                                    }
-                                    updateCopilotModalState(latest);
-                                }
-                            }
-                        }
+                    if (!(await loadCopilotWork(userId))) return;
+                    const cur = copilotCurrentSession;
+                    if (!isCopilotWindowShown()) return;
+                    if (!cur) {
+                        const mine = copilotOpenRows.find(o => isCopilotLiveBrowserStatus(o.status) && (o.job_title === copilotPendingJobTitle || o.company_name === copilotPendingCompany));
+                        if (mine) onCopilotRow(mine);
                         return;
                     }
-                    if (copilotReopenPending && row.id !== copilotReopenSourceId && ['starting', 'filling', 'paused', 'ready_to_submit'].includes(row.status)) {
-                        copilotReopenPending = false;
-                        copilotReopenSourceId = null;
-                        copilotResumePendingUntil = 0;
-                        copilotMinimizedSessionId = null;
-                        hideSavedCopilotPill();
-                        openCopilotModal(row);
-                        return;
-                    }
-                    if (copilotMinimizedSessionId === row.id) {
-                        showSavedCopilotPill(row);
-                        return;
-                    }
-                    if (isCopilotModalOpen() && copilotCurrentSession.id !== row.id) {
-                        if (!isCopilotQueuedSession(row)) showSavedCopilotPill(row);
-                        return;
-                    }
-                    if (copilotCurrentSession && copilotCurrentSession.id === row.id && copilotCurrentSession.updated_at === row.updated_at) {
-                        return;
-                    }
-                    hideSavedCopilotPill();
-                    openCopilotModal(row);
+                    const now = copilotOpenRows.find(o => isSameCopilotApplication(o, cur));
+                    if (now ? (now.id === cur.id && now.status === cur.status && now.updated_at === cur.updated_at) : !isCopilotActiveStatus(cur.status)) return;
+                    const ask = supabaseClient.from('copilot_sessions').select('*');
+                    const { data: latest } = await (cur.application_id ? ask.eq('application_id', cur.application_id) : ask.eq('id', cur.id)).maybeSingle();
+                    if (latest && isCopilotWindowShown() && isSameCopilotApplication(copilotCurrentSession, latest)) onCopilotRow(latest);
                 } catch {}
             }, 4000);
         }
@@ -9344,82 +9329,12 @@
                 !['submitted', 'cancelled', 'failed'].includes(copilotCurrentSession.status)
             );
         }
-        function showSavedCopilotPill(session) {
-            copilotSavedSession = session;
-            const pill = document.getElementById('copilot-resume-pill');
-            if (pill) {
-                const st = session.status;
-                const name = session.company_name || 'Application';
-                let label = `🧑‍✈️ ${name} — ${st === 'paused' ? 'Paused' : 'Filling...'} (Tap to view)`;
-                if (st === 'ready_to_submit') {
-                    const ready = copilotReadyLabel(session);
-                    label = `🧑‍✈️ ${name} — ${ready}${ready === 'Ready to submit' ? '!' : ''}`;
-                    pill.style.background = ready === 'Ready to submit' ? '#059669' : '#b45309';
-                    pill.style.color = '#fff';
-                } else if (isCopilotSavedStatus(st)) {
-                    label = `▶ Continue: ${name}`;
-                    pill.style.background = '#ecfdf5';
-                    pill.style.color = '#047857';
-                } else {
-                    pill.style.background = '#18181b';
-                    pill.style.color = '#fff';
-                }
-                const moreCount = (copilotIncompleteCount > 1) ? ` (+${copilotIncompleteCount - 1} more)` : '';
-                pill.innerHTML = '';
-                const txt = document.createElement('span');
-                txt.textContent = label + moreCount;
-                const closeBtn = document.createElement('span');
-                closeBtn.textContent = '×';
-                closeBtn.title = 'Dismiss';
-                closeBtn.style.cssText = 'margin-left:0.45rem;padding:0 0.25rem;font-weight:900;opacity:0.8;cursor:pointer;';
-                closeBtn.onclick = (ev) => { ev.stopPropagation(); dismissCopilotPill(); };
-                pill.appendChild(txt);
-                pill.appendChild(closeBtn);
-                pill.style.display = 'inline-flex';
-                pill.style.alignItems = 'center';
-            }
-        }
-        function hideSavedCopilotPill() {
-            const pill = document.getElementById('copilot-resume-pill');
-            if (pill) pill.style.display = 'none';
-        }
-        async function dismissCopilotPill() {
-            const target = copilotSavedSession;
-            copilotSavedSession = null;
-            if (target && copilotMinimizedSessionId === target.id) copilotMinimizedSessionId = null;
-            hideSavedCopilotPill();
-            if (!target || !target.id) return;
-            try {
-                await supabaseClient
-                    .from('copilot_sessions')
-                    .update({ status: 'cancelled', pending_command: 'cancel', current_step: 'Dismissed by user', updated_at: new Date().toISOString() })
-                    .eq('id', target.id);
-                const { data: nextSaved } = await supabaseClient
-                    .from('copilot_sessions')
-                    .select('*')
-                    .eq('user_id', cachedUserId)
-                    .in('status', ['saved', 'saved-idle'])
-                    .order('updated_at', { ascending: false })
-                    .limit(1);
-                if (nextSaved && nextSaved[0]) showSavedCopilotPill(nextSaved[0]);
-            } catch {}
-        }
-        function openLatestSavedCopilot() {
-            copilotMinimizedSessionId = null;
-            if (copilotSavedSession && copilotSavedSession.id) {
-                openCopilotModal(copilotSavedSession);
-            } else if (copilotPendingCompany) {
-                const modal = document.getElementById('copilot-modal');
-                if (modal) modal.style.display = 'flex';
-                syncCopilotViewportForKeyboard();
-                hideSavedCopilotPill();
-            }
-        }
-
         // "Ready" only when nothing is left to do: no captcha to tick, no check running, no field to fix.
         function copilotReadyLabel(session) {
-            if (!session || session.status !== 'ready_to_submit') return '';
+            if (!session) return '';
             const step = String(session.current_step || '');
+            if (isCopilotSavedStatus(session.status)) return /please fix/i.test(step) ? 'Needs you' : '';
+            if (session.status !== 'ready_to_submit') return '';
             if (/verifying automatically/i.test(step)) return 'Checking…';
             return /captcha|cloudflare|please fix|not submitted yet|did not accept|needs your help/i.test(step) ? 'Needs you' : 'Ready to submit';
         }
@@ -9515,12 +9430,13 @@
             if (copilotCurrentSession && isCopilotSavedStatus(copilotCurrentSession.status)) {
                 const waitEl = document.getElementById('copilot-waiting-overlay');
                 if (waitEl) waitEl.style.display = tab === 'live' ? 'flex' : 'none';
+                updateCopilotModalState(copilotCurrentSession); // Submit under Review & Edit, Reopen Browser under Watch Rover
             }
             syncCopilotFooterVisibility();
         }
 
         let copilotQueuedToastTimer = null;
-        function showCopilotQueuedToast(job, customMsg) {
+        function showCopilotQueuedToast(job, customMsg, noLink) {
             const company = job?.company_name || job?.company || 'Application';
             let toast = document.getElementById('copilot-queued-toast');
             if (!toast) {
@@ -9531,10 +9447,10 @@
             }
             toast.onclick = () => {
                 toast.style.display = 'none';
-                if (typeof openIncompleteAppsModal === 'function') openIncompleteAppsModal();
+                if (!noLink && typeof openIncompleteAppsModal === 'function') openIncompleteAppsModal();
             };
             toast.textContent = customMsg
-                ? `${customMsg} — Tap to view`
+                ? (noLink ? customMsg : `${customMsg} — Tap to view`)
                 : `${company} added to queue — Tap to view`;
             toast.style.display = 'block';
             if (copilotQueuedToastTimer) clearTimeout(copilotQueuedToastTimer);
@@ -9714,14 +9630,13 @@
             const waitSub = waitEl.querySelector('div:nth-child(3)');
             const elapsedSec = (Date.now() - copilotWaitStartedAt) / 1000;
             const co = (copilotCurrentSession && copilotCurrentSession.company_name) || copilotPendingCompany || '';
-            const countdownLeft = Math.max(0, Math.ceil(60 - (elapsedSec - 6)));
-            const countdownSub = countdownLeft > 0
-                ? `Estimated time remaining: ${countdownLeft}s`
-                : 'Almost ready — wrapping up...';
+            const waitingSub = elapsedSec < 120
+                ? 'You can keep swiping. Rover carries on without you.'
+                : 'Still working. This one is taking a little longer.';
             const stages = [
                 { pose: 'writing-cv', msg: 'Rover is tailoring your résumé...', sub: 'Highlighting your most relevant wins for this role.' },
                 { pose: 'writing-cv', msg: 'Rover is tailoring your cover letter...', sub: co ? `Crafting a tailored cover letter for ${co}.` : 'Crafting a tailored cover letter for this role.' },
-                { pose: 'writing-cv', msg: 'Usually takes about a minute', sub: countdownSub },
+                { pose: 'writing-cv', msg: 'Usually takes 1 to 2 minutes', sub: waitingSub },
                 { pose: 'great-job', msg: 'Tailored résumé & cover letter created', sub: 'Opening your live application now.' },
                 { pose: 'filling-form', msg: 'Opening browser...', sub: 'Launching a live browser session for your application.' },
                 { pose: 'filling-form', msg: (copilotCurrentSession && copilotCurrentSession.current_step) || (co ? `Opening ${co} career page...` : 'Opening career page...'), sub: 'Loading the career page and application form...' },
@@ -9802,6 +9717,7 @@
             copilotPendingJobTitle = job?.title || job?.job_title || '';
             const modal = document.getElementById('copilot-modal');
             if (modal) modal.style.display = 'flex';
+            renderCopilotWork();
             syncCopilotViewportForKeyboard();
             switchCopilotTab('live');
             const titleEl = document.getElementById('copilot-title');
@@ -9845,7 +9761,8 @@
                 modal &&
                 modal.style.display !== 'none'
             );
-            copilotMinimizedSessionId = null;
+            copilotPendingCompany = '';
+            copilotPendingJobTitle = '';
             session = keepCopilotAnswers(session);
             if (!copilotCurrentSession || copilotCurrentSession.id !== session.id) {
                 // Another application: never carry over what was typed in the previous one.
@@ -9865,11 +9782,12 @@
                 if (fBtn) fBtn.style.display = 'none';
                 if (modal) modal.style.display = 'flex';
                 syncCopilotViewportForKeyboard();
-                switchCopilotTab('live');
+                switchCopilotTab(isCopilotSavedStatus(session.status) ? 'edit' : 'live'); // a saved form has no picture to watch
             }
             updateCopilotModalState(session);
             connectCopilotStream(session);
             loadCopilotDocs(session);
+            renderCopilotWork(); // no button behind an open window
         }
 
         function closeCopilotModal() {
@@ -9877,14 +9795,12 @@
             copilotReopenSourceId = null;
             copilotHideTailoredTextOnReopen = false;
             const modal = document.getElementById('copilot-modal');
+            if (copilotAutoSaveTimer) applyCopilotEdits(); // words typed in the last second
             if (modal) modal.style.display = 'none';
-            if (copilotCurrentSession && isCopilotActiveStatus(copilotCurrentSession.status)) {
-                copilotMinimizedSessionId = copilotCurrentSession.id;
-                showSavedCopilotPill(copilotCurrentSession);
-            } else if (!copilotCurrentSession && copilotPendingCompany) {
-                copilotMinimizedSessionId = '__pending__';
-                showSavedCopilotPill({ id: null, company_name: copilotPendingCompany, status: 'starting' });
-            }
+            stopCopilotWaitSequence(true);
+            copilotPendingCompany = '';
+            copilotPendingJobTitle = '';
+            renderCopilotWork();
             if (copilotWs) {
                 try { copilotWs.close(); } catch {}
                 copilotWs = null;
@@ -9933,7 +9849,8 @@
             if (!el) return;
             const step = String(session.current_step || '');
             let text = '';
-            if (session.status === 'ready_to_submit' && /please fix/i.test(step)) text = step;
+            if (isCopilotSavedStatus(session.status)) text = copilotSavedNote && copilotSavedNote.id === session.id && copilotSavedNote.text ? copilotSavedNote.text : (/please fix/i.test(step) ? step : '');
+            else if (session.status === 'ready_to_submit' && /please fix/i.test(step)) text = step;
             else if (canRetryCopilot(session)) text = 'Not sent. Your answers are kept. Check them, then tap Try again.';
             const changed = text && el.textContent !== text;
             el.textContent = text;
@@ -9959,9 +9876,9 @@
             const otpChecking = isCopilotOtpChecking(session);
 
             if (titleEl) titleEl.textContent = `${session.company_name || 'Application'} — ${session.job_title || ''}`;
-            if (stepEl) stepEl.textContent = isSaved ? 'Browser closed after 5 min idle' : (session.current_step || session.status);
+            if (stepEl) stepEl.textContent = isSaved ? 'Saved. Check your answers, then tap Submit' : (session.current_step || session.status);
             if (badgeEl) {
-                badgeEl.textContent = isSaved ? 'TIMED OUT' : isInQueue ? 'IN QUEUE' : (copilotReadyLabel(session) || String(session.status || '')).toUpperCase().replace(/_/g, ' ');
+                badgeEl.textContent = isSaved ? 'SAVED' : isInQueue ? 'IN QUEUE' : (copilotReadyLabel(session) || String(session.status || '')).toUpperCase().replace(/_/g, ' ');
                 const amberBadge = isSaved || isInQueue || ['Needs you', 'Checking…'].includes(copilotReadyLabel(session));
                 badgeEl.style.background = amberBadge ? '#fef3c7' : '#ecfdf5';
                 badgeEl.style.color = amberBadge ? '#92400e' : '#047857';
@@ -10008,7 +9925,12 @@
                 }
             }
             if (submitBtn) {
-                if (isSaved || canRetryCopilot(session)) {
+                if (isSaved && copilotActiveTab === 'edit') {
+                    submitBtn.disabled = copilotSendingId === session.id;
+                    submitBtn.style.opacity = submitBtn.disabled ? '0.55' : '1';
+                    submitBtn.textContent = '✓ Submit Application';
+                    submitBtn.dataset.action = 'submit';
+                } else if (isSaved || canRetryCopilot(session)) {
                     submitBtn.disabled = false;
                     submitBtn.style.opacity = '1';
                     submitBtn.textContent = isSaved ? '↻ Reopen Browser' : '↻ Try again with these answers';
@@ -10035,8 +9957,8 @@
                     stopCopilotWaitSequence(true);
                     waitEl.style.display = copilotActiveTab === 'live' ? 'flex' : 'none';
                     if (waitIcon) waitIcon.textContent = '⏱️';
-                    if (waitMsg) waitMsg.textContent = 'Browser closed after 5 min idle';
-                    if (waitSub) waitSub.textContent = 'Your answers are saved. Reopen to review and submit.';
+                    if (waitMsg) waitMsg.textContent = 'Saved. Check your answers, then tap Submit';
+                    if (waitSub) waitSub.textContent = 'Your answers are under Review & Edit. Rover opens the form again to send it.';
                 } else if (!copilotHasVideoFrame && ['starting', 'tailoring', 'filling', 'ready_to_submit', 'paused'].includes(session.status)) {
                     stopCopilotWaitSequence(true);
                     // The loading cover belongs to Watch Rover; it must never hide the answers.
@@ -10082,7 +10004,6 @@
                 if (modal) modal.style.display = 'none';
                 if (waitEl) waitEl.style.display = 'none';
                 copilotCurrentSession = null;
-                copilotMinimizedSessionId = null;
                 window.location.href = 'dashboard.html';
                 return;
             } else if (session.status === 'cancelled') {
@@ -10093,7 +10014,6 @@
                 const modal = document.getElementById('copilot-modal');
                 if (modal) modal.style.display = 'none';
                 copilotCurrentSession = null;
-                copilotMinimizedSessionId = null;
             } else if (session.status === 'failed') {
                 if (copilotWs) { try { copilotWs.close(); } catch {} copilotWs = null; }
                 copilotWsUrl = null;
@@ -10111,7 +10031,7 @@
 
         function copilotFieldNeedsYou(f, value) {
             const v = String(value ?? f.value ?? '').trim();
-            return Boolean(f.needs_attention || (f.required && !v && f.type !== 'add_section' && !/captcha/i.test(f.label || '') && copilotCurrentSession && copilotCurrentSession.status === 'ready_to_submit'));
+            return Boolean(f.needs_attention || (f.required && !v && f.type !== 'add_section' && !/captcha/i.test(f.label || '') && copilotCurrentSession && (copilotCurrentSession.status === 'ready_to_submit' || isCopilotSavedStatus(copilotCurrentSession.status)) && !(f.type === 'file' && isCopilotSavedStatus(copilotCurrentSession.status))));
         }
         const COPILOT_ROW_PLAIN = 'display:flex;flex-direction:column;gap:0.25rem;margin-bottom:0.75rem;padding-bottom:0.65rem;border-bottom:1px solid #f4f4f5;';
         const COPILOT_ROW_RED = 'display:flex;flex-direction:column;gap:0.25rem;margin-bottom:0.75rem;padding:0.55rem 0.65rem;border:1.5px solid #ef4444;border-radius:10px;background:#fef2f2;';
@@ -10677,8 +10597,53 @@
             }
         }
 
+        let copilotSendingId = null;
+        let copilotSavedNote = null; // what stops a saved form: { id, text }
+        const COPILOT_RESUME_URL = 'https://n8n.leadscompass.ai/copilot-resume';
+        // The user has checked a saved form and tapped Submit: Rover opens it again, fills in the same answers and
+        // sends it, while the user goes on swiping. Rover stops and asks if anything differs from what was checked.
+        async function sendSavedCopilot() {
+            const id = copilotCurrentSession.id;
+            if (copilotSendingId === id) return;
+            const say = (text) => { copilotSavedNote = { id, text }; if (copilotCurrentSession && copilotCurrentSession.id === id) updateCopilotModalState(copilotCurrentSession); };
+            await applyCopilotEdits();
+            if (!copilotCurrentSession || copilotCurrentSession.id !== id) return;
+            if (copilotFailedEdits) return say('Your last change is not saved yet. Check your connection, then tap Submit again.');
+            const session = copilotCurrentSession;
+            const empty = (session.fields_json || []).filter(f => copilotFieldNeedsYou(f) && !String(f.value || '').trim()).map(f => f.label);
+            // Asked once. A second tap goes through, so a wrong guess of ours can never lock the user out.
+            if (empty.length && copilotAskedFor !== id) {
+                copilotAskedFor = id;
+                return say(`Please fix: ${empty.slice(0, 3).join(', ')}${empty.length > 3 ? ` and ${empty.length - 3} more` : ''} (mandatory), then tap Submit`);
+            }
+            copilotSendingId = id;
+            say('');
+            let sent = false;
+            try {
+                const { error } = await supabaseClient.from('copilot_sessions').update({ pending_command: 'submit' }).eq('id', id);
+                if (!error) {
+                    const res = await fetch(COPILOT_RESUME_URL, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ sessionId: id, userId: cachedUserId, streamToken: session.stream_token }),
+                    });
+                    sent = res.ok;
+                }
+            } catch {}
+            copilotSendingId = null;
+            if (!sent) {
+                supabaseClient.from('copilot_sessions').update({ pending_command: null }).eq('id', id).then(() => {}, () => {});
+                return say('Not sent. Your answers are kept. Check your connection, then tap Submit again.');
+            }
+            copilotAskedFor = null;
+            const co = session.company_name || 'your application';
+            if (copilotCurrentSession && copilotCurrentSession.id === id) closeCopilotModal();
+            noteCopilotRow({ ...session, status: 'starting', current_step: 'Rover is sending it' });
+            showCopilotQueuedToast(null, `Rover is sending ${co}. Keep swiping`, true);
+        }
         async function sendCopilotCommand(cmd) {
             if (!copilotCurrentSession) return;
+            if (cmd === 'submit' && isCopilotSavedStatus(copilotCurrentSession.status) && copilotActiveTab === 'edit') return sendSavedCopilot();
             if (cmd === 'toggle_pause') {
                 const pauseBtn = document.getElementById('copilot-pause-btn');
                 cmd = pauseBtn?.dataset.nextCmd || 'pause';
@@ -10729,7 +10694,9 @@
                 copilotReopenSourceId = copilotCurrentSession.id;
                 copilotHideTailoredTextOnReopen = true;
                 try {
-                    const res = await fetch('https://n8n.leadscompass.ai/copilot-resume', {
+                    // Only opened again to look at it: never let an older tap on Submit send it
+                    await supabaseClient.from('copilot_sessions').update({ pending_command: null }).eq('id', copilotCurrentSession.id);
+                    const res = await fetch(COPILOT_RESUME_URL, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
@@ -10743,10 +10710,13 @@
                             await new Promise(r => setTimeout(r, 1000));
                             if (!copilotReopenPending || !isCopilotModalOpen()) break;
                             try {
-                                const { data: freshRows } = await supabaseClient
+                                let ask = supabaseClient
                                     .from('copilot_sessions')
                                     .select('*')
-                                    .eq('user_id', cachedUserId)
+                                    .eq('user_id', cachedUserId);
+                                // Rover may be busy with another application: wait for this one, never open that one
+                                if (copilotCurrentSession.application_id) ask = ask.eq('application_id', copilotCurrentSession.application_id);
+                                const { data: freshRows } = await ask
                                     .in('status', ['starting', 'filling', 'paused', 'ready_to_submit'])
                                     .neq('id', copilotReopenSourceId)
                                     .order('created_at', { ascending: false })
@@ -10756,8 +10726,6 @@
                                     copilotReopenPending = false;
                                     copilotReopenSourceId = null;
                                     copilotResumePendingUntil = 0;
-                                    copilotMinimizedSessionId = null;
-                                    hideSavedCopilotPill();
                                     openCopilotModal(fresh);
                                     break;
                                 }
@@ -10785,9 +10753,8 @@
                 const modal = document.getElementById('copilot-modal');
                 if (modal) modal.style.display = 'none';
                 copilotCurrentSession = null;
-                copilotMinimizedSessionId = null;
-                copilotSavedSession = null;
-                hideSavedCopilotPill();
+                copilotOpenRows = copilotOpenRows.filter(o => o.id !== sid);
+                renderCopilotWork();
                 await supabaseClient
                     .from('copilot_sessions')
                     .update({ status: 'cancelled', pending_command: null, current_step: 'Cancelled by user', updated_at: new Date().toISOString() })
@@ -11132,23 +11099,10 @@
     <script>
         function refreshIncompleteAppsBadge(rows) {
             const n = Array.isArray(rows) ? rows.length : 0;
-            copilotIncompleteCount = n;
             const btn = document.getElementById('sidebar-incomplete-apps-btn');
             if (btn) btn.style.display = n > 0 ? 'flex' : 'none';
             const badge = document.getElementById('incomplete-apps-badge');
             if (badge) badge.textContent = String(n);
-        }
-        async function syncIncompleteAppsBadgeFromDb(uid) {
-            const targetUid = uid || cachedUserId;
-            if (!targetUid) return;
-            try {
-                const { data: rows } = await supabaseClient
-                    .from('copilot_sessions')
-                    .select('id, status')
-                    .eq('user_id', targetUid)
-                    .in('status', ['ready_to_submit', 'saved', 'saved-idle', 'paused', 'filling', 'starting']);
-                refreshIncompleteAppsBadge(rows || []);
-            } catch {}
         }
         let copilotDocsCache = null;
         let copilotDocsSessionId = null;
@@ -11770,12 +11724,6 @@
             const m = document.getElementById('incomplete-apps-modal');
             if (m) m.classList.remove('active');
         }
-        async function resumeSavedCopilotSession(sess) {
-            if (!sess) return;
-            closeIncompleteAppsModal();
-            openCopilotModal(sess);
-            await sendCopilotCommand('resume_saved');
-        }
         async function openIncompleteAppsModal() {
             const m = document.getElementById('incomplete-apps-modal');
             const list = document.getElementById('incomplete-apps-list');
@@ -11791,7 +11739,7 @@
                     .order('updated_at', { ascending: false });
                 if (error) throw error;
                 refreshIncompleteAppsBadge(rows || []);
-                if (!rows || !rows.length) {
+                if ((!rows || !rows.length) && !copilotTailoring.length) {
                     list.innerHTML = '<div style="text-align:center;color:#71717a;font-size:0.88rem;padding:2rem 0;">No incomplete applications right now.</div>';
                     return;
                 }
@@ -11800,7 +11748,7 @@
                     const isReady = sess.status === 'ready_to_submit';
                     const isSaved = isCopilotSavedStatus(sess.status);
                     const isQueued = isCopilotQueuedSession(sess);
-                    const badgeTxt = isReady ? 'Ready to Submit' : (isSaved ? 'Saved — Reopen' : (isQueued ? 'In Queue' : String(sess.status).toUpperCase()));
+                    const badgeTxt = isReady ? copilotReadyLabel(sess) : (isSaved ? copilotReadyLabel(sess) || 'Saved' : (isQueued ? 'In Queue' : String(sess.status).toUpperCase()));
                     const badgeStyle = isReady
                         ? 'background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;'
                         : 'background:#fffbeb;color:#b45309;border:1px solid #fde68a;';
@@ -11831,17 +11779,10 @@
                         const openBtn = document.createElement('button');
                         openBtn.type = 'button';
                         openBtn.style.cssText = 'flex:1;border:none;background:#059669;color:#fff;border-radius:8px;padding:0.5rem 0.75rem;font-size:0.8rem;font-weight:700;cursor:pointer;';
-                        openBtn.textContent = isSaved ? '↻ Reopen & Submit' : '▶ Open & Submit';
+                        openBtn.textContent = isSaved || isReady ? '✓ Review & Submit' : '▶ Watch Rover';
                         openBtn.onclick = async () => {
-                            if (isSaved) {
-                                openBtn.disabled = true;
-                                openBtn.textContent = 'Reopening...';
-                                await resumeSavedCopilotSession(sess);
-                                closeIncompleteAppsModal();
-                            } else {
-                                closeIncompleteAppsModal();
-                                openCopilotModal(sess);
-                            }
+                            closeIncompleteAppsModal();
+                            openCopilotModal(sess);
                         };
                         actions.appendChild(openBtn);
                     }
@@ -11855,6 +11796,17 @@
                     };
                     actions.appendChild(cancelBtn);
                     card.appendChild(actions);
+                    list.appendChild(card);
+                });
+                copilotTailoring.forEach(t => {
+                    const card = document.createElement('div');
+                    card.style.cssText = 'border:1px solid #e4e4e7;border-radius:12px;padding:0.85rem;background:#fafafa;font-size:0.8rem;color:#52525b;';
+                    const co = document.createElement('div');
+                    co.style.cssText = 'font-weight:800;font-size:0.9rem;color:#09090b;';
+                    co.textContent = t.company || 'Company';
+                    const what = document.createElement('div');
+                    what.textContent = `${t.title ? t.title + ' · ' : ''}Rover is writing your résumé and cover letter`;
+                    card.append(co, what);
                     list.appendChild(card);
                 });
             } catch (err) {
@@ -12078,7 +12030,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = '9022bedd7ccc';
+            const RR_APP_BUILD = 'ace6763c1e25';
             let lastCheck = 0;
             let lastTouch = Date.now();
             ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(e => window.addEventListener(e, () => { lastTouch = Date.now(); }, { capture: true, passive: true }));
