@@ -28,6 +28,7 @@
     <script src="assets/action-required-modal.js?v=1c6500eaf5"></script>
     <script src="assets/pwa-push.js?v=8dd9fff9de"></script>
     <script src="assets/bug-report-modal.js?v=e9ece56f5f" defer></script>
+    <script src="assets/role-picker.js?v=b3d6e3820f"></script>
     <script src="https://unpkg.com/lucide@latest" defer></script>
     <style>
         @keyframes rover-spin {
@@ -2509,7 +2510,7 @@
             </div>
             <div class="form-group" style="margin-bottom: 1.5rem; text-align: left;">
                 <label style="display: block; font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: #71717A; margin-bottom: 0.5rem;">Target Roles</label>
-                <input type="text" id="set-roles" disabled style="width: 100%; padding: 0.8rem 1rem; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: 0.95rem; background: #f4f4f5; color: #71717a; cursor: not-allowed;">
+                <div id="set-roles-picker"></div>
             </div>
             <div class="form-group" style="margin-bottom: 1.5rem; text-align: left;">
                 <label style="display: block; font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: #71717A; margin-bottom: 0.5rem;">Experience Level</label>
@@ -4663,8 +4664,8 @@
             const { data: { user } } = await supabaseClient.auth.getUser();
             const { data: profile } = await supabaseClient.from('profiles').select('target_job_titles, target_location, country, city, state, open_to_relocate, workplace_type, remote_scope, experience_level_bucket, commitment_type').eq('id', user.id).single();
             if (profile) {
-                const rolesEl = document.getElementById('set-roles');
-                if (rolesEl) rolesEl.value = (await fetchConfirmedRoleNames(user.id)) || '';
+                window.RRRolePicker.open(document.getElementById('set-roles-picker'), supabaseClient, user.id)
+                    .catch((e) => console.error('role picker failed', e));
                 if (document.getElementById('set-city')) document.getElementById('set-city').value = profile.city || '';
                 if (document.getElementById('set-state')) document.getElementById('set-state').value = profile.state || '';
                 if (document.getElementById('set-countries')) document.getElementById('set-countries').value = profile.country || profile.target_location || '';
@@ -4702,6 +4703,8 @@
             btn.disabled = true;
             try {
                 const { data: { user } } = await supabaseClient.auth.getUser();
+                // Roles first: if they can't be saved, nothing else is changed.
+                if (!(await window.RRRolePicker.save())) { btn.disabled = false; return; }
                 const city = (document.getElementById('set-city')?.value || '').trim();
                 const state = (document.getElementById('set-state')?.value || '').trim();
                 const country = (document.getElementById('set-countries')?.value || '').trim();
@@ -8210,7 +8213,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = 'c86921113af2';
+            const RR_APP_BUILD = 'adfc9f6970a1';
             let lastCheck = 0;
             async function checkAppUpdate() {
                 const now = Date.now();
