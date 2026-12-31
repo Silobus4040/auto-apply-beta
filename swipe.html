@@ -9115,6 +9115,23 @@
         function isCopilotQueuedSession(row) {
             return Boolean(row && ['starting', 'tailoring'].includes(row.status) && String(row.current_step || '').toLowerCase().includes('in queue'));
         }
+        // Rover fills one form at a time per user: say which one is before this one.
+        function copilotQueueText(session) {
+            const others = copilotOpenRows.filter(o => !isSameCopilotApplication(o, session));
+            const ahead = others.find(o => isCopilotLiveBrowserStatus(o.status) && !isCopilotQueuedSession(o));
+            const company = session.company_name || 'This application';
+            const sending = /sends it/i.test(session.current_step || '');
+            if (!ahead) return { title: `${company} is next`, detail: sending ? 'Rover sends it in a moment.' : 'Rover opens it in a moment.' };
+            // Two jobs at one company: the job title tells them apart
+            const same = ahead.company_name === session.company_name;
+            const first = (same ? ahead.job_title : ahead.company_name) || 'another application';
+            const mine = (same ? session.job_title : session.company_name) || 'This application';
+            const soon = !others.some(isCopilotQueuedSession) && !isCopilotCaptchaNeeded(ahead);
+            return {
+                title: `Rover is finishing ${first} first`,
+                detail: `${mine} ${sending ? 'is sent' : 'opens'} after that${soon ? ', usually in about a minute' : ''}.`,
+            };
+        }
         function isCopilotWindowShown() {
             const m = document.getElementById('copilot-modal');
             return Boolean(m && m.style.display !== 'none');
@@ -9146,6 +9163,8 @@
         function noteCopilotRow(row) {
             copilotOpenRows = copilotOpenRows.filter(o => !isSameCopilotApplication(o, row));
             if (isCopilotActiveStatus(row.status)) copilotOpenRows.push(row);
+            // The one before it moved on: keep the waiting screen right
+            if (isCopilotWindowShown() && isCopilotQueuedSession(copilotCurrentSession) && !isSameCopilotApplication(row, copilotCurrentSession)) updateCopilotModalState(copilotCurrentSession);
             copilotSwipeArrived(row);
             refreshIncompleteAppsBadge(copilotOpenRows);
             renderCopilotWork();
@@ -9965,8 +9984,10 @@
                     waitEl.style.display = (session.status === 'ready_to_submit' && copilotActiveTab === 'edit') ? 'none' : 'flex';
                     if (isInQueue) {
                         setRoverPose(waitIcon, 'filling-form');
-                        if (waitMsg) waitMsg.textContent = 'Tailored Résumé and Cover Letter Created — In Queue';
-                        if (waitSub) waitSub.innerHTML = 'Waiting for your current application to finish. <button type="button" onclick="openIncompleteAppsModal()" style="background:none;border:none;padding:0;color:#34d399;text-decoration:underline;font-weight:700;cursor:pointer;font-size:inherit;">View Incomplete Applications →</button>';
+                        const line = copilotQueueText(session);
+                        if (waitMsg) waitMsg.textContent = line.title;
+                        if (waitSub) waitSub.innerHTML = '<span></span> <button type="button" onclick="openIncompleteAppsModal()" style="background:none;border:none;padding:0;color:#34d399;text-decoration:underline;font-weight:700;cursor:pointer;font-size:inherit;">View Incomplete Applications →</button>';
+                        if (waitSub) waitSub.firstElementChild.textContent = line.detail;
                     } else if (session.status === 'ready_to_submit') {
                         setRoverPose(waitIcon, 'filling-form');
                         if (waitMsg) waitMsg.textContent = 'Form ready — loading live view...';
@@ -12030,7 +12051,7 @@
         }
 
         (function () {
-            const RR_APP_BUILD = 'ace6763c1e25';
+            const RR_APP_BUILD = '68da802e1f82';
             let lastCheck = 0;
             let lastTouch = Date.now();
             ['pointerdown', 'keydown', 'wheel', 'touchmove'].forEach(e => window.addEventListener(e, () => { lastTouch = Date.now(); }, { capture: true, passive: true }));
